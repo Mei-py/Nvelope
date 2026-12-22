@@ -32,6 +32,14 @@ Stage 3.9 passed all 57 tests locally with Edge. Flattening the grouped JSON rep
 
 Stage 3.10 passed all 57 tests locally with Edge. Flattening the nested palette reproduced all 80 CSV rows in order, including all 480 shade values. A Django form restored each saved ID and accepted `01` with its leading zero.
 
+### Stage 3.11 review
+
+All 58 tests passed locally with `python -m pytest -q --browser-channel msedge` after both review fixes. Ruff, dependency checks, Django system checks and migration checks passed. Hosted Chromium verification remains pending until push.
+
+The [palette dialog test](../tests/test_palette.py) submits an empty color field to a simulated HTTP 422 endpoint. Check that one error describes all 80 radio buttons, focus moves to the first option and closing the dialog removes the error and its associations. The [password retry test](../tests/test_shell.py) checks that the accessible button name follows the visible action during saving and after a simulated HTTP 500.
+
+The isolated Compose image loaded both JSON catalogues (15 groups, 482 icons and 80 colors). The running local service returned HTTP 200 on `/health/`. Edge loaded Manrope on the sign-in page without horizontal overflow at 320, 390 and 1366 CSS pixels. Financial sections still use placeholders. Verify empty balances and records when the first financial models ship.
+
 ## Security and recovery
 
 - Verify an administrator can reset a test password, the old password stops working and no financial views appear in Django admin.

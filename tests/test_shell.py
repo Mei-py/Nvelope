@@ -234,10 +234,12 @@ def test_password_dialog_failure_retry_and_success(home_page):
     old.fill("Test-River-802!")
     new.fill("New-River-742!")
     repeat.fill("New-River-742!")
-    save = modal.get_by_role("button", name="Сохранить пароль")
+    save = modal.locator('button[type="submit"]')
+    expect(save).to_have_accessible_name("Сохранить пароль")
 
     def fail_save(route):
         expect(save).to_be_disabled()
+        expect(save).to_have_accessible_name("Сохранение…")
         route.fulfill(status=500)
 
     page.route("**/password/change/", fail_save, times=1)
@@ -246,6 +248,7 @@ def test_password_dialog_failure_retry_and_success(home_page):
     expect(old).to_have_value("Test-River-802!")
     expect(new).to_have_value("New-River-742!")
     expect(repeat).to_have_value("New-River-742!")
+    expect(save).to_have_accessible_name("Повторить")
     save.click()
     expect(modal).to_be_hidden()
     toast = page.locator(".toast")

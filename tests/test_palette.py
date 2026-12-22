@@ -13,6 +13,60 @@ class ColorForm(forms.Form):
     color = PaletteField(label="Цвет")
 
 
+@pytest.mark.browser
+def test_palette_dialog_has_one_shared_validation_error(live_server, request):
+    html = Template("""
+        {% load static %}
+        <!doctype html>
+        <html lang="ru" data-theme="light">
+        <link rel="stylesheet" href="{% static 'shared/theme.css' %}">
+        {{ form.media }}
+        <button data-open-dialog="colors">Палитра</button>
+        <dialog class="modal" id="colors">
+          <form data-save method="post" action="/test-color/" novalidate>
+            <div class="modal-body">
+              <p role="alert" hidden></p>
+              <fieldset class="field"><legend>Цвет</legend>{{ form.color }}</fieldset>
+            </div>
+            <button type="submit">Сохранить</button>
+            <button type="button" data-close>Закрыть</button>
+          </form>
+        </dialog>
+        <script src="{% static 'shared/dialogs.js' %}"></script>
+        </html>
+    """).render(Context({"form": ColorForm()}))
+    message = "Выберите цвет."
+
+    def reject_color(route):
+        assert route.request.method == "POST"
+        route.fulfill(status=422, json={"errors": {"color": [{"message": message}]}})
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel=request.config.getoption("--browser-channel"))
+        try:
+            page = browser.new_page()
+            page.goto(live_server.url + "/login/")
+            page.route("**/test-color/", reject_color)
+            page.set_content(html)
+            page.get_by_role("button", name="Палитра").click()
+            page.get_by_role("button", name="Сохранить").click()
+            error = page.locator("#colors .errorlist")
+            expect(error).to_have_count(1)
+            expect(error).to_have_text(message)
+            error_id = error.get_attribute("id")
+            assert error_id
+            linked = page.locator(f'input[type=radio][aria-describedby~="{error_id}"]')
+            expect(linked).to_have_count(80)
+            expect(linked.first).to_be_focused()
+            page.get_by_role("button", name="Закрыть").click()
+            expect(page.locator("dialog")).to_be_hidden()
+            expect(error).to_have_count(0)
+            expect(linked).to_have_count(0)
+            expect(page.locator('[aria-invalid="true"]')).to_have_count(0)
+        finally:
+            browser.close()
+
+
 def palette_html(theme="light", initial=None):
     form = ColorForm(initial={"color": initial})
     return Template("""

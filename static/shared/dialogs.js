@@ -71,33 +71,44 @@ for (const dialog of document.querySelectorAll(".modal")) {
 for (const form of document.querySelectorAll(".modal [data-save]")) {
   const dialog = form.closest("dialog");
   const submit = form.querySelector("[type=submit]");
+  const submitLabel = submit.textContent;
   const alert = form.querySelector("[role=alert]");
   const fields = form.querySelectorAll(fieldSelector);
+  const fieldErrors = new Map();
 
   function clearErrors() {
     alert.hidden = true;
     alert.textContent = "";
-    submit.textContent = submit.getAttribute("aria-label");
-    for (const field of fields) {
+    submit.textContent = submitLabel;
+    for (const [field, error] of fieldErrors) {
       field.removeAttribute("aria-invalid");
-      const error = document.getElementById(field.id + "_error");
-      if (!error) continue;
       const ids = field.getAttribute("aria-describedby").split(" ").filter(id => id !== error.id);
       if (ids.length) field.setAttribute("aria-describedby", ids.join(" "));
       else field.removeAttribute("aria-describedby");
       error.remove();
     }
+    fieldErrors.clear();
   }
 
   function showErrors(errors) {
+    const radioErrors = new Map();
     for (const field of fields) {
       const name = field.dataset.fieldName || field.name;
       if (!errors[name]?.length) continue;
-      const error = document.createElement("p");
-      error.id = field.id + "_error";
-      error.className = "errorlist";
-      error.textContent = errors[name].map(item => item.message).join(" ");
-      (field.closest(".field, .choice") || field.parentElement).append(error);
+      let error = radioErrors.get(name);
+      if (!error) {
+        error = document.createElement("p");
+        error.id = field.id + "_error";
+        error.className = "errorlist";
+        error.textContent = errors[name].map(item => item.message).join(" ");
+        if (field.type === "radio") {
+          radioErrors.set(name, error);
+          (field.closest("fieldset") || field.closest(".palette-wrap") || field.parentElement).after(error);
+        } else {
+          (field.closest(".field, .choice") || field.parentElement).append(error);
+        }
+      }
+      fieldErrors.set(field, error);
       field.setAttribute("aria-invalid", "true");
       const hints = field.getAttribute("aria-describedby") || "";
       field.setAttribute("aria-describedby", (hints + " " + error.id).trim());
@@ -150,7 +161,7 @@ for (const form of document.querySelectorAll(".modal [data-save]")) {
       form.removeAttribute("aria-busy");
       for (const control of enabled) control.disabled = false;
       invalid?.focus();
-      submit.textContent = alert.hidden ? submit.getAttribute("aria-label") : "Повторить";
+      submit.textContent = alert.hidden ? submitLabel : "Повторить";
     }
   });
 }
