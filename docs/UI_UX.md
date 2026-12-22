@@ -44,9 +44,9 @@ The [approved desktop layout](design/desktop-shell-v1.png) places the logo befor
 
 Use [option Б, the center preview](design/mobile-navigation-options-v1.png). Keep a fixed bottom bar with icons above the labels Главная, Счета, Конверты, Операции and Ещё. Highlight the active section. “Ещё” opens Планирование, Накопления, Аналитика and Настройки.
 
-### Shell review scope (stage 3.3)
+### Shell review scope (stages 3.3–3.4)
 
-The [shared template](../templates/shared/shell.html) uses the [theme variables](../static/shared/theme.css) and local Manrope and Fredoka fonts. At widths below 1140 CSS pixels the navigation moves to the bottom. The Home month selector and shared theme switch affect the current page only. Navigation or reload resets them. User preference storage belongs to stage 3.4. The bell opens an empty notification panel.
+The [shared template](../templates/shared/shell.html) uses the [theme variables](../static/shared/theme.css) and local Manrope and Fredoka fonts. At widths below 1140 CSS pixels the navigation moves to the bottom. The Home month selector resets on navigation or reload. Each section renders the signed-in user's saved theme on page load. Changes on another device appear on the next page load. The bell opens an empty notification panel.
 
 Home and Settings retain the temporary profile actions. The other six protected sections show placeholders. No sample financial data is created.
 

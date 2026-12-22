@@ -80,6 +80,7 @@ h2 { font-size: 1.375rem; }
 .placeholder { justify-items: center; text-align: center; padding-block: 4rem; }
 .placeholder svg { width: 48px; height: 48px; color: var(--primary); }
 [role=status] { color: var(--income); margin-bottom: 20px; }
+#theme-error:not(:empty) { color: var(--expense); margin-bottom: 20px; }
 
 @media (max-width: 1139px) {
   body { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }

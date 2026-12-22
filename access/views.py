@@ -8,9 +8,10 @@ from django.shortcuts import render
 from django.urls import reverse_lazy
 from django.utils.timezone import now
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_safe
+from django.views.decorators.http import require_POST, require_safe
 
 from .forms import LoginForm
+from .models import Theme, UserPreferences
 
 SECTIONS = {
     "home": "Главная",
@@ -45,11 +46,28 @@ class ChangePasswordView(SuccessMessageMixin, PasswordChangeView):
 @login_required
 @require_safe
 def index(request: HttpRequest, section: str = "home") -> HttpResponse:
+    preferences = getattr(request.user, "preferences", None)
     return render(
         request,
         "access/index.html",
-        {"section": section, "title": SECTIONS[section], "sections": SECTIONS},
+        {
+            "section": section,
+            "title": SECTIONS[section],
+            "sections": SECTIONS,
+            "theme": preferences.theme if preferences else Theme.LIGHT,
+        },
     )
+
+
+@never_cache
+@login_required
+@require_POST
+def set_theme(request: HttpRequest) -> HttpResponse:
+    theme = request.POST.get("theme")
+    if theme not in Theme.values:
+        return HttpResponse(status=400)
+    UserPreferences.objects.update_or_create(user=request.user, defaults={"theme": theme})
+    return HttpResponse(status=204)
 
 
 @never_cache

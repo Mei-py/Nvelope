@@ -27,7 +27,9 @@ def test_shell_requires_login_and_is_read_only(client, django_user_model, path, 
 
 @pytest.fixture
 def home_page(live_server, request, django_user_model, client, settings):
-    client.force_login(django_user_model.objects.create_user(username="vera_example"))
+    client.force_login(
+        django_user_model.objects.create_user(username="vera_example", password="Test-River-802!")
+    )
     cookie_name = settings.SESSION_COOKIE_NAME
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel=request.config.getoption("--browser-channel"))
@@ -124,3 +126,50 @@ def test_shared_controls_in_every_section(home_page, live_server, width):
         expect(page.locator("#notices")).to_be_visible()
         page.keyboard.press("Escape")
         expect(page.locator("#notices")).to_be_hidden()
+
+
+@pytest.mark.browser
+def test_theme_survives_navigation_and_another_device(home_page, live_server):
+    page = home_page
+
+    def sign_in(device):
+        device.goto(live_server.url + "/login/")
+        device.get_by_label("Логин", exact=True).fill("vera_example")
+        device.get_by_label("Пароль", exact=True).fill("Test-River-802!")
+        device.get_by_role("button", name="Войти").click()
+        expect(device.locator("h1")).to_have_text("Главная")
+
+    page.get_by_role("link", name="Счета", exact=True).click()
+    page.get_by_role("button", name="Тёмная тема").click()
+    page.get_by_role("link", name="Операции", exact=True).click()
+    expect(page.locator("h1")).to_have_text("Операции")
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+    page.reload()
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+    phone = page.context.browser.new_page(viewport={"width": 390, "height": 844})
+    sign_in(phone)
+    expect(phone.get_by_role("button", name="Тёмная тема")).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    phone.get_by_role("button", name="Выйти").click()
+    expect(phone.get_by_role("button", name="Войти")).to_be_visible()
+    sign_in(phone)
+    expect(phone.locator("html")).to_have_attribute("data-theme", "dark")
+
+
+@pytest.mark.browser
+def test_theme_failure_restores_previous_choice_and_allows_retry(home_page):
+    page = home_page
+    endpoint = "**/preferences/theme/"
+    page.route(endpoint, lambda route: route.fulfill(status=500), times=1)
+    dark = page.get_by_role("button", name="Тёмная тема")
+    dark.click()
+    expect(page.get_by_role("alert")).to_be_visible()
+    expect(page.locator("html")).to_have_attribute("data-theme", "light")
+    expect(dark).to_have_attribute("aria-pressed", "false")
+    with page.expect_response(endpoint) as response:
+        dark.click()
+    assert response.value.status == 204
+    expect(page.get_by_role("alert")).to_be_hidden()
+    page.reload()
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")

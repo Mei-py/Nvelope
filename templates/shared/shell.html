@@ -1,6 +1,6 @@
 {% load static %}
 <!doctype html>
-<html lang="ru" data-theme="light">
+<html lang="ru" data-theme="{{ theme }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -43,14 +43,16 @@
         </div>
       {% endif %}
       <div class="tools">
-        <div class="themes" hidden>
-          <button type="button" data-choice="light" aria-label="Светлая тема" aria-pressed="true"><svg aria-hidden="true"><use href="#sun"/></svg></button>
-          <button type="button" data-choice="dark" aria-label="Тёмная тема" aria-pressed="false"><svg aria-hidden="true"><use href="#moon"/></svg></button>
-        </div>
+        <form class="themes" hidden method="post" action="{% url 'set_theme' %}">
+          {% csrf_token %}
+          <button type="button" data-choice="light" aria-label="Светлая тема" aria-pressed="{% if theme == 'light' %}true{% else %}false{% endif %}"><svg aria-hidden="true"><use href="#sun"/></svg></button>
+          <button type="button" data-choice="dark" aria-label="Тёмная тема" aria-pressed="{% if theme == 'dark' %}true{% else %}false{% endif %}"><svg aria-hidden="true"><use href="#moon"/></svg></button>
+        </form>
         <button type="button" aria-label="Уведомления" popovertarget="notices"><svg aria-hidden="true"><use href="#bell"/></svg></button>
         <div popover id="notices">Уведомлений пока нет</div>
       </div>
     </div>
+    <p id="theme-error" role="alert"></p>
     {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
     {% block content %}{% endblock %}
   </main>

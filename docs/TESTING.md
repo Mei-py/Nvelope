@@ -16,7 +16,9 @@ Financial record isolation awaits the first financial models. Review hosted Chro
 
 ## Shared shell verification
 
-Through stage 3.3, `python -m pytest -q --browser-channel msedge` passed 32 tests locally. Theme switching and notifications were exercised in all eight sections at widths of 320, 390 and 1366 CSS pixels. [Shell tests](../tests/test_shell.py) cover eight protected routes, desktop navigation, month and theme changes, notifications, and the mobile menu at 320 and 390 CSS pixels. Verify that opening “Ещё” immediately after narrowing the viewport works, Escape returns focus, and tapping Settings closes the menu. Check preference persistence separately in stage 3.4.
+Through stage 3.3, `python -m pytest -q --browser-channel msedge` passed 32 tests locally. Theme switching and notifications were exercised in all eight sections at widths of 320, 390 and 1366 CSS pixels. [Shell tests](../tests/test_shell.py) cover eight protected routes, desktop navigation, month and theme changes, notifications, and the mobile menu at 320 and 390 CSS pixels. Verify that opening “Ещё” immediately after narrowing the viewport works, Escape returns focus, and tapping Settings closes the menu. For stage 3.4, change the theme outside Home, navigate and reload, then sign in again in an independent browser session. Check that the first user's choice persists, a second user's choice stays independent and a failed save restores the previous appearance.
+
+Stage 3.4 passed all 37 tests locally with the same command. Playwright verified the saved theme in an independent browser context with a phone viewport, including logout and sign-in. A simulated HTTP 500 verified rollback and retry. Server tests covered CSRF, ownership, invalid choices and duplicate rows. Local Compose applied `access.0002_userpreferences` and passed `python manage.py migrate --check`.
 
 ## Security and recovery
 
