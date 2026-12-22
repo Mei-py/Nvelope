@@ -2,7 +2,7 @@
 
 These scenarios describe intended behavior. The [financial rules](BUSINESS_LOGIC.md) define calculations. Stories span releases. Follow the [scope review](ROADMAP.md#personal-mvp-scope-review) for release assignments.
 
-In the personal MVP I can use cards, search and favorites, enter purchases quickly, inspect prioritized warnings manually and review one month's category totals. After a break I can verify accounts individually and redistribute funds manually. I can track assigned savings and transfer them between accounts. Version 1.0 adds alternative layouts, manual ordering, remembered collapsed groups, tags, transaction templates, tips, rotating warnings, guided return, savings comparison links, a spending donut chart and previous-month comparisons.
+In the personal MVP I can use cards, search and favorites, enter purchases quickly, inspect prioritized warnings manually and review one month's category totals. After a break I can verify accounts individually and redistribute funds manually. I can track assigned savings and transfer them between accounts.
 
 I can tell what happened and what to do next from the message, amounts and actions even when events share the same neutral Baksik illustration.
 

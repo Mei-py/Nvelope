@@ -1,6 +1,6 @@
 # Interface requirements
 
-The [scope review](ROADMAP.md#personal-mvp-scope-review) governs release timing for the designs below. In the MVP use account and envelope cards, standard group ordering, temporary collapse state and manual warning navigation. Version 1.0 adds alternate views, manual ordering, saved collapsed groups, tags, transaction templates, tips, automatic rotation, savings comparison links, the spending donut chart and previous-month comparisons.
+Use live balances, saved colors, shared component dimensions and the interface typeface throughout. The [scope review](ROADMAP.md#personal-mvp-scope-review) governs release timing for the designs below. In the MVP use account and envelope cards, standard group ordering, temporary collapse state and manual warning navigation. Version 1.0 adds alternate views, manual ordering, saved collapsed groups, tags, transaction templates, tips, automatic rotation, savings comparison links, the spending donut chart and previous-month comparisons.
 
 ## Visual direction
 
@@ -12,7 +12,7 @@ The [scope review](ROADMAP.md#personal-mvp-scope-review) governs release timing 
 
 **Tail poses (Q965–Q970).** The [approved tail sheet](design/baksik-tail-v1.png) shows neutral, delighted, curious, thoughtful, worried and sad poses. Use the approved turnaround for proportions and the expression sheet for faces.
 
-Combine a modern financial dashboard with a friendly character. The [approved app icon](design/baksik-app-icon-v1.png) keeps the diagonal composition of the [original](../Baks-icon-diagonal.png) and updates Baksik to match the approved character. Pair a Nvelope wordmark with a graphic mark. Use the Q972 inventory for MVP placements. Keep amounts easy to scan. Use concise neutral Russian labels and friendly informal singular phrasing in mascot tips.
+Combine a modern financial dashboard with a friendly character. The [approved app icon](design/baksik-app-icon-v1.png) keeps the diagonal composition of the [original](../Baks-icon-diagonal.png) and updates Baksik to match the approved character. Pair a Nvelope wordmark with a graphic mark. Keep amounts easy to scan. Use concise neutral Russian labels and friendly informal singular phrasing in mascot tips.
 
 **Baksik (Q919–Q925).** Follow the [MVP illustration inventory](ROADMAP.md#dedicated-interview-round--baksik-illustrations). Use the same transparent illustration in both themes. Use one shared neutral Baksik for all event and reaction artwork in the MVP. Convey each outcome through the message and available actions. Omit the mascot from routine creation, editing, deletion and confirmation dialogs. Expressions and messages must remain kind and nonjudgmental, including during deficits and overspending.
 
@@ -84,7 +84,7 @@ Spending percentages show the share of the monthly plan spent. Goal progress sho
 
 Keep the [grouped table](design/envelopes-list-v2.png) with numeric spending percentages and progress bars for targets. Use the intermediate card layout with compact spending text in [light](design/envelopes-light.png) and [dark](design/envelopes-dark.png) themes. Keep the balance prominent. Under the name show “Потрачено 0 из 5 000 ₽ · 0%”. Without a monthly plan, show only the balance and spent amount, e.g. “Потрачено 0 ₽”. Omit the denominator and percentage.
 
-For the full overview, stack groups vertically with three equal columns on wide screens. Additional envelopes add rows. Keep incomplete rows left aligned and preserve the size and shape of the shared envelope icon across cards. Use a soft gradient behind Baksik. These refinements supersede the earlier previews where they differ.
+For the full overview, stack groups vertically with three equal columns on wide screens. Additional envelopes add rows. Keep incomplete rows left aligned and preserve the size and shape of the shared envelope icon across cards. Use a soft gradient behind Baksik.
 
 Use the [approved group sidebar and cards](design/envelopes-sidebar-v2.png) below the full-width banner. Keep the main navigation at the top. Show “Все” and five groups with balances. Keep group collapse controls in the full overview. Reuse the [Home](design/home-five-favorites.png) banner gradient and spacing between panels. Preserve the existing Envelopes banner height. Use white pictograms on uniform envelope icons and label the combined savings and reserve balance “Отложено”.
 
@@ -94,7 +94,7 @@ Keep group backgrounds and equal card dimensions across groups at a given viewpo
 
 Use the approved [light](design/envelopes-overview-light.png) and [dark](design/envelopes-overview-dark.png) overviews as the current references. Wrap names to two lines, then use an ellipsis. Reveal the full name on hover and in details. Show the full amount, reducing its type size only within readable limits. If the warning cannot fit beside the amount, replace its text with a colored icon. Show the explanation on hover or activation.
 
-Use the [approved list spacing](design/envelopes-list-v4.png) with separate spending and goal column headings. The list uses dashes for missing plan and percentage values and keeps actual spending visible. These layout rules supersede earlier previews.
+Use the [approved list spacing](design/envelopes-list-v4.png) with separate spending and goal column headings. The list uses dashes for missing plan and percentage values and keeps actual spending visible.
 
 With multiple warnings, advance every eight seconds, pause on hover and offer manual navigation and pause. Hide rotation controls for a single message.
 
@@ -114,13 +114,13 @@ Open a centered dialog above the dimmed page. Require a name, type, icon and col
 
 Offer optional linked categories, tags, description and favorite status. Keep monthly planning separate. For savings goals require the target amount and offer a deadline. Follow the [creation and editing rules](BUSINESS_LOGIC.md#envelope-creation-and-editing) for conflicts and type changes. Offer “Создать” and “Создать и пополнить”.
 
-Use two columns with fields on the left and appearance and preview on the right. Group all 80 colors by hue. Different envelopes may share an icon and color. Disable both creation actions until all required fields are complete and explain what is missing. Reuse the overview card component in the preview, including its rectangular envelope, proportions, pictogram, gradient, spacing and inline goal progress. Older mockups showing square icons or 24 colors are superseded.
+Use two columns with fields on the left and appearance and preview on the right. Group all 80 colors by hue. Different envelopes may share an icon and color. Disable both creation actions until all required fields are complete and explain what is missing. Reuse the overview card component in the preview, including its rectangular envelope, proportions, pictogram, gradient, spacing and inline goal progress.
 
-**Q798–Q803 approved.** Keep all [40 original colors](design/envelope-palette.md), their saturation, eight groups and automatic theme variants. Add new shades without replacing existing ones.
+Keep all [40 original colors](design/envelope-palette.md), their saturation, eight groups and automatic theme variants. Add new shades without replacing existing ones.
 
 **Q804–Q808.** Keep the ten warm and pastel additions. Share the expanded palette across envelopes, accounts, expense categories and income sources. Use the same pictogram style for every color in both themes.
 
-**Q809–Q813 approved.** Use the [shared palette](design/envelope-palette.md) and a consistent thin dark outline around white pictograms. Show all 80 colors in 10 columns and 8 rows on desktop. Show names on hover and keyboard focus. Omit printed labels, numbers and hex codes. The [light](design/create-palette-80-light.png) and [dark](design/create-palette-80-dark.png) mockups show a manual selection. The six icon shortcuts are illustrative.
+Use the [shared palette](design/envelope-palette.md) and a consistent thin dark outline around white pictograms. Show all 80 colors in 10 columns and 8 rows on desktop. Show names on hover and keyboard focus. Omit printed labels, numbers and hex codes. The [light](design/create-palette-80-light.png) and [dark](design/create-palette-80-dark.png) mockups show a manual selection. The six icon shortcuts are illustrative.
 
 **Q814–Q817, Q819–Q823.** Share the full icon library across envelopes, accounts, expense categories and income sources. Scroll through 15 named groups in the MVP. Defer keyword and synonym search until after the MVP. Use uniform rounded strokes in the theme’s foreground color in the library. On colored envelopes use white strokes with the approved dark outline. Omit visible names and numbers for individual icons. Give each control an accessible name.
 
@@ -278,7 +278,7 @@ Before a type change show today's available amount before and after the change. 
 
 Keep “Архив” and its count at the bottom of the sidebar even at zero. Use a searchable table with archive dates and a restore action. Opening a row shows movement history with filters and links to transaction details. Show a name warning and replacement field only on conflict. In the empty state show “Здесь будут храниться архивные конверты” without artwork in the MVP.
 
-Offer unallocated funds, a single envelope or a split across multiple envelopes for a positive balance. Confirm the full reallocation and archive together. The before/after allowance and multi-envelope option extend the original mockups below.
+Offer unallocated funds, a single envelope or a split across multiple envelopes for a positive balance. Confirm the full reallocation and archive together. Show the allowance before and after reallocation.
 
 | Q333 design references | Light | Dark |
 | --- | --- | --- |
@@ -313,9 +313,9 @@ The following views span multiple releases. See the [MVP requirements](PRD.md) f
 
 ## Savings overview
 
-**Q766–Q771 approved.** Keep both top cards pinned while scrolling. The left card shows total savings, the goal and reserve subtotals and Baksik. The right card shows monthly contributions, usage, net growth and plan fulfillment. Show the designated emergency fund in its own full-width card. Omit the card when none is designated. Show the deadline and recommended monthly contribution for dated goals. Use compact rows for reserves without targets and progress bars for reserves with targets.
+Keep both top cards pinned while scrolling. The left card shows total savings, the goal and reserve subtotals and Baksik. The right card shows monthly contributions, usage, net growth and plan fulfillment. Show the designated emergency fund in its own full-width card. Omit the card when none is designated. Show the deadline and recommended monthly contribution for dated goals. Use compact rows for reserves without targets and progress bars for reserves with targets.
 
-**Q772–Q777 approved.** [Light](design/savings-overview-light-v3.png) and [dark](design/savings-overview-dark-v2.png) layouts with the shared “Добавить” action. The [approved Savings preview](design/savings-baksik-v1.png) shows Baksik putting a coin into a piggy bank. For a past month show closing balances and that month’s results. Cap the bar fill at 100% and retain the actual percentage above 100%. Without a plan, hide the bar and keep the three monthly figures. Show negative net growth in red with a minus sign and leave the bar empty when a plan exists.
+[Light](design/savings-overview-light-v3.png) and [dark](design/savings-overview-dark-v2.png) layouts with the shared “Добавить” action. The [approved Savings preview](design/savings-baksik-v1.png) shows Baksik putting a coin into a piggy bank. For a past month show closing balances and that month’s results. Cap the bar fill at 100% and retain the actual percentage above 100%. Without a plan, hide the bar and keep the three monthly figures. Show negative net growth in red with a minus sign and leave the bar empty when a plan exists.
 
 Show “Всего накоплено”, “На накопительных целях”, “В резервах”, “Внесено за месяц” and “Использовано за месяц” above a single page. Display “Финансовая подушка” first when designated, followed by “Накопительные цели” and “Остальные резервы”. Follow the [savings and reserve rules](BUSINESS_LOGIC.md#savings-and-reserves).
 
@@ -331,11 +331,11 @@ Show each goal's net monthly growth as its actual result against plan, including
 
 **Q746–Q750.** Reserve a full banner for Baksik. Omit “Как рассчитано”. Keep the section totals beside their headings and provisionally retain the row spacing and hierarchy from the [second draft](design/planning-draft-light-v2.png). Selecting an outlined spending group subtotal reveals its categories for manual edits. Recalculate the subtotal from those edits without redistributing amounts automatically.
 
-**Q751–Q754 approved.** Keep the banner with Baksik pinned while the tables scroll. Show “Остаток по плану” on the left and “Можно отложить” for planned savings capacity. When the planned remainder is negative, change the left label to “Дефицит по плану” and show its amount in red. The [updated light draft](design/planning-draft-light-v4.png) uses the approved labels. The [approved Planning preview](design/planning-baksik-v1.png) shows Baksik marking a desk calendar with a pencil.
+Keep the banner with Baksik pinned while the tables scroll. Show “Остаток по плану” on the left and “Можно отложить” for planned savings capacity. When the planned remainder is negative, change the left label to “Дефицит по плану” and show its amount in red. The [updated light draft](design/planning-draft-light-v4.png) uses the approved labels. The [approved Planning preview](design/planning-baksik-v1.png) shows Baksik marking a desk calendar with a pencil.
 
-**Q755–Q759 approved.** [Dark planning draft](design/planning-draft-dark.png). Keep the same layout after approval and show “Утверждён”. Keep the approved plan figures in the banner throughout the month. Display zero for “Можно отложить” if planned expenses exceed expected income. Remove input outlines from locked plan amounts when the 48-hour correction window ends. Keep the actuals and variances in the tables.
+[Dark planning draft](design/planning-draft-dark.png). Keep the same layout after approval and show “Утверждён”. Keep the approved plan figures in the banner throughout the month. Display zero for “Можно отложить” if planned expenses exceed expected income. Remove input outlines from locked plan amounts when the 48-hour correction window ends. Keep the actuals and variances in the tables.
 
-**Q760–Q765 approved.** The [revised current month](design/planning-approved-light-v2.png) shows the plan after corrections close. Use “План”, “Факт” and “Разница” for income. Show excess income in green and leave a shortfall neutral during the month. Highlight each overspent category in red even if its group has funds left. Show “Можно изменить до 3 мая, 14:30” with the actual deadline beside “Утверждён” during the correction window. At expiry hide the deadline and the savings recommendation column.
+The [revised current month](design/planning-approved-light-v2.png) shows the plan after corrections close. Use “План”, “Факт” and “Разница” for income. Show excess income in green and leave a shortfall neutral during the month. Highlight each overspent category in red even if its group has funds left. Show “Можно изменить до 3 мая, 14:30” with the actual deadline beside “Утверждён” during the correction window. At expiry hide the deadline and the savings recommendation column.
 
 Keep the month's plan and payment management on one screen without separate tabs. Refresh both banner figures and the income, expense and savings totals in the table headings as the draft changes. Use the [planning rules](BUSINESS_LOGIC.md#planning-and-savings).
 
@@ -371,7 +371,7 @@ Update available funds, draft allocations, remainder, mandatory funding gap, est
 
 Keep the available, allocated and remaining totals visible in a compact pinned summary without Baksik as the user scrolls. Highlight a negative draft remainder and the excess in berry and disable the review action. On review, summarize the totals per group. Leaving the page ends the MVP draft. Version 1.0 saves entries on departure, rechecks balances on return and offers to resume or start over.
 
-**Q368–Q372 approved previews.** [Light theme](design/allocation-light-v2.png), [over-allocation](design/allocation-overage.png), [pinned summary](design/allocation-sticky.png) and [dark theme](design/allocation-dark.png). These supersede the corresponding Q355 compositions. Confirm distribution using group totals without expandable lists. Use the shared palette, icons and spacing. Apply the interface typeface once selected. The [approved distribution scene](design/allocation-baksik-v1.png) shows Baksik sorting coins into three envelopes. Omit the saved-draft indicator in the MVP. Only required-payment autofill is available until 1.0.
+**Q368–Q372 approved previews.** [Light theme](design/allocation-light-v2.png), [over-allocation](design/allocation-overage.png), [pinned summary](design/allocation-sticky.png) and [dark theme](design/allocation-dark.png). Confirm distribution using group totals without expandable lists. Use the shared palette, icons and spacing. The [approved distribution scene](design/allocation-baksik-v1.png) shows Baksik sorting coins into three envelopes. Omit the saved-draft indicator in the MVP. Only required-payment autofill is available until 1.0.
 
 Group planned expenses without envelopes in a separate list. Offer to create an envelope, link an existing one or leave the category unlinked. Show a dash for an envelope without a plan and zero for a fully funded plan. Keep manual funding available in both cases.
 
@@ -385,9 +385,9 @@ Show an editable amount and “Вся сумма” shortcut, with the amount av
 
 **Q384–Q388 approved layout and behavior.** Use the single-destination and split-destination compositions in both themes. Render the same form structure in each theme, including the current balance in each selected recipient row, aligned inputs, the same balance preview and totals, and consistent control placement. Place the amber warning and its acknowledgement immediately after the balance and allowance totals and before the comment. The acknowledgement starts unchecked and confirmation remains disabled until selected when required. For many recipients, scroll the content within the modal and keep the total and footer buttons pinned.
 
-Single-destination references in [light](design/reallocation-single-light.png) and [dark](design/reallocation-single-dark.png), split destinations in [light](design/reallocation-split-light.png) and [dark](design/reallocation-split-dark.png). The original warning previews in [light](design/reallocation-warning-light.png) and [dark](design/reallocation-warning-dark.png) have mismatched layouts and are superseded by the shared structure above. Background amounts and envelope color variations are illustrative. Apply actual live balances and identical saved envelope colors throughout the interface.
+Single-destination references in [light](design/reallocation-single-light.png) and [dark](design/reallocation-single-dark.png), split destinations in [light](design/reallocation-split-light.png) and [dark](design/reallocation-split-dark.png). Background amounts and envelope color variations are illustrative.
 
-The revised warning previews in [light](design/reallocation-warning-light-v2.png) and [dark](design/reallocation-warning-dark-v2.png) use the same field order and show the initial unchecked acknowledgement with disabled confirmation. Both are approximations of the shared component's exact geometry.
+The warning previews in [light](design/reallocation-warning-light-v2.png) and [dark](design/reallocation-warning-dark-v2.png) use the same field order and show the initial unchecked acknowledgement with disabled confirmation. Both are approximations of the shared component's exact geometry.
 
 ## Overspending and month-end review
 
@@ -403,7 +403,7 @@ When one expense affects several negative envelopes, show one dialog with a sepa
 
 The upcoming payment warning identifies the payment, days remaining, payment amount and unfunded amount. Offer “Пополнить” to open a centered modal using the deficit-coverage layout. Show the linked envelope, due date, payment amount, funds reserved for that payment and the remaining top-up in amber. Reuse the source picker, editable priority-based proposal, additional protected sources and partial funding behavior. Show the projected shortfall, projected envelope balance and change in today's allowance. Keep warnings visible until fully funded. For an unlinked occurrence, show the amount to reserve and offer an optional existing envelope link. If estimated income has a date before the due date, show the expected amount and date in a separate informational area. See the [funding rules](BUSINESS_LOGIC.md#funding-upcoming-payments).
 
-**Q412–Q415 approved previews.** [Light theme](design/payment-funding-light.png) and [dark theme](design/payment-funding-dark.png) use identical form structure. The fictional example shows a mortgage due in five days and a 3,000 RUB funding gap; an earlier estimated salary is shown separately. If several dated receipts are expected before the payment, list them compactly in date order. Hide the informational area when there are none. For an overdue payment, display the elapsed number of days in red, e.g. “Просрочено на 2 дня”. The preview funds the full gap from unallocated money and demonstrates that today's allowance is unchanged when the shortfall was already deducted. Use saved icon colors, actual balances and shared component dimensions during implementation.
+**Q412–Q415 approved previews.** [Light theme](design/payment-funding-light.png) and [dark theme](design/payment-funding-dark.png) use identical form structure. The fictional example shows a mortgage due in five days and a 3,000 RUB funding gap; an earlier estimated salary is shown separately. If several dated receipts are expected before the payment, list them compactly in date order. Hide the informational area when there are none. For an overdue payment, display the elapsed number of days in red, e.g. “Просрочено на 2 дня”. The preview funds the full gap from unallocated money and demonstrates that today's allowance is unchanged when the shortfall was already deducted.
 
 Offer review now or later when a month ends. Show income, planned and actual spending, spending variance, income less spending and actual savings contributions. Let users review remaining funds and confirm reallocations. Version 1.0 adds category highlights, savings plan performance, daily overrun counts, outstanding commitments and previous-month trends to this summary.
 
@@ -415,7 +415,7 @@ Offer card and table layouts and remember the chosen mode. Group accounts by the
 
 **Q430 original layout concepts.** [A — ungrouped cards](design/accounts-concept-a.png), [B — grouped cards](design/accounts-concept-b.png), and [C — bank-grouped table](design/accounts-concept-c.png).
 
-**Q431–Q437 approved composition.** Adopt the two-column account cards from B and table structure from C. Group all accounts by type in either view and remove the grouping selector. This supersedes the grouping choices from Q426 and the bank grouping illustrated in C. Show the number of accounts and sum of balances in each group heading. Keep one global balance-visibility eye next to the page title, individual visibility controls, “По умолчанию” and “Вне бюджета” labels. Use fictional accounts with headline funds of 205,000 RUB and budget-eligible funds of 165,000 RUB. Preserve the same saved account icon colors across presentation modes.
+**Q431–Q437 approved composition.** Adopt the two-column account cards from B and table structure from C. Group all accounts by type in either view and remove the grouping selector. Show the number of accounts and sum of balances in each group heading. Keep one global balance-visibility eye next to the page title, individual visibility controls, “По умолчанию” and “Вне бюджета” labels. Use fictional accounts with headline funds of 205,000 RUB and budget-eligible funds of 165,000 RUB. Preserve the same saved account icon colors across presentation modes.
 
 **Q438–Q444 approved previews.** MVP cards in [light](design/accounts-cards-light.png) and [dark](design/accounts-cards-dark.png), version 1.0 type-grouped table in [light](design/accounts-list-light.png) and [dark](design/accounts-list-dark.png). All four show the same three groups and their sums. Align spacing and typography with the approved shared components during implementation.
 
@@ -443,7 +443,7 @@ When the last account is archived, keep planning and history accessible. Offer �
 
 ## Account reconciliation, archive and details
 
-**Q687–Q691 approved layout and behavior.** The approved [light](design/account-reconciliation-light-v2.png) and [dark](design/account-reconciliation-dark.png) previews show a 500 RUB shortfall and direct transaction entry. They supersede the [original preview](design/account-reconciliation-light.png).
+**Q687–Q691 approved layout and behavior.** The approved [light](design/account-reconciliation-light-v2.png) and [dark](design/account-reconciliation-dark.png) previews show a 500 RUB shortfall and direct transaction entry.
 
 In the MVP, “Сверить балансы” lets the user choose one account. Review and save that account individually. Settle the balance and replace scheduled references individually before archiving. Version 1.0 adds multi-account selection and review, the switch to all accounts, an embedded transfer and bulk replacement described below.
 
@@ -457,13 +457,13 @@ If unallocated funds cannot cover a negative adjustment on a budget-eligible acc
 
 Open the existing account details page in read-only mode from a row. Keep the chart and transaction history. Replace financial actions with “Восстановить”. From either entry point, confirm restoration in a small modal and show the new name field only if an active account already uses the name. Follow the [archive rules](BUSINESS_LOGIC.md#archiving).
 
-**Q702 approved previews.** The [light](design/account-archive-light-v2.png) and [dark](design/account-archive-dark.png) MVP layouts supersede the [initial concept](design/account-archive-light.png).
+**Q702 approved previews.** [Light](design/account-archive-light-v2.png) and [dark](design/account-archive-dark.png).
 
 ### Account details
 
 Open a dedicated page from a card or table row. Show the account card, last check date, “Расход”, “Доход”, “Перевод” and “Сверить баланс”. Preselect the account. Put edit and archive in the secondary menu. Reuse searchable transaction history filtered to the account, with period selection, filters and the balance after each movement. Provide a line chart for seven days, one month, three months, one year or a custom range. Keep global and individual concealment temporary on the overview. Open details with visible amounts.
 
-**Q693 and Q696 approved.** Default the chart to the last seven days and history to the current calendar month. Changing one period preserves the other. Show transfers in blue with a minus for outgoing and a plus for incoming amounts.
+Default the chart to the last seven days and history to the current calendar month. Changing one period preserves the other. Show transfers in blue with a minus for outgoing and a plus for incoming amounts.
 
 **Q692, Q694–Q695 approved behavior.** Place the card beside the chart above history. The [light layout](design/account-details-light-v2.png) and [matching dark preview](design/account-details-dark-v2.png) show “Поступило” and “Списано” in day headers. Omit zero amounts. Follow the [daily account totals rules](BUSINESS_LOGIC.md#history-and-corrections). The MVP shows running balances in history. Date and closing balance tooltips on hover or tap are deferred beyond the MVP.
 
@@ -485,9 +485,9 @@ Offer income, expense and transfer in quick actions. Expose other event types in
 
 ### Quick expense entry
 
-**Q711–Q715 approved.** Show up to six named category tiles in one row. Give the selected tile a mint outline and subtle tint. Use branching arrows for “Разделить расход”. In “После покупки”, compare the paying account, affected envelopes and “Доступно сегодня” under “Сейчас” and “Будет”. Use the main text color for ordinary balances and red for negative values.
+Show up to six named category tiles in one row. Give the selected tile a mint outline and subtle tint. Use branching arrows for “Разделить расход”. In “После покупки”, compare the paying account, affected envelopes and “Доступно сегодня” under “Сейчас” and “Будет”. Use the main text color for ordinary balances and red for negative values.
 
-**Q716 approved.** [Light](design/expense-entry-light-v2.png) and [dark](design/expense-entry-dark.png) expense forms.
+[Light](design/expense-entry-light-v2.png) and [dark](design/expense-entry-dark.png) expense forms.
 
 With no envelopes, preselect unallocated funds for an eligible account and require category selection. If unallocated funds fall short, show the uncovered amount and require explicit envelope funding before saving. For an empty envelope, offer standard deficit coverage with unallocated funds first. Follow the [expense rules](BUSINESS_LOGIC.md#expense-details-and-tags).
 
@@ -503,11 +503,11 @@ Show current and projected account balance, affected envelope balances and today
 
 ### Split purchases and expense defaults
 
-**Q717–Q718 approved.** The [light split form](design/expense-split-light.png) places the shared account and date above editable rows and the calculated total beside “Добавить строку”. Both example envelopes count toward daily spending. For long receipts, scroll only the line items. Keep the total and footer actions visible.
+The [light split form](design/expense-split-light.png) places the shared account and date above editable rows and the calculated total beside “Добавить строку”. Both example envelopes count toward daily spending. For long receipts, scroll only the line items. Keep the total and footer actions visible.
 
-**Q719 approved.** Show each affected envelope once in “После покупки”, with its balance after all lines funded by that envelope. Keep individual purchase lines visible.
+Show each affected envelope once in “После покупки”, with its balance after all lines funded by that envelope. Keep individual purchase lines visible.
 
-**Q720 approved.** [Dark split form](design/expense-split-dark.png).
+[Dark split form](design/expense-split-dark.png).
 
 When the category changes, replace automatic suggestions with the new default if available. Preserve a manual funding choice and offer the new default as an option. On a future date, offer to create a scheduled payment.
 
@@ -517,9 +517,9 @@ Show the calculated total for manual comparison with the receipt. Omit the separ
 
 ### Income entry
 
-**Q721–Q723 approved.** The [light income form](design/income-entry-light.png) uses named source tiles and a clock beside the date. Place “Связать с выплатой” below the tiles. Hide the entire row when the selected source has no open payout or no source is selected.
+The [light income form](design/income-entry-light.png) uses named source tiles and a clock beside the date. Place “Связать с выплатой” below the tiles. Hide the entire row when the selected source has no open payout or no source is selected.
 
-**Q724–Q728 approved.** [Dark income form](design/income-entry-dark.png) and [inline partial payment](design/income-partial-light.png). The partial example shows the state after choosing “Жду остаток”. Initially neither option is selected.
+[Dark income form](design/income-entry-dark.png) and [inline partial payment](design/income-partial-light.png). The partial example shows the state after choosing “Жду остаток”. Initially neither option is selected.
 
 Open a centered dialog with a large, focused amount field and green accent. Show the optional source, receiving account, date and optional comment. Default to the primary account or the account that opened the form. Preview current and projected account and unallocated balances. For excluded accounts show “Доход будет учтён в статистике, но не будет доступен для распределения по конвертам.”
 
@@ -537,7 +537,7 @@ Use a centered modal with account selectors for sender and recipient, current ac
 
 Offer optional commission entry. When a commission is present, let the user select the fee category and the applicable expense funding source. Suggest the category's default envelope when configured. Show current and projected balances for both accounts, including the fee. When a transfer crosses the budget-inclusion boundary, show the relevant choice of moving already assigned savings or other funds and any additional funding selections needed. Start the purpose choice unselected and require the user to select it where applicable. Support a mixed transfer with editable amounts for already assigned savings and other funds, with one saved transfer. When the account balance would become negative, warn the user and require explicit confirmation that the transfer already occurred. Follow the [transfer rules](BUSINESS_LOGIC.md#transfers-between-owned-accounts).
 
-**Q493–Q498 approved previews and refinements.** Ordinary transfer in [light](design/transfer-normal-light.png) and [dark](design/transfer-normal-dark.png), transfer with a fee in [light](design/transfer-fee-light.png) and [dark](design/transfer-fee-dark.png), and transfer of existing savings in [light](design/transfer-savings-light.png) and [dark](design/transfer-savings-dark.png). All variants share the same selectors, amount and time fields, balance preview and footer. The fee example uses a fictional category and envelope label. The savings example shows a selected purpose after user interaction, lower budget-eligible account funds and unchanged savings envelope balances. Apply actual account data and consistent component dimensions during implementation. Mixed-purpose transfer entry is approved and extends the previewed form.
+**Q493–Q498 approved previews and refinements.** Ordinary transfer in [light](design/transfer-normal-light.png) and [dark](design/transfer-normal-dark.png), transfer with a fee in [light](design/transfer-fee-light.png) and [dark](design/transfer-fee-dark.png), and transfer of existing savings in [light](design/transfer-savings-light.png) and [dark](design/transfer-savings-dark.png). All variants share the same selectors, amount and time fields, balance preview and footer. The fee example uses a fictional category and envelope label. The savings example shows a selected purpose after user interaction, lower budget-eligible account funds and unchanged savings envelope balances. Mixed-purpose transfer entry is approved and extends the previewed form.
 
 ## Sign-in and first use
 
@@ -558,9 +558,9 @@ Skipping the entire setup opens Home with an empty budget in calendar mode. Keep
 
 ## Settings
 
-**Q789–Q795 approved.** The [light desktop layout](design/settings-light.png) places Profile and Budget above expense categories and income sources in two columns. Both top cards scroll with the page. Omit the temporary Profile illustration in the MVP. Show the allowance mode and today’s available amount in Budget. Show payout dates only in payday mode. Expand subcategories inline with an indent. Place a pencil at the right of each category and source row. Show each archive count in parentheses and expand the archive below its own list.
+The [light desktop layout](design/settings-light.png) places Profile and Budget above expense categories and income sources in two columns. Both top cards scroll with the page. Omit the temporary Profile illustration in the MVP. Show the allowance mode and today’s available amount in Budget. Show payout dates only in payday mode. Expand subcategories inline with an indent. Place a pencil at the right of each category and source row. Show each archive count in parentheses and expand the archive below its own list.
 
-**Q796 approved.** [Dark Settings layout](design/settings-dark.png).
+[Dark Settings layout](design/settings-dark.png).
 
 Use four groups on one page. Apply simple preferences immediately. Preview the impact of financial changes and require explicit confirmation before saving. Keep Russian and RUB fixed in the MVP.
 
@@ -579,9 +579,9 @@ Allow two levels. Support creating categories during entry, editing names, icons
 
 ## History
 
-**Q703–Q706 approved.** The [light Transactions layout](design/transactions-light.png) shows a monthly summary above search and filters. A bracket and link icon connect lines of one purchase. General history shows a blue unsigned transfer amount with the direction between account names. Account details retain signed transfers. “Фильтры” expands a panel between search and the table with type, account, category, envelope, minimum and maximum amounts and “Сбросить”.
+The [light Transactions layout](design/transactions-light.png) shows a monthly summary above search and filters. A bracket and link icon connect lines of one purchase. General history shows a blue unsigned transfer amount with the direction between account names. Account details retain signed transfers. “Фильтры” expands a panel between search and the table with type, account, category, envelope, minimum and maximum amounts and “Сбросить”.
 
-**Q707–Q710 approved.** The [revised dark layout](design/transactions-dark-v2.png) uses a solid mint “Расход” button. Defer the Transactions illustration beyond the MVP. The [expanded panel](design/transactions-filters-light.png) highlights active controls and shows their count on the toggle.
+The [revised dark layout](design/transactions-dark-v2.png) uses a solid mint “Расход” button. Defer the Transactions illustration beyond the MVP. The [expanded panel](design/transactions-filters-light.png) highlights active controls and shows their count on the toggle.
 
 Refresh rows, daily totals and the period summary automatically when filters change. Preserve filters and scroll position while editing and on return from the editor. After leaving the section, ordinary navigation back to Transactions opens the current month with filters cleared. Links from Analytics open their specified period and filters.
 
@@ -591,13 +591,13 @@ Group entries newest first by day. Each header shows the date, income and spendi
 
 Combine period, type, account, category, envelope, amount range and comment search. Keep allocation and reallocation history in Envelopes without a toggle in Transactions. Load 50 entries initially and another 50 with “Показать ещё”. Preserve scroll position and continue the same date group across batches.
 
-**Q729–Q732 approved.** In the [light expense editor](design/expense-line-edit-light.png), replace the category tiles with a dropdown. For a split, show a link icon and the line count below the title. Use one “После изменения” table for the selected expense, purchase total and affected balances. Omit “Вся покупка” and the split subtitle for an ordinary expense.
+In the [light expense editor](design/expense-line-edit-light.png), replace the category tiles with a dropdown. For a split, show a link icon and the line count below the title. Use one “После изменения” table for the selected expense, purchase total and affected balances. Omit “Вся покупка” and the split subtitle for an ordinary expense.
 
-**Q734–Q739 approved.** [Dark editor](design/expense-line-edit-dark.png) and [initial deletion choice](design/expense-delete-light.png). Use saved amounts for deletion even when the editor has unsaved changes. Canceling returns to the editor with all draft changes intact.
+[Dark editor](design/expense-line-edit-dark.png) and [initial deletion choice](design/expense-delete-light.png). Use saved amounts for deletion even when the editor has unsaved changes. Canceling returns to the editor with all draft changes intact.
 
 Show one row per expense line, even when categories repeat. Use a small link icon and a shared vertical line on the left. In the MVP, selecting a row opens only that line for editing. Show “Счёт изменится для всей покупки” only while the selected account differs from the saved one. Explain below the date that date and time apply to every line. Label the shared comment “Комментарий к покупке”. Alongside projected balances, show old and new amounts for the line and the entire purchase.
 
-**Q733 approved.** Open a single dialog with no option selected. Offer “Удалить только этот расход” and “Удалить всю покупку” with their respective amounts. Preview the effect and require explicit confirmation in that same dialog. Remove the link icon and connecting line when one expense remains. After a successful edit or deletion show a brief notification without an undo action.
+Open a single dialog with no option selected. Offer “Удалить только этот расход” and “Удалить всю покупку” with their respective amounts. Preview the effect and require explicit confirmation in that same dialog. Remove the link icon and connecting line when one expense remains. After a successful edit or deletion show a brief notification without an undo action.
 
 Keep “Удалить” disabled until a choice is made. Then turn it red and show “Сейчас / Будет” for the affected account, envelopes and today’s available amount in the same dialog. For ordinary expenses, show the amount and preview immediately with a single confirmation action.
 
@@ -617,11 +617,11 @@ Allow editing the amount, date, time, account, category, envelope and comment. O
 
 ## Monthly analytics
 
-**Q778–Q784 approved.** Pin both top panels. In the cash flow panel show income in green, spending in the main text color and a negative difference in red. Use horizontal row separators only. End all three tables with “Итого”. Keep linked actual amounts in the main text color and underline them on hover so users can inspect the contributing transactions.
+Pin both top panels. In the cash flow panel show income in green, spending in the main text color and a negative difference in red. Use horizontal row separators only. End all three tables with “Итого”. Keep linked actual amounts in the main text color and underline them on hover so users can inspect the contributing transactions.
 
-**Q785–Q787 approved.** [Light](design/analytics-light-v3.png) and [dark](design/analytics-dark-v2.png) layouts. Use percentages alone in “Доля”, superseding Q781. Give all three “Итого” rows bold text and subtle shading without icons or bars. The [approved Analytics preview](design/analytics-baksik-v1.png) shows Baksik pointing to a chart on paper. The chart is decorative.
+[Light](design/analytics-light-v3.png) and [dark](design/analytics-dark-v2.png) layouts. Use percentages alone in “Доля”. Give all three “Итого” rows bold text and subtle shading without icons or bars. The [approved Analytics preview](design/analytics-baksik-v1.png) shows Baksik pointing to a chart on paper. The chart is decorative.
 
-**Q788 approved.** When returning from Transactions opened through Analytics, restore the selected report month and scroll position.
+When returning from Transactions opened through Analytics, restore the selected report month and scroll position.
 
 Use a single page with month navigation. Start with actual income, actual spending, their difference, net savings growth and the savings rate. Follow the [analytics rules](BUSINESS_LOGIC.md#analytics).
 

@@ -1,5 +1,7 @@
 # Nvelope
 
+<img src="docs/design/baksik-readme.png" alt="Baksik holding a mint envelope with a gold coin seal" width="96" align="right">
+
 Nvelope is a personal budgeting web app. The MVP interview is complete and implementation is planned. It helps people plan a month, divide money they have received into envelopes, and see how much they can spend today while keeping upcoming bills covered.
 
 For example, you might plan to spend 20,000 RUB on groceries, put 15,000 RUB in the grocery envelope and spend 12,000 RUB. You have **3,000 RUB available** for groceries and **8,000 RUB left in the monthly plan**.
