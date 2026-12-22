@@ -22,6 +22,21 @@ These apply to planned implementation. See [repository instructions](../AGENTS.m
 - Apply SOLID where it clarifies responsibilities and dependencies. Keep designs simple (KISS), avoid duplicating business rules (DRY) and implement only current needs (YAGNI).
 - Use Ruff for formatting, imports, common Python and Django mistakes and selected annotation checks. The [configuration](../pyproject.toml) targets Python 3.13 with a 100-character formatting target. Tests are exempt from annotation checks. Generated migrations are excluded from formatting and selected lint rules. Review migrations manually.
 
+## Choosing data formats
+
+Choose the format based on who maintains the data, how it is structured and how the application uses it.
+
+| Data | Preferred format |
+|---|---|
+| Static catalogues with groups, nested values or optional metadata | JSON |
+| Simple static tables with uniform columns | CSV for easy row comparison or JSON for consistency with related catalogues |
+| System constants and enumerations | Python, including Django `TextChoices` for model choices |
+| User-managed catalogues | PostgreSQL |
+| Tabular imports and exports | CSV or Excel |
+| Interface graphics | SVG |
+
+For example, the icon catalogue groups icons by category and the palette groups shades by theme. The [icon catalogue](../shared/icons.json) uses grouped JSON. The [palette migration](DEVELOPMENT_PLAN.md#010--foundation-and-first-use) is planned next. The icons themselves use SVG for drawing.
+
 ## Local checks
 
 Run these commands from the repository root in an activated Python 3.13 virtual environment.

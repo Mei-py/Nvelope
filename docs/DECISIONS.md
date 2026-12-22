@@ -241,3 +241,4 @@ Accepted decisions from the product interview. Question numbers refer to the ori
 | D235 | Stage 3.3 owner review | Keep the theme switch and notification bell available in every section on desktop and mobile so users can access them without returning to Home. Keep the month selector on Home. |
 | D237 | Stage 3.5 design review | Approve the [shared controls](design/shared-controls-v1.png) in both themes. Keep logo 14B. Verify proposed dimensions in the browser. |
 | D238 | Stage 3.6 visual review | Approve the revised [dialogs](design/shared-dialogs-berry.png) and [feedback](design/shared-feedback-berry.png). Use berry accents for errors and deletion to match D237. Keep the existing navigation and the feedback behavior in D219. |
+| D239 | 0.1.0 planning | Plan a move from CSV to grouped JSON for the icon catalogue. JSON is more verbose but stores groups directly and supports optional metadata such as search keywords. |

@@ -1,15 +1,12 @@
-import csv
+import json
 from pathlib import Path
 
 from django import forms
 
 
 def _read_groups() -> list[dict]:
-    groups = {}
-    with Path(__file__).with_suffix(".csv").open(encoding="utf-8", newline="") as source:
-        for icon in csv.DictReader(source):
-            groups.setdefault(icon.pop("group"), []).append(icon)
-    return [{"name": name, "icons": icons} for name, icons in groups.items()]
+    with Path(__file__).with_suffix(".json").open(encoding="utf-8") as source:
+        return json.load(source)
 
 
 GROUPS = _read_groups()
