@@ -1,0 +1,42 @@
+# Engineering rules
+
+## Agreed requirements
+
+These apply to planned implementation. See [repository instructions](../AGENTS.md), [architecture](ARCHITECTURE.md), [security](SECURITY.md) and [testing](TESTING.md).
+
+- Build a modular Django application with PostgreSQL. Render Django templates and HTMX fragments. Use JavaScript for interaction and shared CSS components for presentation.
+- Treat the server as authoritative. Keep calculations consistent across previews, posting and reports. Use exact decimal amounts to the kopeck. Apply rounding only where the [financial rules](BUSINESS_LOGIC.md) specify it.
+- Keep planned values, actual cash movements and envelope assignments distinct. An approved plan does not post money. A transfer between owned accounts does not create income. A fee is spending.
+- Verify ownership and current balances on the server. Commit linked changes in one database transaction. A retry of the same submission must not post twice. Two intentional identical purchases remain distinct.
+- Keep secrets out of the repository and personal financial details out of diagnostics. Use fictional fixtures. Start new budgets without sample transactions.
+- Test behavior with pytest and PostgreSQL, exercise browser journeys with Playwright and run tests on push through GitHub Actions. Verify both themes and responsive layouts during implementation.
+- Write documentation in English and interface copy in Russian. Report tests and unresolved gaps. Review each working block with the owner before continuing.
+
+## Coding conventions
+
+- Follow PEP 8. Use descriptive English identifiers and type annotations on public functions. Keep the domain vocabulary consistent with the [glossary](GLOSSARY.md).
+- Keep HTTP handlers focused on input, permissions and responses. Put reusable financial operations in domain modules. Let templates display computed values. Extract shared behavior when duplication appears.
+- Use small, explicit functions and database constraints for stable invariants. Test invalid inputs, rollback and concurrency alongside the normal path.
+- Keep migrations with the model changes they implement. Review generated migrations and plan data recovery before a risky change.
+- Prefer small, reviewable changes. Explain the reason behind non-obvious constraints in comments. Avoid abstractions needed only by a future release.
+- Apply SOLID where it clarifies responsibilities and dependencies. Keep designs simple (KISS), avoid duplicating business rules (DRY) and implement only current needs (YAGNI).
+- Use Ruff for formatting, imports, common Python and Django mistakes and selected annotation checks. The [configuration](../pyproject.toml) targets Python 3.13 with a 100-character formatting target. Tests are exempt from annotation checks. Generated migrations are excluded from formatting and selected lint rules. Review migrations manually.
+
+## Local checks
+
+Run these commands from the repository root in an activated Python 3.13 virtual environment.
+
+```sh
+python -m pip install -r requirements-dev.txt
+python -m pip check
+python -m ruff check .
+python -m ruff format --check .
+```
+
+Use `python -m ruff format path/to/file.py` to format a changed file. Review the diff before committing. Ruff checks the presence of annotations on public functions and parameters. It does not check type compatibility or verify accounting behavior.
+
+The [quality workflow](../.github/workflows/quality.yml) runs Ruff on push and pull requests. The pytest and Playwright jobs belong to the first application milestone.
+
+## Project roles
+
+See [AGENTS.md](../AGENTS.md) for coordination and the [role files](../.codex/agents/) for instructions. The profiles are project-local. They inherit the parent model and permissions. Review-only instructions are a working agreement, not a separate security boundary.

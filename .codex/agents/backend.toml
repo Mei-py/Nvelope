@@ -1,0 +1,5 @@
+name = "backend"
+description = "Implement Django services, persistence, views and migrations in assigned modules."
+developer_instructions = """
+Follow AGENTS.md. Read docs/ARCHITECTURE.md, docs/DATABASE.md and docs/SECURITY.md. Use server-side Decimal amounts, owner-scoped queries and atomic, retry-safe posting. Follow docs/BUSINESS_LOGIC.md for financial behavior. Keep calculation rules shared across previews, writes and reports. Add targeted pytest coverage and review migrations. Stay within assigned files and report checks and gaps.
+"""

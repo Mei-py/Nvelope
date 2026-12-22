@@ -2,6 +2,18 @@
 
 Write project documentation in English. After each interview round, update the affected documents with accepted decisions. Keep proposals and open questions clearly labeled. Record significant trade-offs in [Decisions](docs/DECISIONS.md).
 
+Follow the [engineering requirements and coding conventions](docs/ENGINEERING.md) and the [development plan](docs/DEVELOPMENT_PLAN.md). Review each working feature block with the owner before starting the next one.
+
+## Project agents
+
+Use the [project roles](.codex/agents/) for substantive, separable work. Keep small tasks local. The main agent coordinates scope, checks results, resolves conflicts and reports to the owner. Respect explicit instructions about delegation.
+
+- Ask `architect` to assess changes spanning modules or data boundaries.
+- Assign implementation to `backend` or `frontend` and test work to `qa`. Give each writer a disjoint set of files.
+- Request an independent `finance` review for financial rule changes and a `security` review for ownership, authentication or deployment changes.
+- Use `designer` to compare implemented screens with approved mockups and `reviewer` for independent review of a completed block.
+- Review roles report findings without editing files. They share the parent session's permissions. Avoid duplicate reviews and share only relevant context.
+
 ## Before changing financial behavior
 
 - Read the [glossary](docs/GLOSSARY.md) and [business rules](docs/BUSINESS_LOGIC.md). Keep the formulas there and link to them from other documents.
@@ -10,4 +22,4 @@ Write project documentation in English. After each interview round, update the a
 
 ## Reporting changes
 
-Keep [requirements](docs/PRD.md) and [user stories](docs/USER_STORIES.md) aligned. Mark features as implemented only after verifying them. Report the checks run and any gaps. Record setup and test commands when they become available.
+Keep [requirements](docs/PRD.md) and [user stories](docs/USER_STORIES.md) aligned. Run the [quality checks](docs/ENGINEERING.md#local-checks) on Python changes and relevant tests when available. Mark features as implemented only after verifying them. Report the checks run and any gaps. Record setup and test commands when they become available.

@@ -1,17 +1,86 @@
 # Verification scenarios
 
-Write tests alongside features at each [milestone](ROADMAP.md). At 0.1.0 verify that two users cannot access each other's financial records. At 0.8.0 verify the entire [personal MVP](PRD.md) workflow through the start of the next month, including carryover and reconciliation. Test tooling and commands are pending implementation.
+Write tests alongside features at each [milestone](ROADMAP.md). At 0.1.0 verify that two users cannot access each other's financial records. At 0.8.0 verify the entire [personal MVP](PRD.md) workflow through the start of the next month, including carryover and reconciliation. Use pytest with PostgreSQL for server and financial tests. Cover every financial calculation, including rounding, boundary cases, overspending and rollover. Use Playwright for critical browser workflows. Run both suites in GitHub Actions on push. Tool installation, CI configuration and verified commands are pending implementation.
 
-The examples below span multiple releases.
+The examples below span multiple releases. Apply the [release assignments](ROADMAP.md#personal-mvp-scope-review) to mixed scenarios. For the MVP, check cards, individual reconciliation, manual settlement and individual reassignment, manual warning navigation and monthly totals. After 30 days away verify balances persist and the user can reconcile individually. Run combined checks, guided reset and the other deferred scenarios at 1.0.
+
+## Security and recovery
+
+- Verify an administrator can reset a test password, the old password stops working and no financial views appear in Django admin.
+- Verify temporary sign-in throttling and recovery after the limit expires.
+- Use two synthetic users. Verify direct URLs, fragment requests, reports and submitted references cannot disclose or modify the other user’s records.
+- Check normal and failed requests for sensitive data in logs. Verify deployed access requires HTTPS and credentials stay out of version control.
+- Check the daily encrypted backup schedule, separate storage and 30-day retention. Restore a backup into an isolated database and compare balances and history with the source snapshot.
+
+## Sign-in and first use
+
+- Verify the password visibility toggle, browser-session expiry by default and a 30-day lifetime when remembered. Verify explicit sign-out ends either session.
+- Skip setup immediately. Check calendar mode, an empty budget, Baksik's guidance and the four Home entry points. Verify no sample records or envelopes exist.
+- Complete setup with a 10,000 RUB eligible opening balance and selected categories. Verify exactly one default account, 10,000 RUB available before allocation and zero actual income. Verify only selected categories exist and no envelopes are created automatically. Repeat with all presets and an empty list. Test optional income setup and both allowance modes.
+
+## Settings
+
+- In both desktop themes check the two-column layout and verify Profile omits Baksik in the MVP. Scroll long lists and verify both top cards scroll away. Check the mode and today’s available amount in both modes. Verify Budget hides payout dates in calendar mode without hiding source schedules. Expand indented subcategories, check each edit pencil and verify archive counts and inline expansion under the correct list.
+
+- Verify four groups, fixed Russian and RUB, and no duplicate theme control or budget reset in MVP Settings. Set a display name and verify the Home greeting changes while the login stays valid. Start in light mode, choose dark on Home and sign in on another device with the same profile. Check another user's theme stays independent.
+- Preview a change to the allowance mode or payout dates. Cancel and verify the original calculation persists. Confirm and verify the selected effective date applies.
+- Expand a category, check the icon, name and default envelope, then locate the archive below the list. Try archiving an income source with future payouts. Test cancellation and reassignment separately. Check historical receipts keep their source and the archived source disappears from new entry shortcuts.
+
+## Monthly analytics
+
+- Scroll a long report in both themes. Verify both summary panels stay pinned, expenses use the main text color, income is green and a negative difference is red. Check horizontal dividers, percentage-only shares and three bold, lightly shaded total rows without icons or bars. Hover over linked actuals and verify an underline appears without changing text color.
+
+- From a prior month's contribution and usage cells, verify the correct envelope and month open. Move 5,000 RUB from a goal to a reserve. Expect “Перераспределено” with −5,000 and +5,000 RUB and a zero total. Move it back in the same month and verify the column remains visible with zero net values. Switch to a month with only a withdrawal to groceries and verify the column is hidden.
+
+- Record 150,000 RUB income, 95,000 RUB spending and 40,000 RUB net savings growth. Verify a 55,000 RUB difference and a 26.7% savings rate. Check source and category shares, descending expense order, subcategory expansion and individual and combined savings results.
+- In a planned month show a category with 7,000 RUB spent and no plan and another with 4,000 RUB planned and no spending. Hide a category with neither. Switch to a month without a plan and verify actuals and shares remain visible while plan comparisons disappear.
+- Open a category amount containing a split purchase and verify the filtered rows sum to the selected amount. Open a source amount and verify only that month's matching receipts appear. From a scrolled report for a prior month, repeat both paths and verify returning restores the same report month and scroll position.
+
+## Savings overview
+
+- Check both creation choices under “Добавить”. Select a past month and verify later activity does not affect its closing balances or results. With a 20,000 RUB plan and 25,000 RUB net growth, show 125% with a full bar. With negative growth show a signed red amount and an empty bar. Without a plan check that the bar disappears and all three monthly figures remain.
+
+- Scroll a long list in both themes and verify both summary cards remain visible. Check that the emergency fund card appears only when designated. Check compact reserves without targets and progress bars for targeted reserves. In May, show 80,000 RUB saved toward 120,000 RUB by August 31 with a 10,000 RUB monthly recommendation. Check the separate monthly result against the user’s plan.
+
+- After contributing 20,000 RUB against a 20,000 RUB plan and using 5,000 RUB, open allocation again. Verify a 5,000 RUB suggestion. Declining it leaves balances intact.
+- Plan and contribute 10,000 RUB each to Vacation and Car. Move 5,000 RUB from Vacation to Car. Expect 5,000 RUB (50%) and 15,000 RUB (150%) of net growth, respectively. Combined growth stays 20,000 RUB (100%). Verify suggestions of 5,000 and zero RUB and no combined withdrawal.
+
+- Plan 20,000 RUB, contribute 20,000 RUB and release 5,000 RUB to groceries. Verify 15,000 RUB net growth, 75% fulfillment and a 5,000 RUB shortfall. Spending stays zero until the purchase. Pay from groceries and verify spending increases once and savings usage stays at 5,000 RUB.
+- Record 100,000 RUB of opening savings, move 10,000 RUB between goals and reconcile a −2,000 RUB difference. Verify both goal histories, 98,000 RUB combined savings, zero monthly contributions and withdrawals and zero net growth.
+- With 60,000 RUB in a 100,000 RUB emergency fund, preview a 5,000 RUB withdrawal by direct purchase and separately by reallocation. Require confirmation showing 55,000 RUB and 55%. Cancel and verify no movements. Confirm the direct purchase and check one withdrawal and one expense.
+
+- Create a goal from Savings and verify a single envelope in both views. Create a reserve without a target or deadline. Designate one reserve with a fixed target as the emergency fund. Check that it appears first and only once, and that at most one reserve holds that designation.
+- With 200,000 RUB in goals, 100,000 RUB in the emergency fund and 50,000 RUB in other reserves, expect 350,000 RUB total and 150,000 RUB in reserves. Move existing assigned savings to an excluded savings account. Verify totals and contributions stay unchanged. Fund a chosen goal from unallocated money and another envelope and verify the destination is preselected in both flows.
+
+## Planning drafts and recommendations
+
+- Copy into a draft with a blank, a manual amount and an explicit zero. Verify only the blank fills. Start the month, enter income and an expense and allocate funds. Verify the plan remains a draft.
+- Change a recurring payment from 500 to 700 RUB effective March 1. Check February and approved plans retain their amounts, March and later drafts update the payment and explicit category targets persist. Verify payouts of 40,000 and 60,000 RUB total 100,000 RUB once.
+- With a 120,000 RUB target, 30,000 RUB saved and January through June inclusive, expect a 15,000 RUB monthly recommendation. Check a deadline later this month gives 90,000 RUB and a reached goal gives zero. Preserve a manual contribution plan.
+- Start with 30,000 RUB carried over, including 8,000 RUB unallocated. Plan 100,000 RUB income, 90,000 RUB spending and 20,000 RUB contributions. Verify a −10,000 RUB planned remainder and 8,000 RUB available to allocate before new activity.
+
+## Monthly planning
+
+- Start a blank month. Verify all active categories appear with empty amounts where no plans or payments exist. Add a 3,000 RUB pass to a 10,000 RUB transport target. Verify the plan stays at 10,000 RUB. In another draft add a 7,000 RUB bill to a 5,000 RUB target. Verify the target stays at 5,000 RUB and actual spending remains zero until confirmation, then shows a 2,000 RUB overrun.
+- Record groceries directly under the parent. Verify the purchase counts once and no “Без детализации” row appears. Expand a salary source with two dated payments and check an undated estimate for a separate source. Check all active savings and reserve rows, including a recommendation for a dated goal.
+
+- Enter 150,000 RUB expected income, 100,000 RUB expenses and 40,000 RUB planned contributions. Verify 50,000 RUB potential savings and 10,000 RUB planned remainder. Reopen the draft and verify all values persist without a cash movement, allocation or approval.
+- Open a future draft and check expanded spending groups, outlined plan amounts including subtotals, and the previous month named on the copy button. Check the savings columns and verify actual contributions appear once the month starts. Collapse a spending group and select its subtotal. Verify its categories appear with amounts intact. Edit one category and check that sibling amounts stay unchanged while the group and section totals update. Check that the banner has room for Baksik and no calculation toggle.
+- In both themes, scroll through a long plan and verify the banner with Baksik stays visible without covering the focused row. With income of 120,000 RUB, expenses of 80,000 RUB and planned contributions of 30,000 RUB, check “Остаток по плану” of 10,000 RUB and “Можно отложить” of 40,000 RUB. Raise contributions to 45,000 RUB and verify a red “Дефицит по плану” amount of 5,000 RUB. Return to 40,000 RUB and check the neutral zero remainder.
+- Set planned income to 70,000 RUB, expenses to 80,000 RUB and contributions to 5,000 RUB. Verify “Можно отложить” shows zero and the deficit is 15,000 RUB. Approve and check “Утверждён”. Record a receipt and expense in the current month. Verify actuals and variances update while the approved banner stays unchanged. Check editable outlines immediately before the 48-hour deadline and plain locked amounts at the deadline.
+- Check the deadline beside the approved status and the savings recommendation column before expiry. Verify both disappear at 48 hours. Check that the approved page has no expense shortcut and expense entry remains available on Home and Transactions. Verify green excess income and neutral shortfalls during the month. With groceries 1,000 RUB over and transport 2,000 RUB under plan, show the grocery remainder in red and the group remainder of 1,000 RUB in neutral text.
+- Plan groceries as 8,000, 7,000 and 10,000 RUB by subcategory. Expect 25,000 RUB counted once in the category, group and monthly totals. Include a recurring 800 RUB internet bill and a one-time payment. Reopen the draft and confirm each occurrence appears once. Verify actual spending changes only on payment confirmation.
+- Approve a zero-income plan with 5,000 RUB planned spending after a 5,000 RUB shortfall warning. Verify approval leaves existing cash and allocations intact. In a separate month plan 5,000 RUB for transport and spend 5,500 RUB. Expect a red −500 RUB remainder in the expense table.
 
 ## Allocation review
 
-- At the default threshold, record 999 RUB and then 1,000 RUB. Only the latter triggers the prompt. Defer and verify both receipts remain available.
+- In the MVP, record 999 RUB and then 1,000 RUB. Only the latter triggers the prompt. Defer and verify both receipts remain available.
 - On April 1 in calendar mode, start with 3,000 RUB unallocated, 1,000 RUB in utilities, 5,000 RUB in groceries and 2,000 RUB in transport. Receive 100,000 RUB. With 40,000 RUB still due for required payments this month and no other activity, verify 103,000 RUB is available for allocation. Draft 40,000 RUB to required payments, 23,000 RUB to everyday spending, 7,000 RUB to discretionary spending and 33,000 RUB to savings. Expect zero unallocated after confirmation. The whole-ruble daily preview stays at 2,333 RUB after required funding and falls to 1,233 RUB after savings.
 - Repeat with a 30,000 RUB receipt and the mortgage due first. Fill 33,000 RUB toward the mortgage and show remaining gaps of 2,000 RUB for the mortgage, 4,000 RUB for utilities and 1,000 RUB for internet. No funds move before confirmation.
 - From the full 103,000 RUB draft, increase the savings entry from 33,000 to 40,000 RUB. Verify a negative 7,000 RUB remainder, berry warning and disabled review. Reduce the entry to restore review. Actual balances, cash and monthly plan remain unchanged throughout the draft.
-- Set a group entry manually, including an explicit zero, and fill the group. Verify both kinds of manual entry survive. Explicit overwrite updates them. Clearing an entry makes it eligible for the next fill. Cancel a reset-all confirmation and verify entries survive.
-- Leave an incomplete draft, change underlying unallocated funds and resume. Verify refreshed projections and a choice to resume or restart. Revalidate availability at confirmation. Verify a pinned summary matches the live totals when scrolling and the final review groups the amounts correctly.
+- Enter a manual amount and an explicit zero for required payments and autofill that group. Verify both kinds of manual entry survive. Explicit overwrite updates them. Clearing an entry makes it eligible for the next fill. Cancel a reset-all confirmation and verify entries survive.
+- Leave an incomplete allocation and reopen it in the MVP. Verify empty inputs, intact unallocated funds and autofill only for required payments. Revalidate availability at confirmation. Verify a pinned summary matches the live totals when scrolling and the final review groups the amounts correctly.
+- In version 1.0 change the prompt threshold, check receipts just below and at it, and autofill another group. Leave a draft, change available funds and return. Verify refreshed projections and the choice to resume or restart.
 
 ## Manual envelope reallocation
 
@@ -36,6 +105,10 @@ The examples below span multiple releases.
 
 ## Daily allowance edge cases
 
+- With 5,000 RUB available and 5,000 RUB of unfunded required payments in the horizon, expect zero available today. Raise payments to 5,800 RUB and expect zero plus an 800 RUB shortfall warning.
+- Before creating envelopes, record a categorized expense from an eligible account and check the unallocated default. With 1,000 RUB unallocated and 2,000 RUB in an envelope, enter a 3,000 RUB purchase using unallocated funds. Require explicit funding of the remaining 2,000 RUB. Verify one debit and zero unallocated. Separately charge an empty envelope and check that unallocated coverage requires confirmation.
+- Archive the last zero-balance account. Check planning and history, then verify posting requires creating or restoring an account.
+
 - With a 1,500 RUB daily allowance, spend 3,000 RUB from a savings envelope holding 1,000 RUB. Verify provisional eligible spending of 2,000 RUB and today's excess of 500 RUB. Cover the deficit from another allowance-excluded envelope on the same day and verify the provisional eligible spending is removed. Coverage from eligible funds must clear the deficit without subtracting the expense twice.
 - Confirm a required 35,000 RUB payment with 32,000 RUB already attributed from a required envelope and its 3,000 RUB gap already deducted from the allowance. Verify the resulting 3,000 RUB excluded-envelope deficit replaces the previous deduction with zero additional charge to the allowance. Cover the deficit and confirm it is accounted for once.
 - With two completed recorded days, verify insufficient forecast data. Add a third completed day, including a zero-spending day, and verify the average uses all three. Later use a rolling seven-day window and omit an incomplete current day from the average, while today's actual spending updates the remaining balance.
@@ -45,7 +118,7 @@ The examples below span multiple releases.
 
 - With 205,000 RUB in headline-included accounts, of which 165,000 RUB is allocation eligible, verify the overview shows these two independently calculated totals. Switch an account's visual balance visibility and verify neither total nor envelope allocations change.
 - Switch cards and table and revisit Accounts. Verify the selected display mode persists, all active accounts appear exactly once grouped by type, and group counts and totals agree with their accounts. Verify the default and budget-excluded indicators and that account forms and overview omit favorite controls and card-number digits. Open account details to inspect the requested historical date without changing the current overview balance.
-- Visit Accounts for the first time and verify cards are selected. Collapse a group, revisit and verify all nonempty groups are expanded and empty groups are absent. Verify the archive link and count, including zero. Activate global concealment and verify headline, group and individual amounts are hidden in both display modes without changing their calculated values.
+- Visit Accounts for the first time and verify cards are selected. Collapse a group, revisit and verify all nonempty groups are expanded and empty groups are absent. Verify the archive link and count, including zero. Activate global concealment and verify headline, group and individual amounts are hidden without changing their calculated values. Check cards in the MVP and the additional display mode in 1.0.
 
 ## Account creation and editing
 
@@ -63,6 +136,78 @@ The examples below span multiple releases.
 - Record a 20,000 RUB flight expense paid from a budget-excluded account using assigned Vacation savings. Verify both actual account and envelope balances decrease once, category spending rises once, and the allowance stays unchanged. Record spending from unassigned outside-budget funds and verify no envelope or ordinary unallocated balance changes. Reject any expense line without a category.
 - Enable budget inclusion on an excluded account containing 100,000 RUB, of which 70,000 RUB is already assigned to savings. Verify existing goal balances are preserved, the recorded outside-budget savings portion is released, and ordinary unallocated funds rise by 30,000 RUB. Disable inclusion with a confirmed purpose preview and verify allocations and actual balances remain consistent. Change account type and verify the user's inclusion switches are preserved. Transfer assigned savings between two excluded accounts and verify the recorded savings portion moves with the money without changing goal balances.
 
+## Reconciliation, archive and account details
+
+- Start April 9 with 42,000 RUB. Receive 8,000 RUB and transfer 3,000 RUB to another account. Verify daily credits of 8,000 RUB, debits of 3,000 RUB, a 47,000 RUB closing balance and zero budget spending. On April 10 spend 500 and 1,500 RUB. Verify only the 2,000 RUB debit total appears and the account closes at 45,000 RUB. Check both themes and verify the MVP chart has no hover or tap tooltip.
+
+- Open details on April 3. Verify the chart spans March 28 through April 3 and history starts April 1. Change each period separately and check the other stays selected. Verify a 3,000 RUB transfer appears in blue as −3,000 RUB for the sender and +3,000 RUB for the recipient.
+
+- In the MVP check the initial “Баланс верный” action and absence of an inline transaction list. Enter 44,500 RUB against 45,000 RUB. Verify a −500 RUB adjustment preview. Add the missing 500 RUB expense via “Добавить операцию”. Verify the observed input persists, the difference clears and confirming creates no adjustment.
+- Repeat with 200 RUB unallocated. Choose adjustment instead of transaction entry. Verify the coverage picker requires 300 RUB from selected envelopes before confirmation.
+
+- Check one account, switch to all and select a subset. Confirm a match without typing. Verify the last check date, no zero movement and untouched unselected accounts. Record a missing 500 RUB expense against a recorded 15,350 RUB and observed 14,850 RUB. Verify the observed input persists and the difference becomes zero.
+- Review a 2,000 RUB eligible increase and a separate decrease of 3,000 RUB with 1,000 RUB unallocated in independent checks. Verify the increase offers allocation and the decrease requires 2,000 RUB from selected envelopes. Verify comments, cancellation and atomic confirmation across accounts. Check income, spending and the approved plan stay unchanged.
+- Reconcile excluded savings of 50,000 RUB with 45,000 RUB assigned to an observed 40,000 RUB. Require a 5,000 RUB assignment reduction after using free funds. Verify comparison links alone cause no movement.
+- Test manual settlement, overdraft settlement and individual scheduled replacements. Test the embedded transfer and bulk replacement in version 1.0.
+- Verify newest-first archive order, no balance column or archive search field in the MVP and the empty archive message. Open a row and inspect the read-only chart and history. Verify restoration replaces financial actions. Test confirmation and cancellation from both entry points. Require a replacement name only on conflict. Restore with no other active account and check zero balance, settings and default status.
+- Open details from both modes after concealing balances. Verify visible amounts, preselected actions, filtered running balances and all five chart ranges. Include 10,000 and −2,000 RUB in the headline total and expect 8,000 RUB. Reject a posting before opening and offer a warned date correction.
+
+## Income entry
+
+- Schedule two payouts for one source. Verify only the nearest open payout appears. Match date and amount, decline the preselection and verify the payout stays open. Link and unlink the saved receipt without changing cash. Move one overdue payout from Home and verify its original date and all subsequent dates are preserved. Check the clock beside the date and the checkbox below the source tiles. Clear the source or choose one without open payouts and verify the whole link row disappears.
+- Against 80,000 RUB expected, record 60,000 RUB. Verify the choice to schedule the remaining 20,000 RUB or close the occurrence. In the first case receive the remainder, then successfully delete that receipt. Expect 20,000 RUB outstanding and 60,000 RUB received. Verify a blocked deletion preserves the match. Edit a full receipt down to 60,000 RUB and repeat the partial-payment check.
+- Start a new linked partial receipt. Verify neither choice is selected and no date appears. Require a choice, reveal the date only when waiting and check that switching to closure removes the date requirement. Uncheck the link and verify all discrepancy controls disappear. Save independently and check that the payout remains open and cash increases once.
+- Receive 85,000 RUB early against 80,000 RUB. Check closure, a 5,000 RUB excess, the original plan and the updated payday horizon and allowance. Record an independent bonus and verify it increases actual income once in the existing comparison without a separate unplanned-income label. Verify the excess message needs no confirmation and disappears immediately if the link is cleared before saving.
+
+- Open from Home and from an account. Check amount focus, account defaults, optional comment, editable time and a single save action. Check the newest six sources without history and frequency ranking over 90 days with recency as the tie-breaker. Create a source by name without scheduling a payout. Save another receipt without a source and verify “Без источника” in reports.
+- Preview a 50,000 RUB receipt with 15,000 RUB on the account and 2,000 RUB unallocated. Expect 65,000 RUB and 52,000 RUB. Repeat on an excluded account and expect 65,000 RUB and 2,000 RUB, an explanation, actual income recorded once and no allocation prompt.
+- Choose a future date and create an expectation. Verify zero impact on cash. Open “Получено” from the plan and verify the source, expected amount and today's date. Change the actual amount and confirm once. Separately test declining a suggested match and verify the expectation stays open.
+
+## Quick expense entry
+
+- With no purchases, show up to six newest user-created categories. With two frequent categories, fill four remaining slots from recent active categories without duplicates. With sufficient purchase history, rank categories over 90 days and break a tie by latest use. Change category after manually selecting funding and verify the choice survives. Try a future date and verify scheduling is offered without a debit.
+- Start a split without a total. Enter 2,000.25 RUB and 999.75 RUB for groceries from different envelopes and 500 RUB for household goods. Expect a live 3,500 RUB total, three linked rows and one debit. Filter by groceries and verify two rows totaling 3,000 RUB and a single grocery subtotal in analytics. Verify the form has no receipt input or remainder shortcut. Before posting, test canceling and confirming the return to simple entry and verify retained fields.
+- Add enough lines to overflow the split form. Scroll to the last item and edit it. Verify only the items scroll, the total updates in place and the footer buttons remain visible.
+- Fund two different categories from one envelope with 8,000 RUB. Enter 1,500 and 500 RUB. Verify two editable lines and a single envelope preview from 8,000 to 6,000 RUB.
+
+- Open from Home and from a different account. Check initial focus, the correct account and balance, grouped digits and kopecks, today's date, current time editable via the clock beside the date and a visible optional comment. Verify six frequent shortcuts with sufficient history and search for another category.
+- In both themes, check six labeled tiles in one row, a mint outline and tint on the selection and branching arrows for splitting. Compare “Сейчас” and “Будет” in “После покупки”. Check normal text for positive balances and red for a negative projected account balance.
+- Save using a parent category alone. Check an envelope with one linked category and another with several. Verify selection and ordering, allow overrides and require a funding choice when neither a default nor an originating envelope applies.
+- With 25,000 RUB in the account, 8,000 RUB in an eligible grocery envelope and 2,300 RUB available today, preview a 1,500 RUB purchase today. Expect 23,500 RUB, 6,500 RUB and 800 RUB. Change amount, account and envelope and verify projections refresh without posting. Cancel and check original balances.
+- Expand a split and check the calculated total. Save and add another expense. Verify only the account and date carry over among the main fields. On a failed save preserve the input. On ordinary success verify one posting, refreshed totals, closed modal and “Расход добавлен”.
+
+## Transactions list
+
+- Select a prior month and two filters. Verify active borders, a count of two and immediate row, daily and period updates. Collapse the panel and check the count. Scroll, edit a comment and verify the filters and position survive both save and cancel. Visit Home and return through navigation to verify the current month with cleared filters. Follow a link from Analytics and verify its requested month and filter.
+
+- Record a split purchase of 1,500 and 500 RUB, a separate 500 RUB fare, 8,000 RUB income and a 3,000 RUB transfer. Verify the bracket connects only the purchase lines. Check the unsigned blue transfer and account direction in general history and signed amounts in account details. Expect a 5,500 RUB difference. Expand filters below search, select expenses and the paying account, and verify three rows, 2,500 RUB spending, zero income and a −2,500 RUB difference. Reset the filters and verify the original totals.
+
+- Change a 2,000 RUB line in a 3,500 RUB purchase to 1,800 RUB. Verify both before-and-after amounts, a projected total of 3,300 RUB and updated balances. Change accounts and check the warning, reversal of the full original debit and a single 3,300 RUB debit on the new account. Verify a changed timestamp and purchase comment appear on every linked row.
+- From the revised line verify deletion choices of 1,800 and 3,300 RUB. Cancel each and verify no changes. In separate runs confirm each scope. Check the surviving total of 1,500 RUB or full reversal respectively. Reduce a split to one line and verify ordinary presentation with data preserved. Verify brief edit and deletion feedback without undo. Check that adding a missed line to a saved purchase is available in 1.0 only.
+
+- Check the split editor link icon, line count and category dropdown. Change the paying account and then restore it. Verify the shared account warning appears and clears. Check one comparison table and omit the purchase total for ordinary expenses. Open deletion and verify both amounts, no default selection and confirmation in the same dialog.
+- Edit a saved 1,500 RUB line to 1,200 RUB without saving. Open deletion and verify the saved amount and disabled action. Select each scope and check the red action and updated account, envelope and daily previews. Cancel and verify the editor still shows 1,200 RUB. For an ordinary expense verify direct confirmation with the saved amount and preview.
+- Select the 999.75 RUB line from the split example. Verify only that line opens in the MVP. Preview removal and expect 2,500.25 RUB total. Cancel and check unchanged balances. Save the removal and verify the single debit and affected envelope update once. Decline whole-purchase deletion and check both remaining lines. In version 1.0 verify full editing highlights the selected line.
+- Select a simple expense, an income entry and a transfer with a fee in turn. Verify each opens directly in its prefilled entry form. Cancel edits and decline deletion without changing balances. Save a correction and verify the row and totals refresh without a duplicate. Confirm an allowed deletion and verify the applicable reversal rules.
+
+- Open the current month, navigate across a year boundary and choose custom dates. Check newest-first day groups, row fields, signs, colors and the three entry actions. Verify both accounts on transfers.
+- Load 101 matching entries with one day spanning the first two batches. Expect 50, 100 and 101 visible rows, stable scroll position, one header per day and complete daily and period totals throughout.
+- Combine type, account, category, envelope, amount range and comment filters. Check matching split amounts. Find the purchase in Transactions and its funding movements in the envelope history.
+- Record 10,000 RUB income, a 2,000 RUB expense, a 3,000 RUB transfer with a 50 RUB fee and a positive 100 RUB adjustment. Expect 10,000 RUB income, 2,050 RUB spending and a 7,950 RUB difference.
+
+## Archived references and completed months
+
+- Use an active account with an expense linked to an archived envelope and category. Change the comment and verify the envelope stays archived and the month stays confirmed. Retain the category and check that only active replacements are offered. Require envelope restoration for amount changes and deletion.
+- Move a 1,000 RUB expense from January 31 to February 1 after confirming both months. Check both months appear in the warning. Cancel and verify no changes. Confirm and verify January spending falls by 1,000 RUB, February spending rises by 1,000 RUB and both reviews reopen. Check subsequent opening balances and today's allowance against the revised history. Preserve approved plans, correction deadlines and manual reallocations.
+- Increase a past expense by 800 RUB with 500 RUB left in its envelope and no later movements. Save and defer the 300 RUB deficit. Verify the current month remains usable, partial coverage still blocks reconfirmation and full coverage allows review again.
+
+## Income and transfer corrections
+
+- With zero ordinary unallocated funds, delete a 1,000 RUB interest receipt from an excluded account holding 6,000 RUB with 5,000 RUB assigned. Expect 5,000 RUB still assigned and actual income down 1,000 RUB. Repeat with 5,600 RUB assigned. Block deletion. Reduce the receipt by 700 RUB using 400 RUB free and 300 RUB from selected savings. Verify 5,300 RUB remains in the account and assigned.
+- Correct a 2,000 RUB receipt from an eligible to an excluded account and back. Check the original credit reverses, the corrected account receives it once, budget eligibility updates and income stays at 2,000 RUB. Cancel a change and check all balances.
+- Change both transfer endpoints, amount, fee, date, time and comment. Verify previews and postings for old and new accounts. Delete a 2,000 RUB transfer with a 50 RUB envelope-funded fee. Expect the sender to gain 2,050 RUB, the recipient to lose 2,000 RUB, the envelope to regain 50 RUB and spending to fall by 50 RUB.
+- Archive a zero-balance account involved in a transfer. Verify history stays readable and editing and deletion are blocked from either side until restoration.
+
 ## Transfer entry
 
 - Open from the general actions and account details. Verify the default or originating sender is selected, the recipient must be distinct, and the swap action updates account selections and projections. Record a current or past date and reject a future date.
@@ -75,7 +220,7 @@ The examples below span multiple releases.
 
 - Compare the type-change preview with today's available amount after confirmation. Canceling must leave the amount unchanged.
 - Archive a 2,500 RUB envelope by assigning 1,500 RUB to groceries and 1,000 RUB to savings. Reject an incomplete split. Check cancellation preserves links and balances. After confirmation verify zero source balance, both destinations credited exactly once and unchanged cash, income and expenses.
-- Check the empty archive entry, search and filtered history with transaction details. Restore a free name without a rename prompt. Cancel deletion of an unused envelope and verify it remains active.
+- Check the empty envelope archive entry, search and filtered history. Verify the MVP transaction action and the separate details dialog in version 1.0. Restore a free name without a rename prompt. Cancel deletion of an unused envelope and verify it remains active.
 
 - Rename an envelope and check that old transactions display its current name while their original amounts and classifications remain unchanged.
 - Convert an everyday envelope holding 15,000 RUB to savings with a 100,000 RUB target. Verify 15% in text and bar length, unchanged cash and no new movement. Check the revised allowance. Reverse the type and verify goal history survives.
@@ -86,7 +231,9 @@ The examples below span multiple releases.
 - Select monthly payments of 1,800, 700 and 2,500 RUB plus a one-time payment. Expect a monthly total of 5,000 RUB and a separate one-time entry. Confirm that a split at posting does not create multiple defaults.
 - Create a payment from an envelope draft. Verify retained inputs and preselection. Cancel the envelope and test both keeping the new payment unlinked and discarding it. Existing payments must remain intact.
 
-- Check for 40 palette choices, no custom color entry and no automatic selections. Verify disabled actions explain missing fields. Save two distinct names with the same icon and color. Compare preview and overview icon dimensions, gradient and pictogram in each theme.
+- Check that all 80 approved colors remain available with their approved theme variants. Verify there is no custom color entry or automatic selection. Verify disabled actions explain missing fields. Save two distinct names with the same icon and color. Compare preview and overview icon dimensions, gradient and pictogram in each theme. Compare the available colors in all four pickers and verify consistent icon strokes and outlines on light and dark shades. Verify ten columns and eight rows on desktop with no permanent swatch labels. Check names on hover and focus and confirm the preview matches the selected color.
+- Check that the MVP icon picker has 15 labeled groups, all reachable by scrolling with no search field. Compare all four entry points for the same set. Check the theme foreground in the picker and the white stroke with dark outline on colored envelopes. Check that each icon control has an accessible name without a visible caption or number.
+- Verify 482 icons in eight desktop columns. Check fixed title, navigation and actions, group jumps and continuous scrolling. Verify one entry control without recent shortcuts. Check the mint highlight, outline and checkmark, then confirm or cancel and reopen to verify the confirmed icon is visible and selected.
 - Cancel initial funding. Verify the envelope still exists at zero. Link multiple existing and new scheduled payments to each eligible type. Check that no allocation or expense is posted.
 
 - Start from a group. Verify only the type is preselected. Require both visual choices and preview changes in both themes. Reject duplicate active names within the budget.
@@ -145,7 +292,7 @@ Test the close button, backdrop click and Escape separately. Each closes an unch
 | Spend above the daily allowance on three days in seven | Show a trend warning under default settings. |
 | Cover an upcoming bill from savings | Exclude locked savings. Move money only after confirmation. |
 | Fund a goal and then purchase from it | Only the purchase contributes to spending. |
-| Split 5,000 RUB into 3,000 for groceries, 1,200 for home and 800 from unallocated funds for pets | One history entry and one 5,000 RUB debit. Category totals sum to 5,000 RUB. Each funding source falls by its share. |
+| Split 5,000 RUB into 3,000 for groceries, 1,200 for home and 800 from unallocated funds for pets | Three linked rows and one 5,000 RUB debit. Category totals sum to 5,000 RUB. Each funding source falls by its share. |
 | Select a category without children | Hide the subcategory selector and clear any previous subcategory. |
 | Refund 4,000 RUB in February against a 10,000 RUB January purchase | January spending stays at 10,000 RUB. February shows a 4,000 RUB refund. Net spending across both months is 6,000 RUB. |
 | A one-time or recurring payment becomes due | Notify the user. Balances stay unchanged until confirmation. Repeated confirmation posts only once. |
@@ -176,3 +323,26 @@ See [financial rules](BUSINESS_LOGIC.md) for calculation details.
 | Resume mid-month after missing two months | Mark the gap as missing, exclude it from averages and label the partial month incomplete. |
 | Delete a 5,000 RUB receipt with exactly 5,000 RUB unallocated and 5,000 RUB in its account | Both balances reach zero. Actual income falls by 5,000 RUB. |
 | Attempt the same deletion with either balance alone below 5,000 RUB | Block deletion in both cases. Preserve all balances and allow amount correction. |
+
+## Shared dialogs and feedback
+
+- Check centering, content width, pinned header and footer in long forms, cancel on the left, primary action on the right and a red delete confirmation.
+- Submit invalid data. Check red borders and messages below the affected fields. Delay a valid save and try submitting twice. Expect a loading indicator and one request. Simulate failure and verify the form retains entries for retry.
+- Save successfully while a payment shortfall remains. Verify the green bottom-right message disappears after three seconds and the amber warning stays until the shortfall is covered. Check the [dark Home warning](design/home-dark-amber.png).
+
+## April budget walkthrough
+
+Q1021–Q1035 confirmed these expected results for a fictional calendar-mode budget. See [funding rules](BUSINESS_LOGIC.md#plans-funding-and-spending) and [daily allowance](BUSINESS_LOGIC.md#daily-allowance).
+
+1. On April 1, create one budget-eligible account with zero opening balance. Approve a plan for 100,000 RUB salary, 40,000 rent due in April, 20,000 groceries, 10,000 transport, 10,000 entertainment and 20,000 savings. Expect zero planned remainder and no funds to allocate.
+2. Confirm the salary and defer the offered distribution. Expect 100,000 RUB in the account, 100,000 unallocated and 2,000 available today. Protect the outstanding rent. The savings plan alone does not reserve funds.
+3. Allocate the full receipt according to plan. Expect 100,000 RUB in the account, zero unallocated, 40,000 reserved for rent, 20,000 saved, 40,000 eligible for spending and 1,333 shown on Home.
+4. Pay rent from the funded envelope on April 1. Expect 60,000 RUB in the account, zero in the rent envelope and 1,333 still shown on Home. Verify the rent counts once as actual spending.
+5. Spend 1,000 RUB on groceries on April 1. Expect 19,000 in the envelope and 333 available today. With no further activity, expect 1,344 on April 2. See [daily allowance](BUSINESS_LOGIC.md#daily-allowance).
+6. Bring April spending to 21,000 RUB on groceries (including the first purchase), 8,000 on transport and 6,000 on entertainment. Expect a grocery deficit of 1,000. Confirm coverage from entertainment. Expect zero in groceries, 2,000 in transport and 3,000 in entertainment. The approved grocery plan stays at 20,000 and the variance stays at −1,000.
+7. Verify April income of 100,000 RUB, spending of 75,000 including rent, a difference of 25,000 and a closing account balance of 25,000. Savings growth is 20,000 (20% of income). The remaining 5,000 stays in spending envelopes.
+8. Start May without reviewing April. Expect the same balances in transport, entertainment and savings. Verify no new transaction appears. With no May plan, offer a blank plan or a copy. Copy April and verify the original planned amounts, including 20,000 for groceries and 10,000 for entertainment. See [month transition](BUSINESS_LOGIC.md#month-transition).
+
+## Server calculations
+
+Use PostgreSQL to verify exact monetary results, including 0.10 RUB plus 0.20 RUB equaling 0.30 RUB. Preview an expense, spend from the same envelope in another session, then submit the first form. Verify that the server uses the current balance and offers coverage for any new shortfall.

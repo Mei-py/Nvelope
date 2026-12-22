@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="pets-paw-1" viewBox="0 0 24 24">
+    <path d="M12 11 C15 11 15 14 18 16 C21 19 18 23 14 21 C13 20.5 11 20.5 10 21 C6 23 3 19 6 16 C9 14 9 11 12 11 Z M7 5 C6 1 11 1 10.5 5 C11 9 7 9 7 5 Z M17 5 C18 1 13 1 13.5 5 C13 9 17 9 17 5 Z M2 11 C0 7 4 5 6 9 C8 13 4 15 2 11 Z M22 11 C24 7 20 5 18 9 C16 13 20 15 22 11 Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="pets-paw-2" viewBox="0 0 24 24">
+    <path d="M12 22 C9 20 5 17 7 14 C8 12 11 12 12 14 C13 12 16 12 17 14 C19 17 15 20 12 22 Z M7 5 C6 1 11 1 10.5 5 C11 9 7 9 7 5 Z M17 5 C18 1 13 1 13.5 5 C13 9 17 9 17 5 Z M2 11 C0 7 4 5 6 9 C8 13 4 15 2 11 Z M22 11 C24 7 20 5 18 9 C16 13 20 15 22 11 Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="pets-paw-3" viewBox="0 0 24 24">
+    <path d="M5 18 C5 14 9 11 12 11 C15 11 19 14 19 18 C19 23 15 21 12 21 C9 21 5 23 5 18 Z M6.1 10 C6.1 12.8 1.9 12.8 1.9 10 C1.9 7.2 6.1 7.2 6.1 10 Z M11.25 5 C11.25 8 6.75 8 6.75 5 C6.75 2 11.25 2 11.25 5 Z M17.25 5 C17.25 8 12.75 8 12.75 5 C12.75 2 17.25 2 17.25 5 Z M22.1 10 C22.1 12.8 17.9 12.8 17.9 10 C17.9 7.2 22.1 7.2 22.1 10 Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+</svg>

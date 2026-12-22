@@ -1,0 +1,5 @@
+name = "frontend"
+description = "Implement server-rendered screens, HTMX interactions, CSS and JavaScript."
+developer_instructions = """
+Follow AGENTS.md. Read docs/UI_UX.md and the relevant acceptance criteria. Match approved components and Russian labels. Respect MVP scope when older mockups show deferred features. Keep financial calculations on the server. Preserve focus, entered data, error recovery and double-submit protection. Test the changed flows, both themes and narrow layouts when available. Edit only assigned files.
+"""

@@ -1,6 +1,14 @@
 # User stories and acceptance criteria
 
-These scenarios describe intended behavior. The [financial rules](BUSINESS_LOGIC.md) define calculations.
+These scenarios describe intended behavior. The [financial rules](BUSINESS_LOGIC.md) define calculations. Stories span releases. Follow the [scope review](ROADMAP.md#personal-mvp-scope-review) for release assignments.
+
+In the personal MVP I can use cards, search and favorites, enter purchases quickly, inspect prioritized warnings manually and review one month's category totals. After a break I can verify accounts individually and redistribute funds manually. I can track assigned savings and transfer them between accounts. Version 1.0 adds alternative layouts, manual ordering, remembered collapsed groups, tags, transaction templates, tips, rotating warnings, guided return, savings comparison links, a spending donut chart and previous-month comparisons.
+
+I can tell what happened and what to do next from the message, amounts and actions even when events share the same neutral Baksik illustration.
+
+## Shared dialogs and feedback
+
+I can still see the title and actions while scrolling a long form. I can find validation errors below the affected fields. While saving, I see progress and cannot submit again. If saving fails, I can retry without retyping. A successful action shows a three-second message in the bottom right. I can still see any unresolved financial warnings.
 
 ## Home · Review recent activity
 
@@ -22,9 +30,11 @@ I can choose up to three savings goals for Home and open “Все накопл�
 
 On my first visit I see cards grouped by type. I can collapse a group and still see its count and balance. I can compare the share of my monthly plan spent with my current envelope balance. I see the combined amount set aside in the banner and can select savings or reserves separately in the sidebar. If I switch to the list and return later, the list opens again with the same favorites.
 
-I can create an envelope from a group with its type preselected. I choose both the icon and palette color myself and see a live preview. I can add categories, tags, a description and a favorite flag. I can leave the balance at zero or continue to allocation without changing my plan.
+I can create an envelope from a group with its type preselected. I choose an icon and a color grouped by hue and see a live preview. I can add categories, tags, a description and a favorite flag. I can leave the balance at zero or continue to allocation without changing my plan. My choice stays recognizable across themes and remains available when new colors are added. I can use the same colors for accounts, envelopes, expense categories and income sources. Icons keep the same style across the palette. On desktop I can see all 80 colors at once and check a shade’s name by hovering or focusing it.
 
-I can reuse the same icon and color on two envelopes. The rectangular icon I see before saving matches the one on the overview. If I cancel initial funding, my new envelope remains at zero.
+I can reuse the same icon and color on two envelopes. The rectangular icon I see before saving matches the one on the overview. If I cancel initial funding, my new envelope remains at zero. I can scroll through 15 labeled sections of different sizes and use any icon in the library for an account, envelope, expense category or income source. I can scan each group without captions or numbers under the icons.
+
+I can jump to a group from the left or scroll through all 482 icons. I can try a new icon before confirming it. When I reopen the picker, I see my confirmed icon highlighted.
 
 I can link electricity, water and heating to one utilities envelope. I can also schedule a new payment while choosing links. Linking alone records no expense.
 
@@ -52,6 +62,12 @@ I can search by name, filter by type, tags, favorites and balance status, and so
 
 ## US-01 · Plan ahead
 
+I can copy a prior month into a partly completed draft without losing entries, including zeros. I can record income, spend and allocate while the plan remains a draft. I see totals for detailed categories and dated payouts. Recurring bill changes update affected drafts while approved plans keep their original amounts. I can choose a contribution after reviewing the recommendation and distinguish the month's planned remainder from money available for allocation today.
+
+I can start with all active categories, manage bills inside their categories and see when my original target was too low. I can record a purchase directly under Groceries. I can expand Salary to check each payout, estimate irregular income by month and review contributions to all my savings and reserve envelopes.
+
+I can manage payments alongside income, expenses and savings on one screen. I can resume my draft later, enter a category total or break it down by subcategory, and see scheduled bills included once. I can review group totals and the remaining planned amount as I type. I can approve a month funded from existing balances even with zero expected income. If the plan has a shortfall, I see it before confirming. Once the month starts I can compare actuals in the same tables and spot overspending. I see expanded spending groups and outlined plan amounts when I open the draft. The copy button names the previous month. I see each section total next to its heading. I can select a spending group total to reveal its categories and choose which amounts to change. While scrolling, I can see how much I could save and how much remains after planned contributions. A red deficit replaces the remainder when the plan falls short. When planned expenses exceed income, I see zero available to save. I can check the approval status and tell when the plan is locked because the field outlines disappear. Recorded activity updates comparisons while the banner keeps the approved plan figures. I see how long I can correct an approved plan. The deadline and savings recommendations disappear when corrections close. I can spot overspending in a category even when its group is within budget. Income above plan appears green and pending income stays neutral during the month. I can still add expenses from Home or Transactions.
+
 I want to plan next month before receiving my salary. I can copy a prior period or use a template, carry recurring commitments into the plan, schedule large expenses and set monthly savings contributions. My original plan remains fixed so I can see overruns after moving money between envelopes.
 
 I can approve a draft, correct input errors briefly and schedule a new doctor visit later. When I confirm payment, I see the unexpected expense alongside the approved plan.
@@ -60,9 +76,9 @@ I can approve a draft, correct input errors briefly and schedule a new doctor vi
 
 When I record income, I can review suggested amounts for required payments. I choose which amounts to confirm. I can divide the remainder manually or leave it unallocated.
 
-I can set a minimum receipt amount for the prompt and allocate smaller receipts manually. I can include previously unallocated money, fill one group at a time, override suggestions and see projected balances, required shortfalls, estimated savings capacity and today's available amount before confirming. Funding above a suggestion leaves my plan intact.
+I see a prompt for an eligible receipt of 1,000 RUB or more and can allocate smaller receipts manually. I can include previously unallocated money, autofill required payments, override suggestions and see projected balances, required shortfalls, estimated savings capacity and today's available amount before confirming. Funding above a suggestion leaves my plan intact.
 
-I can preserve my manually entered amounts when filling a group, clear entries or reset the draft, and see the totals while scrolling. I can leave the page and return to my saved draft with refreshed balances. I can correct an amount exceeding available funds and review the total for each group before confirming.
+I can preserve my manually entered amounts when filling required payments, clear entries or reset the draft, and see the totals while scrolling. In version 1.0 I can set the threshold, autofill other groups and return to a saved draft with refreshed balances. I can correct an amount exceeding available funds and review the total for each group before confirming.
 
 I can open a reallocation dialog from the Envelopes page or an individual envelope, search for destination envelopes by name within their groups and send money to several destinations or back to unallocated funds. I can use the entire available amount, compare current and projected balances and today's allowance, review an upcoming payment gap or reduced savings progress and add a comment before confirming the combined movement.
 
@@ -70,11 +86,19 @@ When a move would create a payment shortfall, I must acknowledge the warning mys
 
 ## US-02a · Budget with variable earnings
 
+I can edit the time beside the date. Below the sources I see a checkbox for the nearest open payout only when one exists. I can uncheck an exact match. I choose whether to wait for the remainder or close the payout. Only waiting asks me for a date. I see any excess without another confirmation. Unchecking the link hides the comparison and lets me record a separate receipt while keeping the payout open. I can check my revised allowance after early payment. From Home I can confirm, move or skip an overdue payout without changing future dates. I can correct a receipt link later. When I delete a linked receipt, the amount still due reflects any other receipts. I see additional earnings in the usual comparison of actual and planned income.
+
+I can choose a frequent or recently created source, create one by name or record income under “Без источника”. I see how the receipt affects the account and unallocated funds. I can plan a future payout, confirm a planned receipt with the actual amount or record an independent receipt. I see why income on an excluded account is unavailable for ordinary allocation.
+
 I can start from savings with no income schedule or plan a monthly amount for freelance work. I can enter individual payments or one daily total. If I forget a payment, I can record it tomorrow with yesterday's date. Days without entries require no action.
 
 ## US-03 · Record a purchase
 
-I can record one expense and split it across categories. For each line I can accept a suggested envelope, select another or use unallocated funds. I see one history entry, one account debit and the correct totals by category. If an envelope goes negative, I immediately see the amount needed and options to cover it.
+Before I create envelopes, I can select a category and spend unallocated money. If it falls short, I choose envelopes for the difference. When spending from an empty envelope, I can confirm coverage from unallocated money. When bills exhaust today's funds, I see zero available and any payment gap separately. After archiving my last account I can still plan and read history. I can restore or create an account to record transactions.
+
+I see my newest categories until frequent categories fill all six shortcuts in one row. The selected tile has a mint outline and tint. I can keep a manually selected envelope when changing categories and schedule future payments. I can type the amount immediately, pick a frequent category or search by name, and save with a parent category. I see the paying account, funding source, date and optional comment. When I start from an envelope, its linked categories appear first. I can change the time beside the date and compare balances and today's allowance side by side before saving. For consecutive expenses I can keep the account and date and enter fresh purchase details.
+
+I can record one expense and split it across categories. For each line I can accept a suggested envelope, select another or use unallocated funds. I can enter line amounts first, fund the same category from different envelopes and check the calculated total against my receipt. The total and save controls stay visible as I scroll through the items. I see linked rows for each line in Transactions and one account debit. I can edit or remove the selected line, check the revised total and balances, or choose to delete the whole purchase in the same dialog. I can return to simple entry after a warning and keep the total and first funding choice. If an envelope goes negative, I immediately see the amount needed and options to cover it. I see one projected balance for each envelope even if several lines use it.
 
 I can cover the gap from several sources or defer it and keep entering transactions. Before finalizing the affected month, I must cover the outstanding deficit. If I use reserved bill money, I see the shortfall until I restore it.
 
@@ -104,7 +128,11 @@ I can see all dated receipts expected before a payment in a compact list. With n
 
 ## US-06 · Review savings
 
-I can compare monthly intended and actual contributions, see progress toward a target and spend from a goal. A purchase from savings appears once in spending reports.
+If I use savings after meeting my monthly plan, I can see how much to replenish the next time I allocate money. When I move savings between goals, I see the change in each goal's progress and the same combined result. I decide how much to contribute.
+
+I can create a goal from Savings and see it in Envelopes. I can set aside money for ongoing needs without a target or deadline and designate one reserve with a fixed target as my emergency fund. I see it first, followed by my goals and other reserves. I can review the combined balance, separate subtotals and monthly contributions and uses. When I choose a goal to fund, it is already selected for allocation or reallocation. Both summary cards stay visible as I scroll. I see the emergency fund card only after I designate one. For a dated goal I see the deadline and suggested monthly contribution together. Only reserves with a target have a progress bar. I can add either a goal or a reserve here. Selecting a past month shows its closing balances and results. I can see how far I exceeded my plan or whether savings fell. Without a plan I still see the monthly figures.
+
+I can see how much I added, how much I used and how much I actually saved toward my monthly plan. Moving funds between goals leaves combined contributions and withdrawals unchanged. Releasing savings for groceries counts as savings used immediately. Paying for groceries later counts as spending once. Before using my emergency fund I confirm the amount after reviewing the projected balance and progress.
 
 I can optionally link several savings envelopes to one physical savings account. I can compare the total balances assigned to their goals with the actual balance of that account and review any difference. Setting the link itself leaves the account and envelope balances intact.
 
@@ -114,13 +142,35 @@ I can choose whether a transfer out of my budget moves money already assigned to
 
 I can record savings accumulated before starting the budget as opening goal balances. I can record interest paid into an excluded account as income and spend directly from an assigned savings envelope or explicitly from my unassigned outside-budget funds, with a required expense category. My existing savings assignments remain intact when enabling account inclusion, and I can review which funds stay assigned when disabling it. Type edits preserve my inclusion settings.
 
-## US-07 · Review the year
+## Access and privacy
+
+I can ask an administrator to reset a forgotten password. Repeated failed sign-ins temporarily limit further attempts. Other users cannot view or change my financial records through a direct link or form submission. The admin interface exposes user management only.
+
+## First use · Start a budget
+
+I can reveal my password while signing in and choose whether to stay signed in for 30 days. I can set a display name, create my first account, choose categories individually or all at once, and configure income and my allowance. I can see which of four steps I am on, go back without losing entries, skip steps or finish early with completed data saved. If I skip setup entirely, I start with an empty calendar-mode budget and setup does not reopen automatically. Home keeps its usual sections with prompts and actions. Until I have an account, the allowance amount and spending progress stay hidden. From Home I can create an account or envelope, record income or start a plan. Baksik invites me to create my first account. If I select “Добавить доход” before I have an account, I can create one and return automatically to income entry. After creation I see the regular Home banner while sections without data keep their prompts.
+
+## Settings · Manage preferences and budget data
+
+I can set a greeting name independently of my login, change my password and sign out. I can switch themes on Home and see my choice on another device. I can preview the effect of a budget setting before confirming it. I can expand expense categories, see their default envelopes and find the archive below the list. Before archiving an income source I can cancel or reassign future payouts while keeping earlier receipts. I can check today’s allowance and see the relevant dates in payday mode. I can edit categories and sources using the pencil on each row and expand either archive below its list after checking its count.
+
+## Analytics · Review a month
+
+I can open the selected month's envelope history from a contribution or withdrawal amount. When money moved between savings goals or reserves, I can see how much each gained or released through those movements.
+
+I can switch months and see what I received, spent and saved. I can expand spending categories, compare income sources and check progress for each goal and reserve. I can find expenses I never budgeted for and planned categories with no spending. Without a plan I still see actual amounts and shares. Selecting an actual income or spending amount opens matching transactions for that month. I can compare spending shares as percentages and check totals in each table while the summaries stay visible. Hovering over a linked actual amount underlines it. When I return from those transactions, I see the same month and position in the report.
+
+## US-07 · Review the year (version 1.0)
 
 I can compare periods by income source, spending category and savings activity. I can identify the categories with the largest overruns and review spending trends.
 
 ## US-08 · Set up and reconcile an account
 
-I can choose an account type, icon, color and inclusion settings. My opening funds appear in eligible totals without increasing monthly income. If my bank shows a different balance, I can look for a missing transaction or save a separate adjustment.
+I can change the chart period while keeping the same history month and vice versa. I see seven days of balances and the current month's history by default. Blue transfer amounts show the direction with a plus or minus sign.
+
+I can see how much entered and left the account each day, including transfers. I can check the exact balance after each movement in the history.
+
+I can choose an account type, icon, color and inclusion settings. My opening funds appear in eligible totals without increasing monthly income. If my bank shows a different balance, I can add a missing transaction directly and see the updated difference or save a separate adjustment.
 
 I can see the effect of my name, type, color, icon and settings in a live card preview, enter the observed opening date and reuse a bank name previously entered. My new savings account starts outside the budget. I can make another account the default, open a positive budget-eligible account and distribute its opening money now or later, and use a separate reconciliation action when editing its displayed balance.
 
@@ -128,7 +178,11 @@ I can explicitly include a savings account in the budget if I choose, with or wi
 
 My first account becomes the default automatically. If I deselect or archive it while another active account exists, I choose the replacement.
 
-I can see the headline balance and the amount available to the budget, create an account, start a transfer and reconcile balances from Accounts. I can switch between cards and a table and see accounts grouped by type with their counts and group balances in either view. I see the account name, icon, optional bank, type, balance and default-account or budget-excluded marker when applicable. I can hide amounts visually and review balance history in an account's details.
+I can see the headline balance and the amount available to the budget, create an account, start a transfer and reconcile balances from Accounts. I see cards grouped by type with counts and balances. Version 1.0 adds a table. I see the account name, icon, optional bank, type, balance and default-account or budget-excluded marker when applicable. I can hide amounts visually and review balance history in an account's details.
+
+I can confirm matching balances without retyping them, see when I last checked each account and investigate discrepancies without losing my observations. I can select funding sources for shortfalls, comment on adjustments and review each account before saving. Version 1.0 lets me review and save several checks together.
+
+I can open an account to see its balance chart, search movements, inspect the balance after each entry and start an operation with that account selected. Hiding balances on the overview is temporary. Details open with visible amounts. Selected overdrafts reduce my displayed total. If a transaction predates opening, I can review the opening date first.
 
 The first visit opens cards. I can collapse a nonempty group while browsing, and all groups expand when I return. I can find the archive link with its count, and one visibility control hides every monetary amount on the page, including the group and overview totals.
 
@@ -144,25 +198,25 @@ If I transfer money to a savings account outside the budget without a linked env
 
 ## US-10 · Retire an account
 
-I can transfer the remaining funds before archiving an account, access its history afterward and restore it later.
+I can transfer a positive balance or settle an overdraft before archiving. I replace scheduled references individually. Version 1.0 adds bulk replacement and a transfer within the archive flow. I see recently archived accounts first and can inspect their balance charts and history in read-only mode. I can confirm restoration from the list or account details, choosing a new name only on conflict. The account returns at zero with its settings and applicable default status.
 
 ## US-11 · Confirm a planned payment
 
 I can link a dentist visit to my health envelope. On its due date I receive a reminder, review the amount and account and confirm the payment. Each recurring bill follows the same confirmation flow.
 
-## US-12 · Review a trip
+## US-12 · Review a trip (version 1.0)
 
 I can apply the same trip tag to a savings envelope and expenses in several categories. If only one line of a purchase is for the trip, I can tag that line and see just its amount in the trip total.
 
-## US-13 · Correct history
+## US-13 · Refunds and deletion recovery (version 1.0)
 
 I can link a partial refund to a purchase, see both events and review net spending. If I delete an entry by mistake, I can restore it within 30 days.
 
-## US-14 · Check spending pace
+## US-14 · Check spending pace (version 1.0)
 
 On April 10, I see April 1–10 compared with all of March by default. I can switch to March 1–10 or hide the comparison columns. I can exclude required expenses to understand how my discretionary spending changed.
 
-## US-15 · Control savings insights
+## US-15 · Control savings insights (after the MVP)
 
 I can turn automatic savings insights off and back on in settings while retaining access to my reports.
 
@@ -174,9 +228,27 @@ I can enter purchases immediately, review the previous month later and keep a pl
 
 I can inspect account and envelope balances on a past date. Before I enter a forgotten expense, I see how it may affect the completed period and current balances. After confirmation, my previous manual reallocations remain in history.
 
+I can keep an archived category or replace it with an active one. I can correct a comment without restoring an archived envelope or reopening a month. I restore the envelope before changing the expense amount or deleting it.
+
+When I move a purchase between months, I see the effect on both before confirming. I can review the revised results against the original plans. If a correction creates a deficit, I can save now and cover it before confirming the affected month again.
+
+## Transactions · Review account activity
+
+I can recognize lines from the same purchase and see which account sent a transfer and which received it. I can open and reset filters above the list while keeping matching transactions in view.
+
+I can see the number of active filters and review updated totals as I change them. I keep my place and filters after editing a transaction. When I return through the main navigation, I see all transactions for the current month.
+
+I can browse the current month, switch months or select dates. I can combine type, account, category, envelope, amount and comment filters. I see daily income and spending and the full filtered period totals and difference while loading more rows. I can find purchases by envelope and inspect allocations in the envelope itself. I can start an expense, income or transfer from the list.
+
 ## US-18 · Correct a transaction
 
-I can delete a duplicate income entry when both my unallocated funds and the receiving account cover its full amount. If deletion is blocked, I can still correct the amount.
+When correcting a split expense, I see the line count and can change the category in a dropdown. I see a warning only when I select another paying account. I can compare the old and new line amounts, purchase totals and balances in one table. I can confirm deletion of one line or the entire purchase in one dialog showing both amounts. Neither option is preselected. A single remaining line appears as an ordinary expense. I see a brief success message after an edit or deletion. In the MVP I record a missed item separately. I see the saved amounts and can check the projected balances before deleting. Canceling returns me to my unsaved edits. For an ordinary expense I see the confirmation immediately.
+
+I can select a purchase, receipt or transfer in the list and correct it in the same form I used to create it. I can cancel edits or confirm deletion of a duplicate when the financial rules allow it.
+
+I can delete a duplicate receipt on a budget-eligible account when both the account and my unallocated funds cover it. On an excluded account I can delete it when that account's free funds cover it. If deletion is blocked, I can correct the amount and choose affected savings when necessary. I can correct the receiving account and review how the change affects my budget.
+
+I can edit both transfer accounts, amount, fee, date, time and comment and see the resulting balances. Deleting a transfer reverses its fee and restores the funding source. I can still read archived account history and must restore the account before correcting its transactions.
 
 I can change a category without switching envelopes. Deleting a duplicate expense reverses its linked coverage. When I reduce a paycheck beyond unallocated funds, I choose which envelopes to draw from.
 
@@ -190,6 +262,8 @@ I can group multiple planned categories under Food. A café visit paid from Trav
 
 ## US-21 · Return after a break
 
+In the MVP I can reconcile accounts individually and redistribute funds manually after a break. The guided flow below belongs to version 1.0.
+
 I can see how long I was away, reconcile my accounts and confirm or correct each savings and reserve envelope, including my emergency fund. I can then redistribute the remaining funds, skip missed entries in bulk, keep unpaid bills visible and plan for the rest of the month. My earlier history remains available.
 
 ## US-22 · Retire an envelope
@@ -198,7 +272,7 @@ I can move remaining funds or cover a deficit, resolve scheduled references and 
 
 Before changing type, I can compare today's available amount before and after the change. I can split the remaining balance across several envelopes and confirm archiving once. I can find the archive even when empty, filter an archived envelope's history and open individual transactions. I receive an irreversible deletion warning before deleting an unused envelope.
 
-I can search the archive by name and see archive dates. If a name is taken, I can supply a new one. My restored envelope keeps its appearance, tags and history and starts at zero without old category, payment or favorite links.
+I can search the archive by name and see archive dates. If a name is taken, I can supply a new one. My restored envelope keeps its appearance and history, retains tags from version 1.0 onward and starts at zero without old category, payment or favorite links.
 
 After renaming, I see the current name on earlier transactions. I can review how a type change affects savings and spending eligibility, resolve payment conflicts and keep the balance intact.
 

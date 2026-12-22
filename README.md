@@ -1,6 +1,6 @@
 # Nvelope
 
-Nvelope is a personal budgeting web app in the design stage. It helps people plan a month, divide money they have received into envelopes, and see how much they can spend today while keeping upcoming bills covered.
+Nvelope is a personal budgeting web app. The MVP interview is complete and implementation is planned. It helps people plan a month, divide money they have received into envelopes, and see how much they can spend today while keeping upcoming bills covered.
 
 For example, you might plan to spend 20,000 RUB on groceries, put 15,000 RUB in the grocery envelope and spend 12,000 RUB. You have **3,000 RUB available** for groceries and **8,000 RUB left in the monthly plan**.
 
@@ -8,7 +8,11 @@ The first user will start with a clean budget and enter transactions manually. T
 
 ## Project status
 
-The repository contains design documents and [Python dependencies](requirements.txt). Application setup and launch commands are pending implementation.
+The repository contains design documents and [Python dependencies](requirements.txt). The [approved architecture](docs/ARCHITECTURE.md) uses Django, PostgreSQL, Django templates, HTMX, JavaScript and custom CSS. Local startup with Docker Compose is planned. Setup and launch commands are pending implementation.
+
+Start with the [development plan](docs/DEVELOPMENT_PLAN.md) and [engineering rules](docs/ENGINEERING.md). The first milestone covers the project skeleton, sign-in and user isolation.
+
+For local development, install the [development dependencies](requirements-dev.txt) and run the [Ruff checks](docs/ENGINEERING.md#local-checks). The [project instructions](AGENTS.md) cover coordination of the eight Codex roles.
 
 ## Documentation
 

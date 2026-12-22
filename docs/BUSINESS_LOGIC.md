@@ -32,7 +32,9 @@ Keep the balance without recording a receipt, expense or transfer. Apply the new
 
 ## Expense details and tags
 
-Record one manually entered expense with one paying account and one or more lines. No bank transaction is required. Line amounts must add up to the expense total. Debit the account once for the total. Require a category for each line. For each line, record its amount under the selected category and deduct it from the selected envelope or unallocated funds, or from the paying account's unassigned outside-budget funds when that source is explicitly chosen. Count only the lines when aggregating category totals.
+Before the first envelope exists, default ordinary eligible expenses to unallocated funds and require a category. If a purchase exceeds available unallocated funds, require explicit envelope funding for the excess before saving. Keep unallocated funds nonnegative and debit the account once. An expense charged to an empty envelope instead follows normal deficit coverage. Suggest unallocated funds first and require confirmation before moving them.
+
+Record one manually entered expense with one paying account and one or more lines. No bank transaction is required. For a split purchase, calculate the total as the sum of line amounts in kopecks. Recompute it on every line change and verify it again before posting. The same category may occur on lines funded by different envelopes. Aggregate those lines by category in analytics. Record payments from different accounts as separate MVP expenses. Reject future dates for actual expenses. Debit the account once for the total. Require a category for each line. For each line, record its amount under the selected category and deduct it from the selected envelope or unallocated funds, or from the paying account's unassigned outside-budget funds when that source is explicitly chosen. Count only the lines when aggregating category totals.
 
 An expense paid directly with pre-assigned savings held in a budget-excluded account reduces the actual account balance, the selected savings envelope balance and the recorded savings portion outside the budget by the same amount. It appears in category analytics once and leaves the daily allowance unchanged when fully covered by these savings. An expense from unassigned out-of-budget funds debits that account and records the actual category expense without reducing any envelope or ordinary unallocated funds. Show category validation before saving if a required category is missing.
 
@@ -42,16 +44,20 @@ Suggest the funding envelope's tags when recording an expense. Allow removal bef
 
 ## Analytics
 
-- When filtering by category, sum matching lines per expense. Display only that sum in the filtered row and include it once in the total.
+- Monthly income less spending = actual income − actual spending. Report [net savings growth](#savings-and-reserves) separately.
+- Income source share = actual receipts for that source ÷ total actual income for the month when positive. Use [plan variances](#planning-and-savings) for income and expenses.
+- Include a category if it has a planned amount or actual activity in the selected month. An actual expense in an unplanned category contributes to all applicable totals and shares. A category with a plan and no spending contributes its planned amount. A month without a plan still reports actuals.
+
+- In Transactions, show each expense line on its own row, including repeated categories with different funding sources. Apply filters to matching lines and include each matching amount once. Exclude the parent total from the row sum.
 - Report a positive spending variance as remaining plan during the period and savings at period end. Label spending against a zero plan as unplanned.
-- Net savings growth = contributions − withdrawals. For positive income, divide net growth by income to obtain the savings rate.
-- Compare month-to-date spending with the full previous month by default. Allow switching to the same elapsed dates in the previous month. Label both ranges.
+- Net savings growth = contributions − withdrawals. For positive income, divide net growth by income to obtain the savings rate. Use this net growth to evaluate the monthly savings plan under the [savings rules](#savings-and-reserves).
+- From version 1.0, compare month-to-date spending with the full previous month by default. Allow switching to the same elapsed dates in the previous month. Label both ranges.
 - Category share equals category spending divided by total spending in the selected period. Percentage change equals the difference from the comparison amount divided by that comparison amount when positive.
 - For example, 60,000 RUB spent April 1–10 equals 66.7% of 90,000 RUB spent March 1–31. The change over that baseline is −30,000 RUB (−33.3%).
 
 ## Refunds and income
 
-Link full and partial refunds to the original purchase. Restore the refunded amount to the account and corresponding funding source. Keep both events in history. Report purchases and refunds separately in their respective periods. Net spending equals gross spending less refunds received during the selected period. A later refund leaves the original period's report intact. How to select refunded lines in a split purchase remains open.
+From version 1.0, link full and partial refunds to the original purchase. Restore the refunded amount to the account and corresponding funding source. Keep both events in history. Report purchases and refunds separately in their respective periods. Net spending equals gross spending less refunds received during the selected period. A later refund leaves the original period's report intact. How to select refunded lines in a split purchase remains open.
 
 Record monetary cashback and bank interest as actual income. Funds received in eligible accounts become available for allocation. Interest received in excluded savings accounts remains outside the ordinary budget until the user chooses to assign it to savings or change its eligibility through the applicable financial flow. Exclude loyalty points.
 
@@ -71,6 +77,14 @@ Later income forecasts may suggest a monthly plan based on historical receipts. 
 
 ## Pay schedules and receipts
 
+Post actual income on the current or a past date. A future date can create an expected payout in the plan with no cash or allocation effect. A receipt may omit its income source. Include it once in actual income under “Без источника”. Creating a source by name alone creates no schedule or estimate.
+
+Offer only the nearest open payout for the selected source. Use the occurrence's revised date when present. Preselect a match when the receipt date and amount both match, and allow the user to decline. A matched receipt credits the receiving account once and counts toward the selected payout. An independent receipt leaves the expected payout open. Include additional income in actuals and the ordinary plan variance without a separate classification. Income in a budget-excluded account counts in income reports and increases that account's balance without increasing ordinary unallocated funds or triggering the [allocation prompt](#suggested-envelope-funding).
+
+Rescheduling a single payout preserves its original date and stores the revised date on that occurrence alone. Keep the recurring schedule and subsequent payouts intact.
+
+Allow linking or unlinking an existing receipt during editing. After an amount or link change, reassess each affected occurrence using all its linked receipts. Apply the partial or excess rules below. After successful deletion reopen the affected expectation for the outstanding amount, accounting for any other linked receipts. Commit the receipt change, payout status, balance changes and allowance recalculation together. A link change alone does not move cash.
+
 One salary date is sufficient. An advance is optional. By default, group salary and advance installments under one source. Users may separate them and choose which recurring receipts determine the next payday.
 
 - If a monthly income or expense date is missing, use the month's last day and retain the configured day for subsequent months. Keep calendar dates on weekends and holidays in the MVP.
@@ -81,29 +95,48 @@ One salary date is sufficient. An advance is optional. By default, group salary 
 
 ## History and corrections
 
-Allow edits to past and current transactions. Before changing a completed period, warn about effects on reports and current balances and require confirmation. Recalculate affected balances, subsequent opening balances, daily allowances, savings and reports while preserving manual reallocations. Support account and envelope balances as of any date. Moving an expense between months preserves combined spending.
+For each day in account details, sum credits and debits separately for the selected account. Include incoming and outgoing transfers in their respective totals. Count each account movement once, including a single debit for a split purchase. Budget income and spending continue to exclude transfer principal.
+
+The paying account, date, time and comment belong to the purchase. A change to any of these fields applies to all its lines. Apply the existing account and completed-period checks to the entire affected purchase. Move the full revised debit when changing accounts.
+
+Editing or removing a line recalculates the purchase total and updates the single account debit and affected funding movements together. Preserve sibling amounts, categories and funding choices. Preview the resulting balances before saving. Require confirmation for the selected deletion scope. Removing one line reverses its effects. Deleting the entire purchase reverses all its lines. Treat one surviving line as an ordinary expense, retaining its data and the shared purchase fields.
+
+For the Transactions summary, period difference = matching income − matching spending. Calculate daily income and spending and the period summary over all matching records regardless of how many rows are loaded. Exclude transfer principal, opening balances and balance adjustments from income and spending. Count a transfer fee once as spending. Keep allocation and reallocation entries in envelope histories. Purchases funded by an envelope remain searchable by that envelope.
+
+Require restoration of any archived account involved in a transaction before editing or deleting it. Keep its history readable.
+
+Restore an archived envelope before changing the amount of an expense funded by it or deleting that expense. Comment-only edits require no envelope restoration. An existing expense can retain its archived category. Offer only active categories as replacements.
+
+Allow edits to past and current transactions. Before a financial correction to a completed month, warn about effects on reports and current balances and require confirmation. Moving an expense between months requires a warning naming both months. Recalculate both months, subsequent opening balances, current balances, daily allowances, savings and reports. Preserve combined spending when only the date changes. Support account and envelope balances as of any date.
+
+On save, clear review confirmation for each confirmed month whose financial results changed. Preserve approved plans, their original correction deadlines and manual reallocations. Invite the user to review the revised results. A comment-only edit preserves review status and requires no financial confirmation.
+
+Allow corrections that create an envelope deficit. Offer the existing immediate, partial or deferred coverage flow. Block reconfirmation of the affected month until the deficit is covered. Keep the current month usable.
 
 - Apply amount differences and offer coverage for new deficits. A category change updates reporting and offers the new default envelope as a separate choice.
 - Switching envelopes reverses and reapplies funding while preserving category and account. Switching between eligible accounts moves only the account debit.
 - Confirm expense deletion. Reverse the account debit, expense lines and coverage movements linked specifically to the purchase. Preserve independent reallocations.
-- Reduce income against unallocated funds first and ask which envelopes should supply any remainder. Add increases to unallocated funds and offer to replenish required reserves.
-- Allow income deletion only when both the receiving account balance and unallocated funds individually cover the full entry amount. On success, reduce both by that amount and remove the receipt from actual income. If either check fails, block deletion and keep amount correction available. Preserve existing purchases and envelope allocations.
+- For a budget-eligible receipt, reduce unallocated funds first and ask which envelopes should supply any remainder. Add increases to unallocated funds and offer to replenish required reserves.
+- Delete a budget-eligible receipt only when both the receiving account balance and unallocated funds individually cover the full amount. Reduce both by that amount.
+- Delete a receipt on a budget-excluded account only when its unassigned funds cover the full amount. Deduct it from that account without changing ordinary unallocated funds or assigned savings. For a reduction, use free funds on that account first, then ask which savings assignments to reduce under the [reconciliation rules](#voluntary-reconciliation). Record the corrected income once. Increases remain outside the budget.
+- On successful deletion remove the receipt from actual income. If a funding check fails, block deletion and keep amount correction available. Preserve existing purchases and independent allocations.
+- Correct the receiving account by reversing the original credit and applying the corrected credit together. Apply the [budget-boundary rules](#transfers-between-owned-accounts) when eligibility changes. Count one income event and recalculate affected balances and allocations.
 
-Deleted entries leave calculations immediately. Version 1.0 adds duplication and recovery for 30 days. Deletion of purchases with linked refunds remains open.
+Deleted entries leave calculations immediately. Version 1.0 adds duplication and recovery for 30 days. Decide how to delete purchases with linked refunds during the version 1.0 review.
 
 ## Month transition
 
 Start the next month automatically. Users can enter transactions while deferring the previous month's review and confirmation of remaining allocations. Preserve any plan already prepared. Otherwise offer an empty plan or a copy of the previous or another month. Templates follow in version 1.0.
 
-Copy selected planned income, expenses, commitments and savings contributions by default. One-time expenses are opt-in. Exclude actuals and avoid duplicating scheduled occurrences.
+Copy selected planned income, expenses, commitments and savings contributions by default. One-time expenses are opt-in. Exclude actuals and avoid duplicating scheduled occurrences. When copying into an existing draft, fill only blank fields. Preserve manual entries, including explicit zeros.
 
 In the MVP, retain every positive balance in its envelope across months, including surplus after a bill is paid. Keep outstanding commitments reserved. Only a manual reallocation moves the remaining money. Month boundaries create no cash or allocation event.
 
 ## Suggested envelope funding
 
-Combine the newly received eligible amount with previously unallocated funds. The receipt threshold controls only the prompt. Deferred allocation never reverses the receipt. Filling a group prepares an editable draft. Prioritize required payments by earliest due date when funds are limited. Keep any uncovered amount visible. Allow funding above a suggestion within available funds without changing the approved plan. Apply allocations only on confirmation.
+Combine the newly received eligible amount with previously unallocated funds. Prompt for each eligible receipt of at least 1,000 RUB. Smaller receipts remain available for manual allocation. The MVP supports autofill for required payments. Version 1.0 adds a configurable threshold and autofill for other groups. Deferred allocation never reverses the receipt. Filling a group prepares an editable draft. Prioritize required payments by earliest due date when funds are limited. Keep any uncovered amount visible. Allow funding above a suggestion within available funds without changing the approved plan. Apply allocations only on confirmation.
 
-Persist draft amounts separately from financial events. Preserve manually set amounts, including explicit zeros, during group fills unless the user explicitly chooses to overwrite them. Clearing a field makes it eligible for the next group fill. Compute draft remainder as current unallocated funds minus the sum of draft amounts. A negative draft remainder prevents review and confirmation until corrected. Recheck available funds and current envelope balances when resuming a saved draft and before confirmation. Offer to resume with refreshed projections or start over. Draft changes and resets leave actual balances intact.
+Keep draft amounts on the allocation page until confirmation or departure. Preserve manually set amounts, including explicit zeros, during group fills unless the user explicitly chooses to overwrite them. Clearing a field makes it eligible for the next group fill. Compute draft remainder as current unallocated funds minus the sum of draft amounts. A negative draft remainder prevents review and confirmation until corrected. Recheck available funds and current envelope balances before confirmation. Version 1.0 saves draft amounts separately from financial events and rechecks balances on return. Offer to resume with refreshed projections or start over in that version. Draft changes and resets leave actual balances intact.
 
 For each spending envelope, sum the monthly plan for its linked categories. Count each matching expense line once by category, even if another envelope paid for it. Only the actual funding source is debited. The user chooses the amount to allocate.
 
@@ -113,7 +146,7 @@ Example: groceries, cafés and delivery have plans of 20,000, 5,000 and 3,000 RU
 
 Keep unlinked categories in the monthly plan. For an envelope with no planned spending, retain its balance and allow manual funding without a suggested amount.
 
-Suggested savings contribution = max(0, planned monthly contribution − actual contributions this month). Previous savings and withdrawals do not change the remaining contribution. Report net savings growth separately.
+For each goal with a monthly plan, suggested top-up = max(0, planned monthly contribution − [net monthly growth for that goal](#savings-and-reserves)). Recalculate at the next allocation even if the goal previously met its monthly plan. Keep suggestions optional. A surplus on one goal does not offset another goal's suggested top-up.
 
 With a 20,000 RUB grocery plan and 5,000 RUB in the envelope, suggest 15,000 RUB at the start of May. With 3,000 RUB already spent in May and 5,000 RUB still available, suggest 12,000 RUB.
 
@@ -121,15 +154,26 @@ Keep overdue occurrences distinct from the next scheduled payment. Warn the user
 
 ## Accounts and reconciliation
 
-- Sum funds in accounts selected for the displayed total. Exclude unused credit limits and keep mortgage and loan principal out of this calculation. Track credit card debt separately. Treatment of ordinary overdrafts in this total remains open.
+With no active accounts, keep planning and history accessible. Require an active account before posting actual transactions. Offer account creation or restoration.
+
+- Sum signed balances of accounts selected for the displayed total, including confirmed ordinary overdrafts. Exclude unused credit limits and keep mortgage and loan principal out of this calculation. Track credit card debt separately.
+- Reject transactions dated before the account's opening balance. Offer to correct the opening date with a warning about recalculating history.
 - Record an opening balance as a distinct event outside period income. Opening funds in eligible accounts are immediately available for allocation. Borrowed funds are ineligible.
 - Require a unique name among active accounts. Record the observed opening amount at the user-selected current or past date. Reject future opening dates. For a newly created savings account, exclude its funds from the budget by default and include them in the headline total. The user may explicitly enable budget inclusion. For ordinary accounts, default both independent inclusion switches to enabled. Keep borrowed funds excluded.
 - Require exactly one default account whenever active accounts exist. Automatically designate the first account. Selecting a different default replaces the previous selection. When the current default is deselected or archived, require selection of another active account if one exists. With no active accounts, leave the default unset until the next account is created. After creation with a positive eligible opening balance, offer allocation; deferral leaves the opening balance recorded.
 - If an ordinary account would go negative, offer to change the account, record a missing transfer or income, reconcile the balance or explicitly confirm the overdraft. Envelope coverage cannot correct a cash account balance.
 - Verify after every financial operation that total funds in allocation-eligible accounts plus the recorded portion of savings already allocated to savings envelopes and held in budget-excluded accounts equals the sum of all signed envelope balances plus unallocated funds. The recorded outside-budget portion represents actual money already assigned to savings, never additional cash or ordinary unallocated funds. Include temporary deficits exactly once. Use allocation eligibility independently of dashboard visibility. For each excluded account, the recorded portion must be supported by its actual funds. A user explicitly chooses the purpose of a transfer that changes this portion.
-- During reconciliation, show the recorded balance, observed balance and difference. Let the user find a missing transaction or record the difference as a separate adjustment visible in history and reported separately in analytics.
+- During reconciliation, show the recorded balance, observed balance and difference. Let the user record a missing transaction or record the difference as a separate adjustment visible in history and reported separately in analytics.
 - Correcting an opening balance recalculates subsequent history and allocatable funds for eligible accounts. A current adjustment takes effect today and preserves earlier balances. Explain both choices before confirmation.
-- Several savings envelopes may optionally reference the same savings account for comparison. Calculate the difference as the actual account balance minus the sum of the linked envelope balances. Display a discrepancy for review. Linking itself does not post movements or automatically set either balance, and envelope funds are not counted as additional cash. Q467.1 confirms this comparison-only relationship. Account inclusion in the budget remains independently configurable. A transfer of already assigned savings into a budget-excluded account preserves savings envelope balances (Q470).
+- Starting in version 1.0, several savings envelopes may optionally reference the same savings account for comparison. Calculate the difference as the actual account balance minus the sum of the linked envelope balances. Display a discrepancy for review. Linking itself does not post movements or automatically set either balance, and envelope funds are not counted as additional cash. Q467.1 confirms this comparison-only relationship. Account inclusion in the budget remains independently configurable. A transfer of already assigned savings into a budget-excluded account preserves savings envelope balances (Q470).
+
+### Voluntary reconciliation
+
+Difference = observed account balance − current recorded account balance. Recompute after posting a missing transaction. A confirmed match updates the last reconciliation date without creating a financial entry. For a confirmed difference, post a current balance adjustment with an optional comment. Exclude it from income and spending.
+
+For a budget-eligible account, add a positive adjustment to unallocated funds and offer distribution. Cover a decrease from unallocated funds first. Require the user to select envelopes and amounts for the remainder. For an excluded savings account, reduce unassigned funds there first. If assigned savings exceed the remaining cash, require the user to select the affected savings assignments and reduce their envelope balances by the uncovered amount. Use actual assignments independently of comparison links.
+
+Review one account at a time in the MVP. Version 1.0 adds combined review of selected accounts. Apply the checks, adjustments and funding changes atomically after confirmation. Canceling the review discards pending changes.
 
 ### Changing account inclusion and type
 
@@ -137,7 +181,7 @@ When enabling budget inclusion for an existing excluded account, preserve assign
 
 ## Returning after inactivity
 
-After 30 days without financial activity, show the duration and require account reconciliation. Recording or confirming a transaction, allocating funds or reconciling balances restarts the timer. Opening the app alone leaves it unchanged.
+The MVP retains balances and supports individual reconciliation and manual redistribution. Starting in version 1.0, after 30 days without financial activity, show the duration and require account reconciliation. Recording or confirming a transaction, allocating funds or reconciling balances restarts the timer. Opening the app alone leaves it unchanged.
 
 Confirm each current account balance. Use the existing Balance adjustment entry for differences, with no special return label. Exclude adjustments from income and spending. Preserve opening balances and prior history.
 
@@ -159,7 +203,11 @@ Archiving an envelope clears favorites and category defaults and excludes it fro
 
 Delete only unused accounts, envelopes and categories. Archive items with history or approved plan references. Resolve active scheduled references by changing or canceling them first. Accounts and envelopes must have zero balance before archiving. Transfer remaining account funds, reallocate positive envelope balances to another envelope or unallocated funds, and cover deficits first. Allow cancellation and later restoration of archived items.
 
+In the MVP, transfer the full positive balance before archiving. Version 1.0 adds a transfer within the archive flow. Require settlement of a negative balance. Allow individual replacement of scheduled account references. Version 1.0 adds bulk replacement. Restore at zero with history and settings preserved. Resolve active name conflicts before restoration. Make the restored account the default if it is the only active account, otherwise retain the current default.
+
 Exclude archived categories from new entry and by default from copied plans. Preserve historical reports and all approved plans, including the current one.
+
+Before archiving an income source, require cancellation or reassignment of its future scheduled payouts. Preserve recorded receipts and their historical source. Exclude archived sources from new receipt selection and frequent source shortcuts.
 
 ## Manual envelope reallocation
 
@@ -185,22 +233,53 @@ For transfers between two excluded savings accounts, keep savings envelope balan
 
 If a fee applies, record it as an expense with the selected category and applicable funding source. Suggest the category's default envelope if configured and allow an override. Debit the fee from the source account in addition to the principal. Count only the fee as spending. Preview both account balances including the fee, and save, edit or reverse the linked movements and fee together. A transfer across accounts with different headline-inclusion settings can change the displayed total.
 
+Allow changes to both accounts, amount, fee, date, time and comment. Preview all affected balances, including accounts removed from the transfer. When deleting, return the principal to the sender, remove it from the recipient and reverse any associated allocation changes. Restore the fee to the sender and its funding source and remove it from reported spending in the same operation.
+
 ## Planning and savings
 
-Plans start as editable drafts. The user explicitly approves a plan, including after the month starts. Warn before approval. Corrections are allowed until 48 hours after original approval. Editing never extends that deadline.
+Automatically save edits to the monthly draft across visits. The user explicitly approves a plan, including after the month starts. Warn before approval. Corrections are allowed until 48 hours after original approval. Editing never extends that deadline. A draft remains a draft when the month starts. Income, spending and allocations remain available before approval.
+
+For a source with dated payouts, total the expected amounts for that month. For an unscheduled source, allow a manually entered monthly estimate. Count the source once in expected income.
+
+Enter the category target manually when planning at parent level. For a detailed plan, derive the parent target from the sum of its subcategory targets. Attribute expenses without a subcategory directly to the parent category. Count each amount once when rolling up categories and spending groups.
+
+Include each scheduled recurring or one-time occurrence once in its draft month's category, including when copying a plan. Scheduled payments count toward an explicit category target. Preserve that target even if scheduled commitments exceed it. For example, a 3,000 RUB pass within a 10,000 RUB transport plan leaves 7,000 RUB for other planned spending. A 7,000 RUB bill against a 5,000 RUB target leaves the target at 5,000 RUB. Report actual spending only on confirmation. Draft changes and plan approval do not post transactions or allocate money. Apply a recurring payment revision to occurrences from the chosen effective date in all affected drafts. Preserve earlier occurrences, explicit category targets and approved plans.
 
 Users can still schedule or record unexpected one-time expenses, such as a doctor visit. Track them outside the approved plan. Show confirmed amounts in the appropriate category and in the unplanned total, counting each expense once. A scheduled visit affects actuals only after confirmation. Reallocation, deficit coverage and corrections to actual transactions preserve planned amounts. Planning 20,000 RUB and spending 25,000 RUB produces a −5,000 RUB variance even after full funding.
 
 - Income variance = received income − expected income.
 - Spending variance = planned expenses − actual expenses.
 - Planned savings capacity = expected income − all planned expenses.
+- Planned remainder = planned savings capacity − planned savings contributions.
 - Savings capacity based on receipts = received income − all planned expenses.
 
-Include required, everyday and discretionary expenses in the expense plan. Track intended savings contributions separately to avoid deducting them twice. For example, 143,000 RUB received against 85,000 RUB of planned expenses gives 58,000 RUB of capacity before contributions and overruns. The amount still available to allocate also depends on existing allocations, contributions and overspending. Its exact calculation is open.
+For the Planning banner only, display “Можно отложить” as max(0, planned savings capacity). Calculate the planned remainder from the original signed capacity so the deficit includes any excess of planned expenses over expected income. Actual receipts and spending do not change these plan figures.
+
+Allow approval with zero expected income. If the planned remainder is negative, show the projected shortfall and allow confirmation. Existing balances may cover it. The planned remainder measures the monthly plan independently of cash on hand and unallocated funds.
+
+Include required, everyday and discretionary expenses in the expense plan. Track intended savings contributions separately to avoid deducting them twice. For example, 143,000 RUB received against 85,000 RUB of planned expenses gives 58,000 RUB of capacity before contributions and overruns. Exclude carried balances from the planned remainder. Use the existing unallocated balance as the amount available for additional allocation. Apply the [funding rules](#suggested-envelope-funding) without deducting posted spending or contributions again.
 
 Each savings goal requires a target amount. A deadline is optional. The user chooses each month's intended contribution and manually selects the destination and amount for actual contributions. Show opening balance, planned and actual contributions, withdrawals, closing balance, progress, required monthly contribution and estimated completion when sufficient data exists.
 
-The emergency fund target may be a fixed sum or a number of months of total expenses. The reference period for computing those expenses remains open. A purchase can draw directly from savings or follow a reallocation to a spending envelope. Count the purchase once. Offer to reassign any remainder.
+For an active goal with a deadline, recommended monthly contribution = max(0, target amount − current savings) ÷ number of calendar months from the current month through the deadline month, inclusive. A deadline later this month leaves one month. The recommendation guides the user's choice and never overwrites the planned contribution. For a passed deadline follow the [goal lifecycle](#savings-goal-lifecycle).
+
+### Savings and reserves
+
+Savings and Envelopes share the same balances and movements. Total saved = sum of active savings envelope balances + sum of active reserve balances. Include the emergency fund once in reserves. Include assigned savings held outside the budget. Account balances and transfers of already assigned funds between accounts add nothing to the total. For a past month, use closing balances at the end of the selected month and only that month’s activity for the performance summary.
+
+Ordinary reserves may have an optional target and may be created without a deadline. The user may designate one reserve as the emergency fund with a fixed target in the personal MVP. Version 1.0 adds a target based on months of total expenses. The reference period for that option remains open.
+
+Use existing allocation and reallocation rules for top-ups. A purchase can draw directly from savings or follow a reallocation to a spending envelope. Count the purchase once. Offer to reassign any remainder.
+
+For the combined monthly summary, count new funds entering savings or reserves as contributions. Count funds released to a spending envelope as withdrawals at reallocation. Count a purchase paid directly from savings as a withdrawal and an actual expense. A later purchase from a previously funded spending envelope counts as an expense only. Transfers among savings goals and reserves appear in both movement histories and contribute zero to both combined figures. Opening balances and reconciliation adjustments affect balances and history only.
+
+Compare monthly net savings growth with the planned savings contribution. For a positive plan, fulfillment = net savings growth ÷ planned contribution. A plan is met when net growth reaches the planned amount. Keep gross contributions and withdrawals visible separately. Existing balances cannot satisfy the month's plan.
+
+Require additional confirmation before spending or reallocating money from the emergency fund. Preview the amount taken, projected balance and percentage of the target remaining in the fund.
+
+For an individual goal, net monthly growth = contributions − withdrawals + reallocations received from other savings or reserve envelopes − reallocations sent to them. Count each movement once. Apply the same rule to reserves. Exclude opening amounts and reconciliation adjustments. Compare this net amount with the individual monthly plan. Internal reallocations cancel in the combined result. A goal may exceed 100% while another falls short.
+
+Monthly internal reallocation per goal or reserve = amounts received from other savings or reserve envelopes − amounts sent to them. Use the presence of at least one such movement in the selected month to determine report visibility. The combined value is zero because each internal movement has both a sender and a recipient.
 
 ## Savings goal lifecycle
 
@@ -229,6 +308,8 @@ Allow the user to prepare and confirm funding from multiple sources with the sam
 Show all dated expected income occurrences before the payment date as optional context, in ascending expected-date order. Calculate current funding shortfalls and the daily allowance from actual funds, independent of income estimates.
 
 ## Daily allowance
+
+When required commitments consume or exceed the available pool, show zero available today. Show any remaining payment shortfall separately through Baksik. Count each reservation once.
 
 Use one allowance across everyday, discretionary and unallocated funds by default. Keep required payments, savings and reserves outside the default pool. A user can spend reserved money with a warning.
 

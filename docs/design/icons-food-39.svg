@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="food-chips-1" viewBox="0 0 24 24">
+    <path d="M4 2 L20 2 L18.5 7 L18.5 17 L20 22 L4 22 L5.5 17 L5.5 7 Z M5 5 L19 5 M5 19 L19 19 M8 13 C8 8 15 6 16 11 C16 15 11 18 8 13 Z M8 13 C12 14 12 10 16 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="food-chips-2" viewBox="0 0 24 24">
+    <path d="M3 10 C6 3 16 1 21 7 C24 12 17 20 9 20 C3 20 0 15 3 10 Z M3 11 C8 13 12 7 13 5 M5 15 C11 16 16 10 17 6 M10 17 C15 16 18 13 20 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="food-chips-3" viewBox="0 0 24 24">
+    <path d="M2 10 C6 1 17 1 22 8 C17 6 15 15 7 13 C5 13 3 12 2 10 Z M2 14 C10 23 17 10 22 12 M2 18 C10 27 17 14 22 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+</svg>
