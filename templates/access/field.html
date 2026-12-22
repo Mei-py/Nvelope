@@ -1,0 +1,19 @@
+<div>
+  <label for="{{ field.id_for_label }}">{{ label }}</label>
+  <div class="control">
+    {{ field }}
+    {% if reveal %}
+      <button type="button" class="reveal" aria-label="Показать пароль"
+              aria-controls="{{ field.id_for_label }}" hidden>
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/>
+          <circle cx="12" cy="12" r="3"/>
+          <path class="slash" d="M3 3L21 21"/>
+        </svg>
+      </button>
+    {% endif %}
+  </div>
+  {% if field.help_text %}<div id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
+  {{ field.errors }}
+</div>

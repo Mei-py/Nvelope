@@ -6,7 +6,9 @@ The MVP uses Django admin for account creation. Users sign in with a username an
 
 ## Approved MVP requirements (Q1044–Q1052)
 
-These requirements await implementation and verification.
+Local access checks are tracked in [Testing](TESTING.md). Financial ownership, backups and production controls require separate verification as those features ship.
+
+Both sign-in forms share a rolling counter per normalized username and client address (`REMOTE_ADDR`). A successful login clears that pair. The limit does not cover attempts spread across different names or addresses. Revisit broader rate limits and trusted proxy configuration before deployment. Remembered sessions expire 30 days from sign-in. Browser session restoration can preserve session cookies, so use explicit sign-out on shared devices.
 
 - Administrators create users and reset forgotten passwords through Django admin. Limit the admin interface to user management. Keep financial records out of admin views. A password reset is a privileged action and does not provide isolation from a trusted operator.
 - Scope all reads and writes to the authenticated user, including direct links, form submissions, HTML fragments, linked records, aggregates and reports. Reject references to another user’s records.

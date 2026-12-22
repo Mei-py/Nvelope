@@ -8,6 +8,12 @@ Docker Desktop 4.103.0 and Compose v5.8.1 passed local verification on Windows w
 
 In a disposable Compose project, a marker row survived container recreation with `docker compose down` followed by `docker compose up --wait --wait-timeout 120`. All 15 Django migrations remained applied. The health endpoint returned HTTP 200. Django checks and all three tests passed with `python -m pytest -q --browser-channel msedge`. Hosted GitHub Actions with Chromium remains unverified.
 
+## Access verification
+
+Block 0.1.0.2 passed all 16 local tests with `python -m pytest -q --browser-channel msedge` on PostgreSQL 17. Playwright exercised sign-in, password visibility, password change and sign-out at 1366×768 and 390×844. Server checks included concurrent sign-ins with both mixed and invalid credentials. The test database started from scratch. Local Compose applied one access and three admin migrations over block 1. Django checks, migration consistency, pip check and Ruff passed.
+
+Financial record isolation awaits the first financial models. Review hosted Chromium results separately in the pull request.
+
 ## Security and recovery
 
 - Verify an administrator can reset a test password, the old password stops working and no financial views appear in Django admin.

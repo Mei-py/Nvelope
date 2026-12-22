@@ -1,0 +1,15 @@
+{% extends "access/base.html" %}
+{% block title %}Вход · Nvelope{% endblock %}
+{% block artwork %}<div class="baksik" aria-hidden="true"></div>{% endblock %}
+{% block content %}
+  <h1>Вход</h1>
+  <form method="post">
+    {% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    {% if form.non_field_errors %}<div role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    {% include "access/field.html" with field=form.username label="Логин" %}
+    {% include "access/field.html" with field=form.password label="Пароль" reveal=True %}
+    <label class="remember">{{ form.remember_me }} Запомнить меня</label>
+    <button type="submit">Войти</button>
+  </form>
+{% endblock %}

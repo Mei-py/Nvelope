@@ -1,0 +1,21 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Nvelope{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'access/access.css' %}">
+  <script defer src="{% static 'access/access.js' %}"></script>
+</head>
+<body>
+  <main>
+    {% block artwork %}{% endblock %}
+    <div class="panel">
+      <div class="logo" role="img" aria-label="Nvelope"></div>
+      {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</body>
+</html>
