@@ -4,6 +4,10 @@ Write project documentation in English. After each interview round, update the a
 
 Follow the [engineering requirements and coding conventions](docs/ENGINEERING.md) and the [development plan](docs/DEVELOPMENT_PLAN.md). Review each working feature block with the owner before starting the next one.
 
+## Git workflow
+
+Use one branch and one pull request per feature block. Branch from `main` and keep fixes for the block on the same branch. Review the GitHub Actions results with the owner. Merge into `main` only after the owner reviews and approves the block.
+
 ## Project agents
 
 Use the [project roles](.codex/agents/) for substantive, separable work. Keep small tasks local. The main agent coordinates scope, checks results, resolves conflicts and reports to the owner. Respect explicit instructions about delegation.
@@ -21,5 +25,7 @@ Use the [project roles](.codex/agents/) for substantive, separable work. Keep sm
 - Use fictional examples in repository files. The owner's previous budget is reference material. The first budget starts empty.
 
 ## Reporting changes
+
+After each feature block, give the owner a short teaching summary in plain Russian. Explain what changed and why, the tools used, and the purpose of new or changed files. Walk through one concrete example and suggest what the owner can inspect in VS Code, the browser or pgAdmin.
 
 Keep [requirements](docs/PRD.md) and [user stories](docs/USER_STORIES.md) aligned. Run the [quality checks](docs/ENGINEERING.md#local-checks) on Python changes and relevant tests when available. Mark features as implemented only after verifying them. Report the checks run and any gaps. Record setup and test commands when they become available.

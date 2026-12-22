@@ -2,7 +2,7 @@
 
 ## Current status
 
-The MVP interview is complete. The first planned milestone is 0.1.0. No milestone has been verified yet. Use the [development plan](DEVELOPMENT_PLAN.md) for tasks, [requirements](PRD.md#approved-personal-mvp) for scope and [business rules](BUSINESS_LOGIC.md) for calculations.
+The MVP interview is complete. Work has started on the 0.1.0 skeleton. No milestone has been verified yet. Use the [development plan](DEVELOPMENT_PLAN.md) for tasks, [requirements](PRD.md#approved-personal-mvp) for scope and [business rules](BUSINESS_LOGIC.md) for calculations.
 
 ## Interview history
 

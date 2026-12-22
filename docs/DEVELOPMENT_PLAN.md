@@ -1,6 +1,6 @@
 # Nvelope development plan
 
-The MVP interview closed at Q1062. This is a proposed task breakdown for the [agreed milestones](ROADMAP.md#approved-personal-mvp). All tasks are planned. An approved mockup describes a design and does not establish that a screen works.
+The MVP interview closed at Q1062. This is a proposed task breakdown for the [agreed milestones](ROADMAP.md#approved-personal-mvp). Block 0.1.0.1 passed [local verification](TESTING.md#skeleton-verification). Later blocks are planned. An approved mockup describes a design and does not establish that a screen works.
 
 ## How to deliver a block
 

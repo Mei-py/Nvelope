@@ -35,7 +35,22 @@ python -m ruff format --check .
 
 Use `python -m ruff format path/to/file.py` to format a changed file. Review the diff before committing. Ruff checks the presence of annotations on public functions and parameters. It does not check type compatibility or verify accounting behavior.
 
-The [quality workflow](../.github/workflows/quality.yml) runs Ruff on push and pull requests. The pytest and Playwright jobs belong to the first application milestone.
+For integration tests, prepare [local settings](../README.md#local-startup) and run `docker compose up --wait db`. Use a disposable development database with permission to create test databases. With Python 3.13 and the virtual environment active, load the simple key=value file in PowerShell.
+
+```powershell
+Get-Content .env | ForEach-Object {
+    if ($_ -match '^([A-Z_]+)=(.+)$') { Set-Item "Env:$($Matches[1])" $Matches[2] }
+}
+python manage.py check
+python manage.py migrate --noinput
+python manage.py makemigrations --check --dry-run
+python manage.py migrate --check
+python -m playwright install chromium
+python -m pytest -q
+docker compose down
+```
+
+The [quality workflow](../.github/workflows/quality.yml) configures Ruff, Compose recreation, pytest and Playwright on pushes and pull requests.
 
 ## Project roles
 

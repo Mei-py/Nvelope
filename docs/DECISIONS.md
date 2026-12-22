@@ -230,3 +230,4 @@ Accepted decisions from the product interview. Question numbers refer to the ori
 | D224 | Q1053–Q1056 | Use pytest for server and financial rules, Playwright for browser workflows and GitHub Actions on push. Verify money calculations independently of browser rendering. |
 | D225 | Q1057–Q1060 | Use scheduled Django management commands to keep operations simple. Validate locally, then use Docker Compose, Gunicorn and Caddy on a private Linux VPS. Back up before every update and plan rollback. |
 | D226 | Q1061–Q1062 | Close discovery with a documentation review and versioned development plan. Review each working feature block with the owner before starting the next one. |
+| D227 | Block 0.1.0.1 review | Use one branch and one pull request per feature block. The extra review step lets the owner inspect changes and CI results before approving a merge into `main`. |
