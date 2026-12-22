@@ -1,0 +1,47 @@
+<div class="icon-picker">
+  <input type="hidden" name="{{ widget.name }}" value="{{ widget.value|default_if_none:'' }}"{% if widget.attrs.disabled %} disabled{% endif %}>
+  <button type="button" class="btn btn-secondary icon-trigger" aria-haspopup="dialog"
+          data-field-name="{{ widget.name }}" data-initial-value="{{ widget.value|default_if_none:'' }}"
+          value="{{ widget.value|default_if_none:'' }}"{% include "django/forms/widgets/attrs.html" %}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ widget.selected.path }}"></path></svg>
+    <span>{{ widget.selected.name|default:"Выбрать иконку" }}</span>
+  </button>
+  <dialog aria-label="Выбрать иконку">
+    <div class="icon-title">
+      <h2>Выбрать иконку</h2>
+      <button type="button" class="btn btn-secondary icon-cancel" aria-label="Закрыть">×</button>
+    </div>
+    <div class="icon-browser">
+      <div class="icon-groups" role="group" aria-label="Группы иконок">
+        {% for group in widget.groups %}
+          <button type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ group.icons.0.path }}"></path></svg>
+            {{ group.name }}
+          </button>
+        {% endfor %}
+      </div>
+      <select data-picker-navigation aria-label="Группа иконок">
+        {% for group in widget.groups %}<option>{{ group.name }}</option>{% endfor %}
+      </select>
+      <div class="icon-list">
+        {% for group in widget.groups %}
+          <section>
+            <h3>{{ group.name }}</h3>
+            <div class="icon-grid">
+              {% for icon in group.icons %}
+                <button type="button" class="icon-choice" data-icon="{{ icon.id }}" title="{{ icon.name }}"
+                        aria-label="{{ icon.name }}" aria-pressed="false" tabindex="-1">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icon.path }}"></path></svg>
+                </button>
+              {% endfor %}
+            </div>
+          </section>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="icon-actions">
+      <button type="button" class="btn btn-secondary icon-cancel">Отмена</button>
+      <button type="button" class="btn icon-apply">Выбрать</button>
+    </div>
+  </dialog>
+</div>

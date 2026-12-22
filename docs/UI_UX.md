@@ -285,8 +285,12 @@ Use the [shared palette](design/envelope-palette.md) and a consistent thin dark 
 | --- | --- | --- |
 | Approved layout A | [Light](design/icons-layout-wide-light.png) | [Dark](design/icons-layout-wide-dark.png) |
 
+**Mobile icon picker (provisionally approved, stage 3.8).** Use five columns and a group dropdown above the grid. Selecting a group scrolls to its heading. Keep the title, dropdown and actions fixed while the icon list scrolls. Use the same selection and confirmation behavior as on desktop. Revisit the layout after testing it in the application.
+
 
 Highlight the pending selection with a mint background, outline and checkmark. Apply it only on “Выбрать”. Cancel discards the pending change. Reopening scrolls to the confirmed icon and highlights it.
+
+Use [IconField](../shared/icons.py) on a Django form, render the field with its label and include `{{ form.media }}` after the theme stylesheet. Set the initial value to the saved symbol ID when editing. The [catalogue](../shared/icons.csv) supplies the group, accessible name and SVG path. Use the validated ID to look up the symbol in `ICONS_BY_ID`. A group change only navigates the list. Only a confirmed icon change marks the parent dialog as edited.
 
 Required, everyday and discretionary envelopes can link multiple scheduled payments, including new ones created from this flow.
 

@@ -26,6 +26,8 @@ Stage 3.6 passed 43 tests locally with `python -m pytest -q --browser-channel ms
 
 Stage 3.7 passed 46 tests locally using the same Edge command. [Palette tests](../tests/test_palette.py) compare all 80 IDs, their order, names and six shades per ID with the approved specification. They check invalid choices, keyboard and pointer interaction, and theme changes at narrow width. After the final contrast adjustment all three palette tests passed again. The widget is exercised in a test form until the first product form uses it.
 
+Stage 3.8 passed all 57 tests locally with Edge. [Icon picker tests](../tests/test_icon_picker.py) compare the 482 IDs, names, paths and 15 groups with the approved review snapshot. They cover invalid input, both themes, keyboard movement, group jumps, confirmation, cancellation, reopening and discarding an edit in a parent dialog. The test form has no application route. Recheck the picker in the first product form that uses it.
+
 ## Security and recovery
 
 - Verify an administrator can reset a test password, the old password stops working and no financial views appear in Django admin.

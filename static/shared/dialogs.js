@@ -13,9 +13,13 @@ if (toast) {
   if (initial) notifySuccess(initial);
 }
 
-const fieldSelector = "input:not([type=hidden]), textarea, select";
+// Composite fields expose their confirmed value on the focusable trigger.
+const fieldSelector = "input:not([type=hidden]), textarea, select:not([data-picker-navigation]), button[data-field-name]";
 
 function isEdited(field) {
+  if (field.hasAttribute("data-initial-value")) {
+    return field.value !== field.dataset.initialValue;
+  }
   if (field.type === "checkbox" || field.type === "radio") {
     return field.checked !== field.defaultChecked;
   }
@@ -87,11 +91,12 @@ for (const form of document.querySelectorAll(".modal [data-save]")) {
 
   function showErrors(errors) {
     for (const field of fields) {
-      if (!errors[field.name]?.length) continue;
+      const name = field.dataset.fieldName || field.name;
+      if (!errors[name]?.length) continue;
       const error = document.createElement("p");
       error.id = field.id + "_error";
       error.className = "errorlist";
-      error.textContent = errors[field.name].map(item => item.message).join(" ");
+      error.textContent = errors[name].map(item => item.message).join(" ");
       (field.closest(".field, .choice") || field.parentElement).append(error);
       field.setAttribute("aria-invalid", "true");
       const hints = field.getAttribute("aria-describedby") || "";
