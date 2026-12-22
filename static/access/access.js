@@ -11,10 +11,12 @@ if (reveal) {
 
 for (const form of document.forms) {
   const submit = form.querySelector('button[type="submit"]');
+  if (!submit) continue;
   form.addEventListener("submit", () => { submit.disabled = true; });
   window.addEventListener("pageshow", () => { submit.disabled = false; });
 }
 
 if (document.querySelector(".errorlist")) {
-  document.querySelector('[aria-invalid="true"], form input[type="password"]')?.focus();
+  const invalid = document.querySelector('[aria-invalid="true"]');
+  (invalid ?? document.querySelector('form input[type="password"]'))?.focus();
 }

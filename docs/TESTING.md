@@ -20,6 +20,8 @@ Through stage 3.3, `python -m pytest -q --browser-channel msedge` passed 32 test
 
 Stage 3.4 passed all 37 tests locally with the same command. Playwright verified the saved theme in an independent browser context with a phone viewport, including logout and sign-in. A simulated HTTP 500 verified rollback and retry. Server tests covered CSRF, ownership, invalid choices and duplicate rows. Local Compose applied `access.0002_userpreferences` and passed `python manage.py migrate --check`.
 
+Stage 3.5 passed all 39 local tests with `python -m pytest -q --browser-channel msedge`. [The controls test](../tests/test_controls.py) renders a sample form in the browser without adding an application route. It checks both palettes, keyboard controls, disabled actions, field errors and narrow layout. The password form test verifies that the saved dark theme survives a validation error. Review the real sign-in, profile and password screens separately.
+
 ## Security and recovery
 
 - Verify an administrator can reset a test password, the old password stops working and no financial views appear in Django admin.

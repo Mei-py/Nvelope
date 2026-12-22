@@ -25,6 +25,11 @@ SECTIONS = {
 }
 
 
+def _saved_theme(request: HttpRequest) -> str:
+    preferences = getattr(request.user, "preferences", None)
+    return preferences.theme if preferences else Theme.LIGHT
+
+
 class SignInView(LoginView):
     template_name = "access/login.html"
     authentication_form = LoginForm
@@ -41,12 +46,16 @@ class ChangePasswordView(SuccessMessageMixin, PasswordChangeView):
     success_url = reverse_lazy("index")
     success_message = "Пароль изменён."
 
+    def get_context_data(self, **kwargs: object) -> dict[str, object]:
+        context = super().get_context_data(**kwargs)
+        context["theme"] = _saved_theme(self.request)
+        return context
+
 
 @never_cache
 @login_required
 @require_safe
 def index(request: HttpRequest, section: str = "home") -> HttpResponse:
-    preferences = getattr(request.user, "preferences", None)
     return render(
         request,
         "access/index.html",
@@ -54,7 +63,7 @@ def index(request: HttpRequest, section: str = "home") -> HttpResponse:
             "section": section,
             "title": SECTIONS[section],
             "sections": SECTIONS,
-            "theme": preferences.theme if preferences else Theme.LIGHT,
+            "theme": _saved_theme(request),
         },
     )
 

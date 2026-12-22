@@ -173,3 +173,19 @@ def test_theme_failure_restores_previous_choice_and_allows_retry(home_page):
     expect(page.get_by_role("alert")).to_be_hidden()
     page.reload()
     expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+
+
+@pytest.mark.browser
+def test_password_form_uses_saved_theme(home_page):
+    page = home_page
+    page.get_by_role("button", name="Тёмная тема").click()
+    page.get_by_role("link", name="Изменить пароль").click()
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+    page.get_by_label("Текущий пароль", exact=True).fill("wrong-password")
+    page.get_by_label("Новый пароль", exact=True).fill("New-River-742!")
+    page.get_by_label("Повторите новый пароль", exact=True).fill("New-River-742!")
+    page.get_by_role("button", name="Сохранить пароль").click()
+    expect(page.get_by_label("Текущий пароль", exact=True)).to_have_attribute(
+        "aria-invalid", "true"
+    )
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")

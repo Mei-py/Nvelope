@@ -50,6 +50,16 @@ The [shared template](../templates/shared/shell.html) uses the [theme variables]
 
 Home and Settings retain the temporary profile actions. The other six protected sections show placeholders. No sample financial data is created.
 
+### Shared controls (D237)
+
+Use the [approved light and dark reference](design/shared-controls-v1.png) for buttons, inputs, selects, checkboxes, radio buttons and switches. Use filled primary buttons, outlined secondary buttons, berry outlines for deletion and muted disabled states. Place labels above fields and errors below them. Highlight focus and right-align monetary amounts. Keep logo 14B in both themes.
+
+Stage 3.5 uses a 44 px minimum height for buttons and fields, 12 px corners, 16 px base text and 14 px labels and errors at default zoom. The owner accepted the button appearance during the stage 3.5 browser review.
+
+Load [controls.css](../static/shared/controls.css) after the theme variables. Use `.btn` for primary actions and add `.btn-secondary` or `.btn-danger` for variants. Wrap a native checkbox or radio and its label text in `label.choice`. Set `role="switch"` on a checkbox for an on/off setting.
+
+Pass a bound Django field to [shared/field.html](../templates/shared/field.html). The optional `icon` names a symbol from [shared/icons.html](../templates/shared/icons.html). For ruble fields, `money=True` aligns the input and displays ₽ outside the submitted value. The form defines parsing and validation. Sign-in uses the light palette. Password changes use the signed-in user's theme.
+
 ### Approved logo
 
 Keep the approved [concept 14 silhouette](design/logo-concepts-04.png), combining the gold coin from [11 and the envelope from 13](design/logo-concepts-03.png). Favor petrol and darken the pale mint envelope in dark mode.
@@ -557,7 +567,7 @@ Offer optional commission entry. When a commission is present, let the user sele
 
 **Q990–Q991 provisional layout.** Use this preview as the starting point for block 2. Refine the layout with the owner before final approval (D230). The [desktop sign-in preview](design/sign-in-baksik-v1.png) pairs a waving Baksik on the left with the sign-in form on the right.
 
-Show the Nvelope logo, Baksik, username, password with a visibility toggle, “Запомнить меня” and “Войти”. Apply the [session rules](SECURITY.md).
+Show the Nvelope logo, Baksik, username, password with a visibility toggle, “Запомнить меня” and “Войти”. Apply the [session rules](SECURITY.md). Explain the 30-day session and explicit sign-out beside the checkbox. Browser autofill is independent of this setting.
 
 Offer an optional four-step setup on a dedicated page at first sign-in. Show progress as “Шаг 1 из 4”. Preserve entries when users go back. Allow skipping individual steps and finishing at any step with completed data saved. After skipping setup, leave further changes to the corresponding sections without automatically restarting setup.
 

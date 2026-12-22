@@ -239,3 +239,4 @@ Accepted decisions from the product interview. Question numbers refer to the ori
 | D233 | Block 0.1.0.3 desktop review | Approve the [desktop shell](design/desktop-shell-v1.png) with eight top-level links and a separate page header. Mobile navigation remains open. |
 | D234 | Block 0.1.0.3 mobile review | Approve [option Б, center](design/mobile-navigation-options-v1.png). A fixed bottom bar keeps four sections within thumb reach. The remaining four require an extra tap on “Ещё”. This resolves the mobile question in D233. |
 | D235 | Stage 3.3 owner review | Keep the theme switch and notification bell available in every section on desktop and mobile so users can access them without returning to Home. Keep the month selector on Home. |
+| D237 | Stage 3.5 design review | Approve the [shared controls](design/shared-controls-v1.png) in both themes. Keep logo 14B. Verify proposed dimensions in the browser. |

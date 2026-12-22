@@ -207,6 +207,37 @@ def test_concurrent_sign_ins(client, django_user_model, settings, valid_count):
 
 
 @pytest.mark.browser
+def test_remembered_session_survives_restart_until_logout(
+    live_server, request, django_user_model, tmp_path
+):
+    django_user_model.objects.create_user(**CREDENTIALS)
+    with sync_playwright() as playwright:
+
+        def reopen():
+            return playwright.chromium.launch_persistent_context(
+                tmp_path, channel=request.config.getoption("--browser-channel")
+            )
+
+        with reopen() as browser:
+            page = browser.new_page()
+            page.goto(live_server.url + "/login/")
+            page.get_by_label("Логин", exact=True).fill(CREDENTIALS["username"])
+            page.get_by_label("Пароль", exact=True).fill(PASSWORD)
+            page.get_by_label("Запомнить меня").check()
+            page.get_by_role("button", name="Войти").click()
+            expect(page.locator("h1")).to_have_text("Главная")
+        with reopen() as browser:
+            page = browser.new_page()
+            page.goto(live_server.url + "/")
+            page.get_by_role("button", name="Выйти").click(timeout=5000)
+            expect(page.locator("h1")).to_have_text("Вход")
+        with reopen() as browser:
+            page = browser.new_page()
+            page.goto(live_server.url + "/")
+            expect(page.locator("h1")).to_have_text("Вход")
+
+
+@pytest.mark.browser
 @pytest.mark.parametrize("width, height", [(390, 844), (1366, 768)])
 def test_access_journey(live_server, request, django_user_model, width, height):
     django_user_model.objects.create_user(**CREDENTIALS)
@@ -218,6 +249,10 @@ def test_access_journey(live_server, request, django_user_model, width, height):
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.get_by_label("Логин", exact=True).fill(CREDENTIALS["username"])
             password = page.get_by_label("Пароль", exact=True)
+            expect(page.get_by_label("Логин", exact=True)).to_have_attribute(
+                "autocomplete", "username"
+            )
+            expect(password).to_have_attribute("autocomplete", "current-password")
             expect(password).to_have_attribute("type", "password")
             page.get_by_role("button", name="Показать пароль").click()
             expect(password).to_have_attribute("type", "text")

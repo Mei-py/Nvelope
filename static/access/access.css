@@ -8,8 +8,8 @@ body {
   display: grid;
   place-items: center;
   background: linear-gradient(120deg, #cefff1, #c0e8ff 55%, #a6ceff);
-  color: #080f2b;
-  font: 1.125rem/1.35 "Segoe UI", Arial, sans-serif;
+  color: var(--text);
+  font: 500 1rem/1.5 var(--font-ui);
 }
 
 main {
@@ -17,8 +17,8 @@ main {
   display: flex;
   align-items: center;
   overflow: hidden;
-  background: #fff;
-  border: 2px solid white;
+  background: var(--surface);
+  border: 2px solid var(--surface);
   border-radius: 28px;
   box-shadow: 0 16px 38px #22529b33, 0 3px 8px #22529b20;
 }
@@ -28,7 +28,7 @@ main:has(.baksik) {
   background: linear-gradient(110deg, #c9ffeb, #afe0ff 46%);
 }
 
-/* The provisional artwork and wordmark share the 1536 × 1024 design sheet. */
+/* The provisional artwork uses the 1536 × 1024 design sheet. */
 .baksik {
   flex: 0 0 46%;
   aspect-ratio: 181 / 235;
@@ -37,12 +37,6 @@ main:has(.baksik) {
     linear-gradient(to right, transparent, black 5% 95%, transparent),
     linear-gradient(to bottom, transparent, black 5% 96%, transparent);
   mask-composite: intersect;
-}
-
-.logo {
-  width: min(100%, 13rem);
-  aspect-ratio: 112 / 30;
-  background: url("sign-in.png") 63.65% 16.8% / 446.43% auto;
 }
 
 .panel, form {
@@ -57,47 +51,22 @@ main:has(.baksik) {
   align-content: center;
   min-width: 0;
   padding: clamp(20px, 3.2vw, 40px);
-  background: white;
+  background: var(--surface);
   overflow-wrap: anywhere;
 }
 
 h1, p, ul { margin: 0; }
 h1 { font-size: clamp(1.9rem, 4vw, 2.5rem); line-height: 1.12; }
-ul { padding-left: 1.2em; font-size: 0.9375rem; }
-.errorlist { color: #a32149; padding: 0; list-style: none; }
-[id$="_helptext"], .control + .errorlist { margin-top: 0.5rem; }
-label, button, a { font-weight: 700; }
-a { color: #00684c; justify-self: start; text-underline-offset: 3px; }
-.control { position: relative; margin-top: 0.375rem; }
-
-.control input {
-  width: 100%;
-  font: inherit;
-  padding: 0.75rem;
-  border: 1.5px solid #7289a3;
-  border-radius: 10px;
-}
-
 .control:has(.reveal) input { padding-right: 3.4rem; }
-input[aria-invalid="true"] { border-color: #a32149; }
-:focus-visible { outline: 3px solid #1555c2; outline-offset: 2px; }
+body:not(:has(.baksik)) { background: var(--page); }
+.panel .brand { font-size: 2rem; }
 
-button {
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 1.25rem;
-  background: #00845d;
-  color: white;
-  padding: 0.9rem;
-  border: none;
-  border-radius: 12px;
-}
-
-button[type="submit"]:hover { background: #006f50; }
-button:disabled { opacity: 0.7; cursor: wait; }
 .reveal {
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
   position: absolute;
-  inset: 3px 4px 3px auto;
+  inset: 0 4px 0 auto;
   width: 46px;
   padding: 0;
   background: transparent;
@@ -105,20 +74,6 @@ button:disabled { opacity: 0.7; cursor: wait; }
 }
 .reveal svg { vertical-align: middle; }
 input[type="password"] + .reveal .slash { display: none; }
-.remember {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  min-height: 40px;
-  cursor: pointer;
-}
-.remember input {
-  width: 1.4rem;
-  height: 1.4rem;
-  accent-color: #007451;
-  margin: 0;
-}
-
 @media (max-width: 46rem) {
   main:has(.baksik) {
     width: min(100%, 28rem);
@@ -127,5 +82,5 @@ input[type="password"] + .reveal .slash { display: none; }
   }
   .baksik { flex: none; width: clamp(72px, 14vh, 132px); }
   .panel { gap: 0.875rem; }
-  .logo { width: min(100%, 10rem); }
+  .panel .brand { font-size: 1.65rem; }
 }

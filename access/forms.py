@@ -14,8 +14,14 @@ class ThrottledAuthenticationForm(AuthenticationForm):
 
 
 class LoginForm(ThrottledAuthenticationForm):
-    username = UsernameField(label="Логин", widget=forms.TextInput(attrs={"autofocus": True}))
-    remember_me = forms.BooleanField(label="Запомнить меня", required=False)
+    username = UsernameField(
+        label="Логин", widget=forms.TextInput(attrs={"autofocus": True, "autocomplete": "username"})
+    )
+    remember_me = forms.BooleanField(
+        label="Запомнить меня",
+        required=False,
+        help_text="Вход сохранится на 30 дней, пока вы не нажмёте «Выйти».",
+    )
 
 
 class AdminLoginForm(ThrottledAuthenticationForm, AdminAuthenticationForm):
