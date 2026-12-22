@@ -1,0 +1,115 @@
+.palette-wrap {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.palette {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  row-gap: 2px;
+}
+
+.swatch {
+  --front: var(--light-front);
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  cursor: pointer;
+}
+
+[data-theme="dark"] .swatch { --front: var(--dark-front); }
+
+/* Keep the full cell as a native radio target, including keyboard navigation. */
+.swatch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.swatch-color {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: var(--front);
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgb(16 43 70 / 12%);
+}
+
+[data-theme="dark"] .swatch-color {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 35%);
+}
+
+.swatch input:checked + .swatch-color {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text);
+}
+
+.swatch input:checked + .swatch-color::after {
+  content: "";
+  width: 6px;
+  height: 12px;
+  border: solid #102b46;
+  border-width: 0 3px 3px 0;
+  transform: translateY(-2px) rotate(45deg);
+  filter: drop-shadow(0 0 1px white) drop-shadow(0 0 1px white);
+}
+
+.swatch input:focus-visible + .swatch-color {
+  outline: 2px solid var(--focus);
+  outline-offset: 5px;
+}
+
+.swatch:has(:disabled) { opacity: .55; cursor: not-allowed; }
+
+/* The label remains accessible even when its tooltip is transparent. */
+.swatch-name {
+  position: absolute;
+  bottom: 100%;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  width: max-content;
+  max-width: min(9rem, 80cqi);
+  overflow-wrap: anywhere;
+  padding: 5px 9px;
+  background: var(--text);
+  color: var(--surface);
+  border-radius: 8px;
+  font: 600 .875rem/1.35 var(--font-ui);
+}
+
+.swatch:has(:focus-visible) .swatch-name, .swatch:hover .swatch-name { opacity: 1; }
+.swatch:hover .swatch-name { z-index: 2; }
+
+/* Keep the first row's tooltip inside a scrollable form. */
+.swatch:nth-child(-n+10) .swatch-name { top: 100%; bottom: auto; }
+
+@container (min-width: 400px) {
+  .swatch:nth-child(10n+1) .swatch-name, .swatch:nth-child(10n+2) .swatch-name { left: 0; }
+  .swatch:nth-child(10n) .swatch-name, .swatch:nth-child(10n+9) .swatch-name { right: 0; }
+}
+
+@container (width < 400px) {
+  .palette {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-rows: 44px;
+    max-height: calc(4 * 44px + 3 * 2px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--text) var(--surface);
+  }
+  .swatch:nth-child(6n+1) .swatch-name, .swatch:nth-child(6n+2) .swatch-name { left: 0; }
+  .swatch:nth-child(6n) .swatch-name, .swatch:nth-child(6n+5) .swatch-name { right: 0; }
+  .swatch-name { max-width: 80cqi; }
+}
+
+@media (forced-colors: active) {
+  .swatch-color { forced-color-adjust: none; }
+  .swatch input:focus-visible + .swatch-color { outline-color: Highlight; }
+}

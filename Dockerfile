@@ -6,6 +6,7 @@ RUN python -m pip install --no-cache-dir -r requirements.txt
 COPY manage.py .
 COPY config/ config/
 COPY access/ access/
+COPY shared/ shared/
 COPY templates/ templates/
 COPY static/ static/
 USER 10001

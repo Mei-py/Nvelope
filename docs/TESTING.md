@@ -24,6 +24,8 @@ Stage 3.5 passed all 39 local tests with `python -m pytest -q --browser-channel 
 
 Stage 3.6 passed 43 tests locally with `python -m pytest -q --browser-channel msedge`. Check the password dialog on Home and Settings, including Escape, backdrop and close button, draft retention, validation, failed submission, retry and automatic success dismissal. The test form checks the deletion confirmation and verifies that dismissing a success notice leaves the warning visible. No financial operation is performed.
 
+Stage 3.7 passed 46 tests locally using the same Edge command. [Palette tests](../tests/test_palette.py) compare all 80 IDs, their order, names and six shades per ID with the approved specification. They check invalid choices, keyboard and pointer interaction, and theme changes at narrow width. After the final contrast adjustment all three palette tests passed again. The widget is exercised in a test form until the first product form uses it.
+
 ## Security and recovery
 
 - Verify an administrator can reset a test password, the old password stops working and no financial views appear in Django admin.
