@@ -13,6 +13,8 @@ Use [engineering rules](ENGINEERING.md) throughout. The [verification scenarios]
 1. **Project skeleton.** Create the Django project, local PostgreSQL service, Docker Compose configuration, environment example without credentials, migration path and health check. Set up pytest and Playwright smoke tests and GitHub Actions on push. Verify startup from a fresh checkout, database persistence across restarts and the test workflow. Record the commands actually run.
 2. **Access.** Implement [sign-in](UI_UX.md#sign-in-and-first-use), sign-out, password changes, admin-managed users and reset, session choices and temporary throttling. Test two users, protected URLs, form submissions and fragments. Verify no finance models appear in admin. After sign-in, show a temporary protected page with password change and sign-out until the main interface is ready (D230).
 3. **Shared interface.** Build the page shell, navigation, two themes, reusable fields, dialogs, feedback, shared palette and icon picker. Review actual-size typography and accessibility with the owner. Verify user preferences persist and financial data starts empty.
+   - **Stage 3.9 (D239).** The [icon catalogue](../shared/icons.json) now stores 482 icons in 15 ordered groups. The [loader](../shared/icons.py) reads these groups directly. IDs, names, SVG paths and display order match the previous CSV catalogue.
+   - **Stage 3.10 (D240).** The [palette](../shared/palette.json) stores all 80 colors in display order with nested light and dark shades. Keep IDs as two-digit strings so saved selections retain leading zeros.
 4. **Accounts and categories.** Build account cards, creation, default selection, opening balances, independent inclusion switches, categories and income sources. Store opening balances as dated movements. Check totals, duplicate names, permissions and first-account defaults.
 5. **First use.** Connect the optional four steps, saved progress when moving back, partial completion and [empty Home](UI_UX.md#sign-in-and-first-use). Verify skipping, first-account creation and the transition to the regular banner. Complete cross-page actions as their destinations ship.
 
@@ -57,12 +59,13 @@ Use [engineering rules](ENGINEERING.md) throughout. The [verification scenarios]
 ## Later releases
 
 - **1.0.** Use the [deferred work list](ROADMAP.md#version-10). Plan workflow improvements, templates, refunds, history recovery and deeper reporting separately.
-- **2.0.** Review readiness for individual public users, registration, recovery and operational safeguards before opening the service.
+- **2.0 preparation.** Run a dedicated [load testing stage](TESTING.md#pre-launch-load-testing) after the personal MVP and before public access (D236). Review results, address bottlenecks and repeat affected scenarios.
+- **2.0 launch.** Review capacity, registration, recovery and operational safeguards before opening the service to individual public users.
 - **Further releases.** Scope native mobile, family budgets and advanced integrations separately. See [later releases](ROADMAP.md#later-releases).
 
 ## Decisions left to implementation
 
 - Before the first block, verify the local Docker environment and select compatible runtime and test dependency versions. The local quality checks target Python 3.13. Extend the existing Ruff workflow with pytest and Playwright.
 - During each block, design the tables, indexes, migrations and module boundaries for its use cases. Keep [future schema questions](DATABASE.md#questions-before-schema-design) separate from current needs.
-- During UI work, select the interface typeface. Fredoka 700 is agreed for the wordmark. Treat Sign-in and Accounts artwork as provisional. Prepare usable assets from the approved previews.
+- Review the provisional choice of Manrope on working screens (D231). Fredoka 700 is agreed for the wordmark. Treat Sign-in and Accounts artwork as provisional. Prepare usable assets from the approved previews.
 - Before server deployment, choose the VPS provider, domain, scheduling mechanism and backup destination. Document secrets handling, restoration and rollback without publishing credentials.

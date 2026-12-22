@@ -7,9 +7,12 @@
     {% csrf_token %}
     {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
     {% if form.non_field_errors %}<div role="alert">{{ form.non_field_errors }}</div>{% endif %}
-    {% include "access/field.html" with field=form.username label="Логин" %}
-    {% include "access/field.html" with field=form.password label="Пароль" reveal=True %}
-    <label class="remember">{{ form.remember_me }} Запомнить меня</label>
-    <button type="submit">Войти</button>
+    {% include "shared/field.html" with field=form.username label="Логин" %}
+    {% include "shared/field.html" with field=form.password label="Пароль" reveal=True %}
+    <div class="field">
+      <label class="choice">{{ form.remember_me }} {{ form.remember_me.label }}</label>
+      <p id="{{ form.remember_me.auto_id }}_helptext">{{ form.remember_me.help_text }}</p>
+    </div>
+    <button class="btn" type="submit">Войти</button>
   </form>
 {% endblock %}

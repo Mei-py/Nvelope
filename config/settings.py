@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "access",
+    "shared",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

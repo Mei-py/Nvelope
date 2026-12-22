@@ -1,0 +1,13 @@
+<div class="palette-wrap">
+  <div class="palette"{% if widget.attrs.id %} id="{{ widget.attrs.id }}"{% endif %}>
+    {% for group, options, index in widget.optgroups %}
+      {% for option in options %}
+        <label class="swatch" style="--light-front: {{ option.color.light.front }}; --dark-front: {{ option.color.dark.front }}">
+          {% include "django/forms/widgets/input.html" with widget=option %}
+          <span class="swatch-color" aria-hidden="true"></span>
+          <span class="swatch-name">{{ option.label }}</span>
+        </label>
+      {% endfor %}
+    {% endfor %}
+  </div>
+</div>

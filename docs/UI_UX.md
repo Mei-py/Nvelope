@@ -34,7 +34,31 @@ Use berry for expense amounts. Each envelope color has a pastel light variant an
 
 Use the [revised dark palette](design/berry-revised-dark.png) as the working reference. Verify expense text contrast at actual sizes during implementation and adjust shades as needed. Avoid pale pink amounts.
 
-Implementation proposal: define shared color tokens for each theme. Keep expense text and envelope fills independent so contrast adjustments to amounts leave envelope colors unchanged.
+Keep both palettes shown in the [interactive comparison](design/theme-review.html) as the working colors until the owner reviews them in the application (D232). Open the local HTML file in a browser to compare both themes or inspect one at a time. It reads the [shared CSS](../static/shared/theme.css) directly. Light is the default. Set `data-theme="dark"` to switch. Expense text and envelope fills have independent colors. The Leisure swatch illustrates the palette only. The sample data, layout and theme switch are confined to the preview.
+
+### Desktop shell (D233)
+
+The [approved desktop layout](design/desktop-shell-v1.png) places the logo before eight horizontal links: Главная, Счета, Конверты, Операции, Планирование, Накопления, Аналитика and Настройки. Highlight the current section. On Home, place the title and month selector on the left of the second row, with the theme switch and notifications on the right. The sample financial content is illustrative.
+
+### Mobile navigation (D234)
+
+Use [option Б, the center preview](design/mobile-navigation-options-v1.png). Keep a fixed bottom bar with icons above the labels Главная, Счета, Конверты, Операции and Ещё. Highlight the active section. “Ещё” opens Планирование, Накопления, Аналитика and Настройки.
+
+### Shell review scope (stages 3.3–3.4)
+
+The [shared template](../templates/shared/shell.html) uses the [theme variables](../static/shared/theme.css) and local Manrope and Fredoka fonts. At widths below 1140 CSS pixels the navigation moves to the bottom. The Home month selector resets on navigation or reload. Each section renders the signed-in user's saved theme on page load. Changes on another device appear on the next page load. The bell opens an empty notification panel.
+
+Home and Settings retain the temporary profile actions. The other six protected sections show placeholders. No sample financial data is created.
+
+### Shared controls (D237)
+
+Use the [approved light and dark reference](design/shared-controls-v1.png) for buttons, inputs, selects, checkboxes, radio buttons and switches. Use filled primary buttons, outlined secondary buttons, berry outlines for deletion and muted disabled states. Place labels above fields and errors below them. Highlight focus and right-align monetary amounts. Keep logo 14B in both themes.
+
+Stage 3.5 uses a 44 px minimum height for buttons and fields, 12 px corners, 16 px base text and 14 px labels and errors at default zoom. The owner accepted the button appearance during the stage 3.5 browser review.
+
+Load [controls.css](../static/shared/controls.css) after the theme variables. Use `.btn` for primary actions and add `.btn-secondary` or `.btn-danger` for variants. Wrap a native checkbox or radio and its label text in `label.choice`. Set `role="switch"` on a checkbox for an on/off setting.
+
+Pass a bound Django field to [shared/field.html](../templates/shared/field.html). The optional `icon` names a symbol from [shared/icons.html](../templates/shared/icons.html). For ruble fields, `money=True` aligns the input and displays ₽ outside the submitted value. The form defines parsing and validation. Sign-in uses the light palette. Password changes use the signed-in user's theme.
 
 ### Approved logo
 
@@ -42,7 +66,7 @@ Keep the approved [concept 14 silhouette](design/logo-concepts-04.png), combinin
 
 Use [14B, bottom row](design/logo-14-comparison.png) in both themes. Keep the subtle gradient, diagonal paper folds, darker teal in dark mode and gold coin. Verify the mark at actual navigation size during implementation.
 
-Set the Nvelope wordmark in Fredoka 700 at normal width (100), paired with mark 14B in both themes. See row B of the [font specimen](design/logo-font-specimen.png) for the actual lettering. The [sidebar comparison](design/logo-sidebar-01-fredoka.png) approximates it. Interface typography remains open.
+Set the Nvelope wordmark in Fredoka 700 at normal width (100), paired with mark 14B in both themes. See row B of the [font specimen](design/logo-font-specimen.png) for the actual lettering. The [sidebar comparison](design/logo-sidebar-01-fredoka.png) approximates it. Use Manrope as the provisional interface typeface (D231). Review sizes and weights at actual scale on desktop and mobile.
 
 ### Desktop Home
 
@@ -66,11 +90,13 @@ The [light](design/home-five-favorites.png) and [dark](design/home-dark.png) Hom
 
 Keep the mint outline and dim the full page, including navigation. Support dismissal via the close button, a backdrop click or Escape. If there are unsaved changes, ask before discarding them. Canceling dismissal preserves the open dialog and all edits.
 
-**Q1011–Q1020.** Center dialogs and size them to their content. In long forms, pin the header and footer and scroll only the body. Put “Отмена” on the left and the primary action on the right. Use red for the delete confirmation button.
+**Q1011–Q1020.** Center dialogs and size them to their content. In long forms, pin the header and footer and scroll only the body. Put “Отмена” on the left and the primary action on the right. Use a deep berry fill (`#983054`) with white text for the final delete confirmation.
 
-Show validation messages below the affected fields and outline those fields in red. While saving, disable repeat submission and show a loading indicator. On failure, keep the form open with all entries intact and allow retry.
+Follow the approved [dialogs](design/shared-dialogs-berry.png) and [feedback](design/shared-feedback-berry.png) for component styling only (D238). Keep the existing navigation. Show validation messages below affected fields. Use berry for error text, invalid field outlines and deletion icons (`#9C305A` in light mode, `#FF658F` in dark mode). While saving, disable repeat submission and show a loading indicator. On failure, keep the form open with all entries intact and allow retry.
 
-Show success feedback in the bottom right for three seconds. Use green for success, amber for warnings and red for errors. Keep contextual financial warnings on the relevant page until the underlying issue is resolved, even after a successful action. Retain the specific envelope status colors.
+Show success feedback in the bottom right for three seconds. Use green for success, amber for warnings and berry for errors. Keep contextual financial warnings on the relevant page until the underlying issue is resolved, even after a successful action. Retain the specific envelope status colors.
+
+The first use of the [shared dialog](../templates/shared/dialog.html) is password change on Home and Settings. The link still opens a standalone form without JavaScript. Canceling the [discard confirmation](../templates/shared/confirm.html) keeps the draft. Discarding or successfully saving clears the fields. On mobile, position the three-second success notice above the bottom navigation. Destructive confirmations and financial warnings are exercised with test data until their features ship.
 
 ### Envelopes
 
@@ -259,8 +285,12 @@ Use the [shared palette](design/envelope-palette.md) and a consistent thin dark 
 | --- | --- | --- |
 | Approved layout A | [Light](design/icons-layout-wide-light.png) | [Dark](design/icons-layout-wide-dark.png) |
 
+**Mobile icon picker (provisionally approved, stage 3.8).** Use five columns and a group dropdown above the grid. Selecting a group scrolls to its heading. Keep the title, dropdown and actions fixed while the icon list scrolls. Use the same selection and confirmation behavior as on desktop. Revisit the layout after testing it in the application.
+
 
 Highlight the pending selection with a mint background, outline and checkmark. Apply it only on “Выбрать”. Cancel discards the pending change. Reopening scrolls to the confirmed icon and highlights it.
+
+Use [IconField](../shared/icons.py) on a Django form, render the field with its label and include `{{ form.media }}` after the theme stylesheet. Set the initial value to the saved symbol ID when editing. The [catalogue](../shared/icons.json) supplies the group, accessible name and SVG path. Use the validated ID to look up the symbol in `ICONS_BY_ID`. A group change only navigates the list. Only a confirmed icon change marks the parent dialog as edited.
 
 Required, everyday and discretionary envelopes can link multiple scheduled payments, including new ones created from this flow.
 
@@ -543,7 +573,7 @@ Offer optional commission entry. When a commission is present, let the user sele
 
 **Q990–Q991 provisional layout.** Use this preview as the starting point for block 2. Refine the layout with the owner before final approval (D230). The [desktop sign-in preview](design/sign-in-baksik-v1.png) pairs a waving Baksik on the left with the sign-in form on the right.
 
-Show the Nvelope logo, Baksik, username, password with a visibility toggle, “Запомнить меня” and “Войти”. Apply the [session rules](SECURITY.md).
+Show the Nvelope logo, Baksik, username, password with a visibility toggle, “Запомнить меня” and “Войти”. Apply the [session rules](SECURITY.md). Explain the 30-day session and explicit sign-out beside the checkbox. Browser autofill is independent of this setting.
 
 Offer an optional four-step setup on a dedicated page at first sign-in. Show progress as “Шаг 1 из 4”. Preserve entries when users go back. Allow skipping individual steps and finishing at any step with completed data saved. After skipping setup, leave further changes to the corresponding sections without automatically restarting setup.
 
@@ -569,7 +599,7 @@ Use four groups on one page. Apply simple preferences immediately. Preview the i
 - “Категории расходов” uses an expandable category and subcategory list with icons, names and default envelopes. Offer creation, editing and archiving. Place the archive below the list.
 - “Источники доходов” supports creation, editing, schedules and archiving. Offer cancellation or reassignment of future payouts before archiving.
 
-Keep the sun and moon switch beside the bell on [Home](design/home-five-favorites.png). Default to light, apply changes immediately and store the preference in the user profile across devices. Omit a separate appearance group in Settings.
+Keep the sun and moon switch beside the bell in all eight sections (D235). On desktop, align both controls to the right of the page title row. On mobile, keep both beside the logo. Show the month selector only on [Home](design/home-five-favorites.png). Default to light, apply changes immediately and store the preference in the user profile across devices. Omit a separate appearance group in Settings.
 
 ## Categories
 

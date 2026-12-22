@@ -1,0 +1,148 @@
+.btn, .field, .choice {
+  box-sizing: border-box;
+  min-width: 0;
+  color: var(--text);
+  font: 500 1rem/1.5 var(--font-ui);
+}
+
+.btn, .choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn {
+  justify-content: center;
+  padding: 8px 20px;
+  background: var(--primary);
+  color: var(--on-primary);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  text-decoration: none;
+  text-align: center;
+}
+
+.btn-secondary {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+.btn-danger {
+  background: var(--surface);
+  color: var(--expense);
+  border-color: currentColor;
+}
+
+.btn:enabled:hover, a.btn[href]:hover { box-shadow: inset 0 0 0 2px currentColor; }
+.btn:enabled:active, a.btn[href]:active { transform: translateY(1px); }
+.btn:disabled, .field .control :is(input, select, textarea):disabled {
+  color: var(--muted);
+  background: var(--page);
+  border-color: var(--border);
+  cursor: not-allowed;
+}
+
+.field > label { font-size: .875rem; font-weight: 700; }
+.field .control { position: relative; margin-top: 6px; }
+.field .control :is(input, select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 12px;
+  background-color: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--muted);
+  border-radius: 12px;
+  font: inherit;
+}
+
+.field .control :is(input, select, textarea):enabled:hover { border-color: var(--primary); }
+.field .control input::placeholder { color: var(--muted); opacity: 1; }
+.btn svg, .field-icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.field-icon, .currency {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.field-icon { left: 12px; }
+.field .control .field-icon + :is(input, select, textarea) { padding-left: 40px; }
+.currency { right: 12px; }
+.field-money .control input { padding-right: 32px; text-align: right; font-variant-numeric: tabular-nums; }
+.field .control :is(input, select, textarea)[aria-invalid="true"]:enabled {
+  border-color: var(--expense);
+  box-shadow: inset 0 0 0 1px var(--expense);
+}
+
+.field [id$="_helptext"], .errorlist {
+  margin: 6px 0 0;
+  font-size: .875rem;
+  color: var(--muted);
+}
+
+.field [id$="_helptext"] ul { margin: 0; padding-left: 1.25em; }
+.errorlist { color: var(--expense); list-style: none; padding: 0; font-weight: 600; }
+
+.choice input {
+  flex: none;
+  box-sizing: border-box;
+  width: 21px;
+  height: 21px;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: inherit;
+}
+
+.choice:has(input:disabled) { color: var(--muted); cursor: not-allowed; }
+.choice input[role="switch"] {
+  appearance: none;
+  width: 46px;
+  height: 26px;
+  border-radius: 20px;
+  background: var(--muted);
+  padding: 3px;
+}
+
+.choice input[role="switch"]::before {
+  content: "";
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.choice input[role="switch"]:checked { background: var(--primary); }
+.choice input[role="switch"]:checked::before { transform: translateX(20px); }
+.choice input[role="switch"]:disabled { opacity: .55; }
+
+.btn:focus-visible, .field :focus-visible, .choice input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .choice input[role="switch"] { appearance: auto; width: 21px; height: 21px; }
+  .choice input[role="switch"]::before { display: none; }
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 700 clamp(1.5rem, 2.2vw, 2rem)/1 var(--font-logo);
+  text-decoration: none;
+}

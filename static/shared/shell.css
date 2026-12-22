@@ -1,0 +1,131 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 500 1rem/1.5 var(--font-ui);
+}
+button, a { color: inherit; font: inherit; font-weight: 700; }
+button {
+  background: none;
+  border: 0;
+  border-radius: 12px;
+  padding: 0 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+button, nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-decoration: none;
+}
+button:not(.btn):hover, nav a:hover { box-shadow: inset 0 0 0 2px currentColor; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.skip { position: absolute; top: -10rem; background: var(--surface); padding: 10px; z-index: 4; }
+.skip:focus { top: 8px; left: 8px; }
+svg {
+  width: 23px;
+  height: 23px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wrap { width: min(96%, 1512px); margin-inline: auto; }
+header { background: var(--nav); color: var(--nav-text); }
+.bar, nav, #secondary, .heading, .tools, .month, .themes {
+  display: flex;
+  align-items: center;
+}
+.bar { min-height: 78px; gap: clamp(14px, 2vw, 40px); }
+nav, #secondary { justify-content: space-between; }
+nav { flex: 1; font-size: clamp(.85rem, 1.13vw, 1rem); }
+#secondary { display: contents; }
+nav a { min-height: 44px; padding: 0 clamp(6px, .75vw, 14px); border-radius: 14px; }
+.more { display: none; }
+.more[aria-expanded=true] { box-shadow: inset 0 0 0 2px var(--primary); }
+nav [aria-current], .more[aria-expanded=false]:has(+ #secondary [aria-current]),
+[aria-pressed=true] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.heading { margin: 32px 0; gap: 24px; flex-wrap: wrap; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 2rem; font-weight: 800; }
+h2 { font-size: 1.375rem; }
+.tools { margin-left: auto; gap: 12px; }
+.month, .themes { background: var(--nav); color: var(--nav-text); border-radius: 25px; }
+.month button, .themes button { border-radius: inherit; }
+.month output { text-align: center; font-weight: 700; min-width: 9em; }
+#notices, .card {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--card-shadow);
+  padding: clamp(18px, 2vw, 32px);
+}
+#notices { margin: 0; inset: 166px max(2%, 50vw - 756px) auto auto; }
+.card { display: grid; gap: 18px; }
+.profile { justify-items: start; overflow-wrap: anywhere; }
+.card a:not(.btn) { color: var(--primary); text-underline-offset: 4px; }
+.placeholder { justify-items: center; text-align: center; padding-block: 4rem; }
+.placeholder svg { width: 48px; height: 48px; color: var(--primary); }
+[role=status] { color: var(--income); margin-bottom: 20px; }
+#theme-error:not(:empty) { color: var(--expense); margin-bottom: 20px; }
+
+@media (max-width: 1139px) {
+  body { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  .wrap { width: min(94%, 900px); }
+  .bar { min-height: 68px; }
+  .brand { gap: 4px; }
+  .brand img { width: 34px; height: 34px; }
+  .heading { margin: 18px 0; gap: 12px; }
+  h1 { font-size: 1.5rem; }
+  h2 { font-size: 1.25rem; }
+  .tools { position: absolute; top: 12px; right: max(3%, 50vw - 450px); gap: 4px; }
+  .tools button { padding: 0 10px; color: var(--nav-text); }
+  .themes button[aria-pressed=true] { color: var(--on-primary); }
+  #notices { inset: 66px 3% auto auto; }
+  nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    font-size: clamp(.67rem, 3.15vw, .875rem);
+    padding: 6px 1vw calc(6px + env(safe-area-inset-bottom));
+  }
+  nav > a, .more { display: flex; padding: 7px 0; gap: 3px; flex-direction: column; }
+  #secondary {
+    position: absolute;
+    bottom: 100%;
+    right: 2%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 10px;
+    font-size: 1rem;
+    box-shadow: var(--card-shadow);
+    display: grid;
+    max-height: calc(100dvh - 100px - env(safe-area-inset-bottom));
+    overflow: auto;
+  }
+  #secondary a { justify-content: flex-start; padding-inline: 16px; }
+  .more[aria-expanded=false] + #secondary { display: none; }
+}
+@media (max-width: 480px) {
+  .month { margin-inline: auto; }
+  .heading:has(.month) h1 { width: 100%; }
+}
+@media (max-width: 355px) {
+  .brand { font-size: 1.25rem; }
+  .brand img { width: 29px; height: 29px; }
+}
+[hidden] { display: none; }

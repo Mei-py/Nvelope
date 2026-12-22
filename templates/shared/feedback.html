@@ -1,0 +1,9 @@
+<div class="toast" hidden>
+  <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/></svg>
+  <p role="status">{% for message in messages %}{% if message.level_tag == "success" %}{{ message }}{% endif %}{% endfor %}</p>
+  <button type="button" aria-label="Скрыть уведомление">×</button>
+</div>
+{% for message in messages %}
+  {% if message.level_tag == "success" %}<noscript><p role="status">{{ message }}</p></noscript>
+  {% else %}<p class="feedback-{{ message.level_tag }}" role="alert">{{ message }}</p>{% endif %}
+{% endfor %}

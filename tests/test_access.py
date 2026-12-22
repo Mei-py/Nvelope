@@ -84,7 +84,7 @@ def test_user_scope_and_password_change(client, anna, django_user_model):
     other_device.force_login(anna)
     second_user = Client()
     second_user.force_login(boris)
-    for path in ("/", "/profile/fragment/"):
+    for path in ("/", "/settings/", "/profile/fragment/"):
         for browser, owner, other in ((client, anna, boris), (second_user, boris, anna)):
             response = browser.get(path, {"user_id": other.pk}, HTTP_HX_REQUEST="true")
             assert response.status_code == 200
@@ -207,6 +207,37 @@ def test_concurrent_sign_ins(client, django_user_model, settings, valid_count):
 
 
 @pytest.mark.browser
+def test_remembered_session_survives_restart_until_logout(
+    live_server, request, django_user_model, tmp_path
+):
+    django_user_model.objects.create_user(**CREDENTIALS)
+    with sync_playwright() as playwright:
+
+        def reopen():
+            return playwright.chromium.launch_persistent_context(
+                tmp_path, channel=request.config.getoption("--browser-channel")
+            )
+
+        with reopen() as browser:
+            page = browser.new_page()
+            page.goto(live_server.url + "/login/")
+            page.get_by_label("Логин", exact=True).fill(CREDENTIALS["username"])
+            page.get_by_label("Пароль", exact=True).fill(PASSWORD)
+            page.get_by_label("Запомнить меня").check()
+            page.get_by_role("button", name="Войти").click()
+            expect(page.locator("h1")).to_have_text("Главная")
+        with reopen() as browser:
+            page = browser.new_page()
+            page.goto(live_server.url + "/")
+            page.get_by_role("button", name="Выйти").click(timeout=5000)
+            expect(page.locator("h1")).to_have_text("Вход")
+        with reopen() as browser:
+            page = browser.new_page()
+            page.goto(live_server.url + "/")
+            expect(page.locator("h1")).to_have_text("Вход")
+
+
+@pytest.mark.browser
 @pytest.mark.parametrize("width, height", [(390, 844), (1366, 768)])
 def test_access_journey(live_server, request, django_user_model, width, height):
     django_user_model.objects.create_user(**CREDENTIALS)
@@ -218,6 +249,10 @@ def test_access_journey(live_server, request, django_user_model, width, height):
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.get_by_label("Логин", exact=True).fill(CREDENTIALS["username"])
             password = page.get_by_label("Пароль", exact=True)
+            expect(page.get_by_label("Логин", exact=True)).to_have_attribute(
+                "autocomplete", "username"
+            )
+            expect(password).to_have_attribute("autocomplete", "current-password")
             expect(password).to_have_attribute("type", "password")
             page.get_by_role("button", name="Показать пароль").click()
             expect(password).to_have_attribute("type", "text")
@@ -235,3 +270,23 @@ def test_access_journey(live_server, request, django_user_model, width, height):
             expect(page.get_by_role("button", name="Войти")).to_be_visible()
         finally:
             browser.close()
+
+
+def test_password_dialog_endpoint(anna):
+    path = "/password/change/"
+    client = Client(enforce_csrf_checks=True, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+    client.force_login(anna)
+    data = {"old_password": PASSWORD, "new_password1": NEW_PASSWORD, "new_password2": NEW_PASSWORD}
+    assert client.post(path, data).status_code == 403
+    client.get("/settings/")
+    csrf = client.cookies["csrftoken"].value
+    response = client.post(path, data | {"old_password": "wrong"}, HTTP_X_CSRFTOKEN=csrf)
+    assert response.status_code == 422
+    assert response.json()["errors"]["old_password"][0]["code"] == "password_incorrect"
+    assert NEW_PASSWORD.encode() not in response.content
+    response = client.post(path, data, HTTP_X_CSRFTOKEN=csrf)
+    assert response.status_code == 200
+    assert response.json() == {"message": "Пароль изменён."}
+    assert client.get("/settings/").status_code == 200
+    anna.refresh_from_db()
+    assert anna.check_password(NEW_PASSWORD)

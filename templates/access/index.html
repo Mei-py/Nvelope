@@ -1,5 +1,17 @@
-{% extends "access/base.html" %}
+{% extends "shared/shell.html" %}
 {% block content %}
-  <h1>Профиль</h1>
-  {% include "access/profile_fragment.html" %}
+  {% if section == "home" or section == "settings" %}
+    <section class="profile card">
+      <h2>Профиль</h2>
+      {% include "access/profile_fragment.html" %}
+    </section>
+    {% include "shared/dialog.html" with dialog_id="password-dialog" title="Смена пароля" fields="access/password_fields.html" form=password_form action="password_change" submit="Сохранить пароль" %}
+    {% include "shared/confirm.html" with dialog_id="discard-dialog" title="Отменить изменения?" description="Несохранённые изменения будут потеряны." submit="Не сохранять" %}
+  {% else %}
+    <section class="placeholder card">
+      <svg aria-hidden="true"><use href="#{{ section }}"/></svg>
+      <h2>Раздел в разработке</h2>
+      <a href="{% url 'index' %}">Вернуться на главную</a>
+    </section>
+  {% endif %}
 {% endblock %}

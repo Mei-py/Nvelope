@@ -1,6 +1,6 @@
 <p>Вы вошли как <strong>{{ request.user.get_username }}</strong></p>
-<a href="{% url 'password_change' %}">Изменить пароль</a>
+<a data-open-dialog="password-dialog" href="{% url 'password_change' %}">Изменить пароль</a>
 <form action="{% url 'logout' %}" method="post">
   {% csrf_token %}
-  <button type="submit">Выйти</button>
+  <button class="btn" type="submit">Выйти</button>
 </form>

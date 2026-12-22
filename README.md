@@ -18,6 +18,8 @@ For local development, install the [development dependencies](requirements-dev.t
 
 ## Local startup
 
+On first startup with a new Docker volume, Compose creates your own local PostgreSQL database. It starts with no user accounts or budget data. Subsequent runs reuse the data in that volume.
+
 Use Docker Compose v2 with Linux containers. Copy `.env.example` to `.env` once. Generate two separate values with `python -c "import secrets; print(secrets.token_hex(48))"` and fill in DJANGO_SECRET_KEY and POSTGRES_PASSWORD. Keep the file private. PostgreSQL uses these database credentials when initializing the volume.
 
 ```sh
@@ -29,7 +31,9 @@ The development server applies migrations at startup. Expect HTTP 200 and `{"sta
 
 ### First sign-in
 
-With Compose running, create the first trusted administrator interactively once:
+The superuser you create here has administrator privileges only in your local copy of Nvelope. This account grants no access to any other installation.
+
+With Compose running, create your first local administrator interactively:
 
 ```sh
 docker compose exec web python manage.py createsuperuser

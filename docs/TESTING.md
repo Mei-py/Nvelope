@@ -14,6 +14,32 @@ Block 0.1.0.2 passed all 16 local tests with `python -m pytest -q --browser-chan
 
 Financial record isolation awaits the first financial models. Review hosted Chromium results separately in the pull request.
 
+## Shared shell verification
+
+Through stage 3.3, `python -m pytest -q --browser-channel msedge` passed 32 tests locally. Theme switching and notifications were exercised in all eight sections at widths of 320, 390 and 1366 CSS pixels. [Shell tests](../tests/test_shell.py) cover eight protected routes, desktop navigation, month and theme changes, notifications, and the mobile menu at 320 and 390 CSS pixels. Verify that opening “Ещё” immediately after narrowing the viewport works, Escape returns focus, and tapping Settings closes the menu. For stage 3.4, change the theme outside Home, navigate and reload, then sign in again in an independent browser session. Check that the first user's choice persists, a second user's choice stays independent and a failed save restores the previous appearance.
+
+Stage 3.4 passed all 37 tests locally with the same command. Playwright verified the saved theme in an independent browser context with a phone viewport, including logout and sign-in. A simulated HTTP 500 verified rollback and retry. Server tests covered CSRF, ownership, invalid choices and duplicate rows. Local Compose applied `access.0002_userpreferences` and passed `python manage.py migrate --check`.
+
+Stage 3.5 passed all 39 local tests with `python -m pytest -q --browser-channel msedge`. [The controls test](../tests/test_controls.py) renders a sample form in the browser without adding an application route. It checks both palettes, keyboard controls, disabled actions, field errors and narrow layout. The password form test verifies that the saved dark theme survives a validation error. Review the real sign-in, profile and password screens separately.
+
+Stage 3.6 passed 43 tests locally with `python -m pytest -q --browser-channel msedge`. Check the password dialog on Home and Settings, including Escape, backdrop and close button, draft retention, validation, failed submission, retry and automatic success dismissal. The test form checks the deletion confirmation and verifies that dismissing a success notice leaves the warning visible. No financial operation is performed.
+
+Stage 3.7 passed 46 tests locally using the same Edge command. [Palette tests](../tests/test_palette.py) compare all 80 IDs, their order, names and six shades per ID with the approved specification. They check invalid choices, keyboard and pointer interaction, and theme changes at narrow width. After the final contrast adjustment all three palette tests passed again. The widget is exercised in a test form until the first product form uses it.
+
+Stage 3.8 passed all 57 tests locally with Edge. [Icon picker tests](../tests/test_icon_picker.py) compare the 482 IDs, names, paths and 15 groups with the approved review snapshot. They cover invalid input, both themes, keyboard movement, group jumps, confirmation, cancellation, reopening and discarding an edit in a parent dialog. The test form has no application route. Recheck the picker in the first product form that uses it.
+
+Stage 3.9 passed all 57 tests locally with Edge. Flattening the grouped JSON reproduced every row of the previous CSV catalogue in order. A Django form rendered the saved `nature-cottage` selection and validated a change to `home-house`.
+
+Stage 3.10 passed all 57 tests locally with Edge. Flattening the nested palette reproduced all 80 CSV rows in order, including all 480 shade values. A Django form restored each saved ID and accepted `01` with its leading zero.
+
+### Stage 3.11 review
+
+All 58 tests passed locally with `python -m pytest -q --browser-channel msedge` after both review fixes. Ruff, dependency checks, Django system checks and migration checks passed. Hosted Chromium verification remains pending until push.
+
+The [palette dialog test](../tests/test_palette.py) submits an empty color field to a simulated HTTP 422 endpoint. Check that one error describes all 80 radio buttons, focus moves to the first option and closing the dialog removes the error and its associations. The [password retry test](../tests/test_shell.py) checks that the accessible button name follows the visible action during saving and after a simulated HTTP 500.
+
+The isolated Compose image loaded both JSON catalogues (15 groups, 482 icons and 80 colors). The running local service returned HTTP 200 on `/health/`. Edge loaded Manrope on the sign-in page without horizontal overflow at 320, 390 and 1366 CSS pixels. Financial sections still use placeholders. Verify empty balances and records when the first financial models ship.
+
 ## Security and recovery
 
 - Verify an administrator can reset a test password, the old password stops working and no financial views appear in Django admin.
@@ -356,3 +382,11 @@ Q1021–Q1035 confirmed these expected results for a fictional calendar-mode bud
 ## Server calculations
 
 Use PostgreSQL to verify exact monetary results, including 0.10 RUB plus 0.20 RUB equaling 0.30 RUB. Preview an expense, spend from the same envelope in another session, then submit the first form. Verify that the server uses the current balance and offers coverage for any new shortfall.
+
+## Pre-launch load testing
+
+Schedule this separate stage before the version 2.0 public launch, outside the personal MVP (D236). Use synthetic users in an isolated environment representative of the planned deployment. Record the server configuration and agree on target workloads and acceptance criteria before running tests.
+
+Increase load gradually. Measure response time percentiles, throughput, error rates, CPU, memory and PostgreSQL connection usage. After each run verify user isolation, record counts and financial balances. Document bottlenecks and repeat the same workload after changes.
+
+**Proposal for review:** use Locust to simulate 10, 50, 100, 500 and 1,000 concurrent users. Include a burst where 100 distinct users each create one envelope with the same name. Verify each successful request creates exactly one envelope for its owner. These levels are exploratory, not capacity commitments.

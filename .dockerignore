@@ -3,6 +3,7 @@
 !manage.py
 !config/
 !access/
+!shared/
 !templates/
 !static/
 **/__pycache__/

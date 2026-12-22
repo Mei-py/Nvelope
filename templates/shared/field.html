@@ -1,7 +1,9 @@
-<div>
-  <label for="{{ field.id_for_label }}">{{ label }}</label>
+<div class="field{% if money %} field-money{% endif %}">
+  <label for="{{ field.id_for_label }}">{{ label|default:field.label }}</label>
   <div class="control">
+    {% if icon %}<svg class="field-icon" aria-hidden="true"><use href="#{{ icon }}"/></svg>{% endif %}
     {{ field }}
+    {% if money %}<span class="currency" aria-hidden="true">₽</span>{% endif %}
     {% if reveal %}
       <button type="button" class="reveal" aria-label="Показать пароль"
               aria-controls="{{ field.id_for_label }}" hidden>
@@ -14,6 +16,6 @@
       </button>
     {% endif %}
   </div>
-  {% if field.help_text %}<div id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
+  {% if field.help_text %}<div id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
   {{ field.errors }}
 </div>

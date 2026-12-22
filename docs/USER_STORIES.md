@@ -152,7 +152,7 @@ I can reveal my password while signing in and choose whether to stay signed in f
 
 ## Settings · Manage preferences and budget data
 
-I can set a greeting name independently of my login, change my password and sign out. I can switch themes on Home and see my choice on another device. I can preview the effect of a budget setting before confirming it. I can expand expense categories, see their default envelopes and find the archive below the list. Before archiving an income source I can cancel or reassign future payouts while keeping earlier receipts. I can check today’s allowance and see the relevant dates in payday mode. I can edit categories and sources using the pencil on each row and expand either archive below its list after checking its count.
+I can set a greeting name independently of my login, change my password and sign out. I can switch themes in any section and see my choice on another device. I can preview the effect of a budget setting before confirming it. I can expand expense categories, see their default envelopes and find the archive below the list. Before archiving an income source I can cancel or reassign future payouts while keeping earlier receipts. I can check today’s allowance and see the relevant dates in payday mode. I can edit categories and sources using the pencil on each row and expand either archive below its list after checking its count.
 
 ## Analytics · Review a month
 

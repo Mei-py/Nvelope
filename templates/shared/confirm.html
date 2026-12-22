@@ -1,0 +1,20 @@
+<dialog id="{{ dialog_id }}" class="modal confirm" aria-labelledby="{{ dialog_id }}-title" aria-describedby="{{ dialog_id }}-description">
+  <form method="dialog">
+    <div class="modal-body">
+      <button class="modal-close" type="button" aria-label="Закрыть" data-close>×</button>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        {% if destructive %}
+          <path class="delete-icon" d="M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15m-9 4v7m4-7v7"/>
+        {% else %}
+          <path d="M10 4Q12 1 14 4L22 19Q23 21 20 21H4Q1 21 2 19ZM12 9v5m0 3v.2"/>
+        {% endif %}
+      </svg>
+      <h2 id="{{ dialog_id }}-title">{{ title }}</h2>
+      <p id="{{ dialog_id }}-description">{{ description }}</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" value="cancel" autofocus>Отмена</button>
+      <button class="btn{% if destructive %} btn-delete{% endif %}" value="confirm">{{ submit }}</button>
+    </div>
+  </form>
+</dialog>

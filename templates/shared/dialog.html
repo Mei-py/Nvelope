@@ -1,0 +1,17 @@
+<dialog id="{{ dialog_id }}" class="modal" aria-labelledby="{{ dialog_id }}-title">
+  <form method="post" id="{{ dialog_id }}-form" action="{% url action %}" data-save>
+    {% csrf_token %}
+    <div class="modal-header">
+      <h2 id="{{ dialog_id }}-title">{{ title }}</h2>
+      <button type="button" class="modal-close" aria-label="Закрыть" data-close>×</button>
+    </div>
+    <div class="modal-body">
+      {% include fields %}
+      <p class="feedback-error" role="alert" hidden></p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" data-close>Отмена</button>
+      <button type="submit" class="btn">{{ submit }}</button>
+    </div>
+  </form>
+</dialog>

@@ -1,0 +1,103 @@
+html:has(.icon-picker dialog[open]) { overflow: hidden; }
+.icon-picker svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icon-trigger:has(path[d=""]) svg { display: none; }
+.icon-trigger[aria-invalid=true] { border-color: var(--expense); }
+.icon-picker dialog {
+  box-sizing: border-box;
+  width: min(950px, 96vw);
+  height: min(770px, 96dvh);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--text);
+  font: 500 1rem/1.5 var(--font-ui);
+}
+.icon-picker dialog[open] { display: flex; flex-direction: column; }
+.icon-picker dialog::backdrop { background: rgb(8 30 55 / 42%); }
+.icon-title, .icon-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 26px;
+}
+.icon-title { border-bottom: 1px solid var(--border); }
+.icon-title h2 { font-size: 1.55rem; margin: 0; }
+.icon-title .btn { font-size: 1.5rem; border: none; padding: 0; width: 44px; }
+.icon-actions { justify-content: flex-end; border-top: 1px solid var(--border); padding-block: 18px; }
+.icon-actions .btn { width: 138px; }
+.icon-browser { display: grid; grid-template-columns: 30% 1fr; min-height: 0; flex: 1; }
+.icon-browser select { display: none; }
+.icon-groups, .icon-list { overflow: auto; overscroll-behavior: contain; }
+.icon-groups { padding: 10px 12px; background: var(--page); border-right: 1px solid var(--border); }
+.icon-groups button, .icon-choice {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 36px;
+  margin: 2px 0;
+  padding: 4px 10px;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: 11px;
+  font: 700 .875rem/1.3 var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.icon-groups svg { width: 18px; height: 18px; flex: none; }
+.icon-list { position: relative; padding-inline: 22px; scroll-padding: 7px; }
+.icon-list section { padding-block: 16px; }
+.icon-list section + section { border-top: 1px solid var(--border); }
+.icon-list h3 { margin: 0 0 10px; font-size: 1.125rem; }
+.icon-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 9px; }
+.icon-choice {
+  position: relative;
+  justify-content: center;
+  min-height: 56px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+}
+.icon-groups [aria-current=true], .icon-choice[aria-pressed=true] {
+  background: var(--nav);
+  color: var(--primary);
+}
+.icon-choice[aria-pressed=true] { border-color: currentColor; box-shadow: inset 0 0 0 1px; }
+.icon-choice[aria-pressed=true]::after { content: "✓"; position: absolute; top: 0; right: 3px; }
+.icon-picker dialog button:hover { box-shadow: inset 0 0 0 2px currentColor; }
+.icon-picker dialog :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (max-width: 800px) {
+  .icon-browser { grid-template-columns: 100%; grid-template-rows: auto minmax(0, 1fr); }
+  .icon-groups { display: none; }
+  .icon-browser select {
+    display: block;
+    margin: 10px;
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 8px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: inherit;
+    font: inherit;
+  }
+  .icon-list { padding-inline: 10px; }
+  .icon-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+  .icon-title, .icon-actions { padding: 8px 10px; }
+  .icon-title h2 { font-size: 1.2rem; }
+  .icon-actions .btn { flex: 1; padding-inline: 6px; }
+}
