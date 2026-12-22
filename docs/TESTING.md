@@ -30,6 +30,8 @@ Stage 3.8 passed all 57 tests locally with Edge. [Icon picker tests](../tests/te
 
 Stage 3.9 passed all 57 tests locally with Edge. Flattening the grouped JSON reproduced every row of the previous CSV catalogue in order. A Django form rendered the saved `nature-cottage` selection and validated a change to `home-house`.
 
+Stage 3.10 passed all 57 tests locally with Edge. Flattening the nested palette reproduced all 80 CSV rows in order, including all 480 shade values. A Django form restored each saved ID and accepted `01` with its leading zero.
+
 ## Security and recovery
 
 - Verify an administrator can reset a test password, the old password stops working and no financial views appear in Django admin.

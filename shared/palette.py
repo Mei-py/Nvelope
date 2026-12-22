@@ -1,4 +1,4 @@
-import csv
+import json
 from pathlib import Path
 
 from django import forms
@@ -6,16 +6,8 @@ from django import forms
 
 def _read_colors() -> tuple[dict, ...]:
     # File order controls the grid. A saved ID stays stable when swatches move.
-    with Path(__file__).with_suffix(".csv").open(encoding="utf-8", newline="") as source:
-        colors = []
-        for row in csv.DictReader(source):
-            color = {"id": row["id"], "name": row["name"]}
-            for theme in ("light", "dark"):
-                color[theme] = {
-                    part: row[f"{theme}_{part}"] for part in ("flap", "front", "shadow")
-                }
-            colors.append(color)
-        return tuple(colors)
+    with Path(__file__).with_suffix(".json").open(encoding="utf-8") as source:
+        return tuple(json.load(source))
 
 
 COLORS = _read_colors()

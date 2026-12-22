@@ -1,6 +1,6 @@
 # Shared palette for envelopes, accounts, expense categories and income sources
 
-The [runtime catalogue](../../shared/palette.csv) follows the approved visual order below. Use [PaletteField](../../shared/palette.py) on a Django form and include `{{ form.media }}` after the theme stylesheet. Render the radio group in a fieldset with a visible legend. Pass the two-digit color ID as the initial value when editing. For new records leave selection empty until the user chooses. Use the ID from the validated form to look up the theme shades in `COLORS_BY_ID`.
+The [runtime catalogue](../../shared/palette.json) follows the approved visual order below. Use [PaletteField](../../shared/palette.py) on a Django form and include `{{ form.media }}` after the theme stylesheet. Render the radio group in a fieldset with a visible legend. Pass the two-digit color ID as the initial value when editing. For new records leave selection empty until the user chooses. Use the ID from the validated form to look up the theme shades in `COLORS_BY_ID`.
 
 The [widget](../../shared/templates/shared/palette.html) uses the front shade for each swatch. The [stylesheet](../../static/shared/palette.css) switches to six columns with four visible rows and internal vertical scrolling when the available width is below 400 CSS pixels. On opening, scroll to the saved selection if present. Theme changes replace the shade without changing the selected radio value.
 

@@ -35,7 +35,7 @@ Choose the format based on who maintains the data, how it is structured and how 
 | Tabular imports and exports | CSV or Excel |
 | Interface graphics | SVG |
 
-For example, the icon catalogue groups icons by category and the palette groups shades by theme. The [icon catalogue](../shared/icons.json) uses grouped JSON. The [palette migration](DEVELOPMENT_PLAN.md#010--foundation-and-first-use) is planned next. The icons themselves use SVG for drawing.
+The [icon catalogue](../shared/icons.json) groups icons by category. The [palette](../shared/palette.json) groups shades by theme. Both use JSON. The icons themselves use SVG for drawing.
 
 ## Local checks
 
