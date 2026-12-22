@@ -2,7 +2,7 @@
 
 ## Current baseline
 
-[Python dependencies](../requirements.txt) include Django 5.2.20 and psycopg 3.3.10. Implementation is pending. Run scheduled work through Django management commands invoked by a scheduler. The private deployment uses Docker Compose, Gunicorn and Caddy on a Linux VPS. See [deployment](DEPLOYMENT.md).
+[Python dependencies](../requirements.txt) include Django 5.2.20 and psycopg 3.3.10. The local skeleton uses PostgreSQL 17 and a database readiness endpoint. Run scheduled work through Django management commands invoked by a scheduler. The private deployment uses Docker Compose, Gunicorn and Caddy on a Linux VPS. See [deployment](DEPLOYMENT.md).
 
 ## Approved MVP architecture (Q1036–Q1043)
 

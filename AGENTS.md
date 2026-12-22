@@ -22,4 +22,6 @@ Use the [project roles](.codex/agents/) for substantive, separable work. Keep sm
 
 ## Reporting changes
 
+After each feature block, give the owner a short teaching summary in plain Russian. Explain what changed and why, the tools used, and the purpose of new or changed files. Walk through one concrete example and suggest what the owner can inspect in VS Code, the browser or pgAdmin.
+
 Keep [requirements](docs/PRD.md) and [user stories](docs/USER_STORIES.md) aligned. Run the [quality checks](docs/ENGINEERING.md#local-checks) on Python changes and relevant tests when available. Mark features as implemented only after verifying them. Report the checks run and any gaps. Record setup and test commands when they become available.

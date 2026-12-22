@@ -19,3 +19,48 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt
       - run: python -m ruff check .
       - run: python -m ruff format --check .
+
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      POSTGRES_DB: nvelope
+      POSTGRES_USER: nvelope
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Generate disposable credentials
+        run: |
+          for name in POSTGRES_PASSWORD DJANGO_SECRET_KEY; do
+            value=$(openssl rand -hex 48)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+      - run: docker compose up --build --wait --wait-timeout 120
+      - name: Check that the database survives container recreation
+        run: |
+          db_query() {
+            docker compose exec -T db psql -U nvelope -d nvelope -v ON_ERROR_STOP=1 -Atc "$1"
+          }
+          db_query 'CREATE TABLE smoke_marker AS SELECT 42 AS value'
+          docker compose down
+          docker compose up --wait --wait-timeout 120
+          test "$(db_query 'SELECT value FROM smoke_marker')" = 42
+          db_query 'DROP TABLE smoke_marker'
+          curl --fail http://127.0.0.1:8000/health/
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pip check
+      - run: python manage.py check
+      - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py migrate --check
+      - run: python -m pytest -m "not browser"
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m pytest -m browser
+      - if: always()
+        run: docker compose down

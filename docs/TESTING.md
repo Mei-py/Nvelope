@@ -1,8 +1,12 @@
 # Verification scenarios
 
-Write tests alongside features at each [milestone](ROADMAP.md). At 0.1.0 verify that two users cannot access each other's financial records. At 0.8.0 verify the entire [personal MVP](PRD.md) workflow through the start of the next month, including carryover and reconciliation. Use pytest with PostgreSQL for server and financial tests. Cover every financial calculation, including rounding, boundary cases, overspending and rollover. Use Playwright for critical browser workflows. Run both suites in GitHub Actions on push. Tool installation, CI configuration and verified commands are pending implementation.
+Write tests alongside features at each [milestone](ROADMAP.md). At 0.1.0 verify that two users cannot access each other's financial records. At 0.8.0 verify the entire [personal MVP](PRD.md) workflow through the start of the next month, including carryover and reconciliation. Use pytest with PostgreSQL for server and financial tests. Cover every financial calculation, including rounding, boundary cases, overspending and rollover. Use Playwright for critical browser workflows. Run both suites in GitHub Actions on push. See [local checks](ENGINEERING.md#local-checks).
 
-The examples below span multiple releases. Apply the [release assignments](ROADMAP.md#personal-mvp-scope-review) to mixed scenarios. For the MVP, check cards, individual reconciliation, manual settlement and individual reassignment, manual warning navigation and monthly totals. After 30 days away verify balances persist and the user can reconcile individually. Run combined checks, guided reset and the other deferred scenarios at 1.0.
+## Skeleton verification
+
+Docker Desktop 4.103.0 and Compose v5.8.1 passed local verification on Windows with PostgreSQL 17. Run `docker compose config --quiet` and `docker compose up --build --wait --wait-timeout 120`. Windows denied binding port 5432, so the local .env uses POSTGRES_PORT=55438.
+
+In a disposable Compose project, a marker row survived container recreation with `docker compose down` followed by `docker compose up --wait --wait-timeout 120`. All 15 Django migrations remained applied. The health endpoint returned HTTP 200. Django checks and all three tests passed with `python -m pytest -q --browser-channel msedge`. Hosted GitHub Actions with Chromium remains unverified.
 
 ## Security and recovery
 
