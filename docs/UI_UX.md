@@ -541,7 +541,7 @@ Offer optional commission entry. When a commission is present, let the user sele
 
 ## Sign-in and first use
 
-**Q990–Q991 provisional layout.** The [desktop sign-in preview](design/sign-in-baksik-v1.png) pairs a waving Baksik on the left with the sign-in form on the right.
+**Q990–Q991 provisional layout.** Use this preview as the starting point for block 2. Refine the layout with the owner before final approval (D230). The [desktop sign-in preview](design/sign-in-baksik-v1.png) pairs a waving Baksik on the left with the sign-in form on the right.
 
 Show the Nvelope logo, Baksik, username, password with a visibility toggle, “Запомнить меня” and “Войти”. Apply the [session rules](SECURITY.md).
 

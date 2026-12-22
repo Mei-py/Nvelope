@@ -1,5 +1,7 @@
 # Conceptual data model
 
+Local access uses Django's built-in user, session and admin log tables. The `access_loginattempts` table stores a keyed fingerprint of the username and client address, failure timestamps and indexed expiry. Row locks serialize checks for the same pair. A subsequent login check removes expired rows. See [Security](SECURITY.md) for limits.
+
 Use PostgreSQL locally and in deployment. Store monetary amounts in exact numeric columns with two decimal places. Follow the [server calculation rules](ARCHITECTURE.md) and [financial rules](BUSINESS_LOGIC.md). The following relationships describe the domain. Decide physical tables, keys, indexes and deletion rules as each module is implemented. The model spans releases. Follow the [MVP scope](PRD.md#approved-personal-mvp).
 
 | Concept | Information to preserve |

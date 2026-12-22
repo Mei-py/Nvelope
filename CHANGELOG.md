@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added local sign-in, optional 30-day sessions, password changes, sign-out, admin-managed users and shared temporary sign-in limits. The protected landing page and sign-in artwork are provisional.
+
 - Adopted [coding conventions](docs/ENGINEERING.md), added eight project-scoped Codex roles and configured Ruff locally and in GitHub Actions.
 
 - Closed the MVP interview. Recorded testing, deployment and review decisions in the [development plan](docs/DEVELOPMENT_PLAN.md) and consolidated [engineering rules](docs/ENGINEERING.md).

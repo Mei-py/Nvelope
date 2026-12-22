@@ -231,3 +231,6 @@ Accepted decisions from the product interview. Question numbers refer to the ori
 | D225 | Q1057–Q1060 | Use scheduled Django management commands to keep operations simple. Validate locally, then use Docker Compose, Gunicorn and Caddy on a private Linux VPS. Back up before every update and plan rollback. |
 | D226 | Q1061–Q1062 | Close discovery with a documentation review and versioned development plan. Review each working feature block with the owner before starting the next one. |
 | D227 | Block 0.1.0.1 review | Use one branch and one pull request per feature block. The extra review step lets the owner inspect changes and CI results before approving a merge into `main`. |
+| D228 | Block 0.1.0.2 planning | Keep the built-in Django `User` model for the MVP. Username-based access fits the existing schema and avoids replacing the user model after initial migrations. |
+| D229 | Block 0.1.0.2 planning | Limit further sign-in attempts for 15 minutes after five failures within 15 minutes. Apply the rule to application and admin sign-in. |
+| D230 | Block 0.1.0.2 planning | Use a temporary protected landing page to verify access before the shared interface is ready. Refine the existing Baksik sign-in preview before final design approval. |

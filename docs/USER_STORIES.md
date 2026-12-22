@@ -144,7 +144,7 @@ I can record savings accumulated before starting the budget as opening goal bala
 
 ## Access and privacy
 
-I can ask an administrator to reset a forgotten password. Repeated failed sign-ins temporarily limit further attempts. Other users cannot view or change my financial records through a direct link or form submission. The admin interface exposes user management only.
+I can ask an administrator to reset a forgotten password. If I fail to sign in five times within 15 minutes, further attempts are limited for 15 minutes. Other users cannot view or change my financial records through a direct link or form submission. The admin interface exposes user management only.
 
 ## First use · Start a budget
 
