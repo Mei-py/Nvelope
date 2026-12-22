@@ -6,6 +6,8 @@
 
 ## Approved MVP architecture (Q1036–Q1043)
 
+Keep Django's built-in `User` model for the MVP (D228).
+
 Build one Python and Django application with modules for accounts, transactions, envelopes, planning, savings and reporting. Use PostgreSQL from the first local development milestone. Start the application and database together with Docker Compose.
 
 Render pages and HTML fragments with Django templates. Use HTMX and JavaScript for interactions and shared components styled with custom CSS based on the approved mockups. Defer a separate REST API until a mobile client or external integration needs it.

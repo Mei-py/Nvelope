@@ -10,7 +10,7 @@ These requirements await implementation and verification.
 
 - Administrators create users and reset forgotten passwords through Django admin. Limit the admin interface to user management. Keep financial records out of admin views. A password reset is a privileged action and does not provide isolation from a trusted operator.
 - Scope all reads and writes to the authenticated user, including direct links, form submissions, HTML fragments, linked records, aggregates and reports. Reject references to another user’s records.
-- Temporarily throttle repeated failed sign-in attempts, including admin sign-in.
+- After five failed sign-ins within 15 minutes, limit further attempts for 15 minutes. Apply this rule to both application and admin sign-in (D229).
 - Supply application secrets, service passwords and database connection settings through environment variables outside version control.
 - Exclude credentials, financial amounts, account names, comments and other personal financial details from logs and diagnostics.
 - Take encrypted database backups daily, store them separately from the primary server and retain them for 30 days. See [deployment](DEPLOYMENT.md).

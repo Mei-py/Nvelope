@@ -11,7 +11,7 @@ In a disposable Compose project, a marker row survived container recreation with
 ## Security and recovery
 
 - Verify an administrator can reset a test password, the old password stops working and no financial views appear in Django admin.
-- Verify temporary sign-in throttling and recovery after the limit expires.
+- For both application and admin sign-in, verify that four failures still allow a valid login. In separate tests, verify that five failures within 15 minutes trigger a 15-minute restriction, that older failures expire and that access resumes after the restriction ends.
 - Use two synthetic users. Verify direct URLs, fragment requests, reports and submitted references cannot disclose or modify the other user’s records.
 - Check normal and failed requests for sensitive data in logs. Verify deployed access requires HTTPS and credentials stay out of version control.
 - Check the daily encrypted backup schedule, separate storage and 30-day retention. Restore a backup into an isolated database and compare balances and history with the source snapshot.
