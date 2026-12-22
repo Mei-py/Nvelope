@@ -84,7 +84,7 @@ def test_user_scope_and_password_change(client, anna, django_user_model):
     other_device.force_login(anna)
     second_user = Client()
     second_user.force_login(boris)
-    for path in ("/", "/profile/fragment/"):
+    for path in ("/", "/settings/", "/profile/fragment/"):
         for browser, owner, other in ((client, anna, boris), (second_user, boris, anna)):
             response = browser.get(path, {"user_id": other.pk}, HTTP_HX_REQUEST="true")
             assert response.status_code == 200

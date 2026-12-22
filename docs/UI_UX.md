@@ -34,7 +34,21 @@ Use berry for expense amounts. Each envelope color has a pastel light variant an
 
 Use the [revised dark palette](design/berry-revised-dark.png) as the working reference. Verify expense text contrast at actual sizes during implementation and adjust shades as needed. Avoid pale pink amounts.
 
-Implementation proposal: define shared color tokens for each theme. Keep expense text and envelope fills independent so contrast adjustments to amounts leave envelope colors unchanged.
+Keep both palettes shown in the [interactive comparison](design/theme-review.html) as the working colors until the owner reviews them in the application (D232). Open the local HTML file in a browser to compare both themes or inspect one at a time. It reads the [shared CSS](../static/shared/theme.css) directly. Light is the default. Set `data-theme="dark"` to switch. Expense text and envelope fills have independent colors. The Leisure swatch illustrates the palette only. The sample data, layout and theme switch are confined to the preview.
+
+### Desktop shell (D233)
+
+The [approved desktop layout](design/desktop-shell-v1.png) places the logo before eight horizontal links: Главная, Счета, Конверты, Операции, Планирование, Накопления, Аналитика and Настройки. Highlight the current section. On Home, place the title and month selector on the left of the second row, with the theme switch and notifications on the right. The sample financial content is illustrative.
+
+### Mobile navigation (D234)
+
+Use [option Б, the center preview](design/mobile-navigation-options-v1.png). Keep a fixed bottom bar with icons above the labels Главная, Счета, Конверты, Операции and Ещё. Highlight the active section. “Ещё” opens Планирование, Накопления, Аналитика and Настройки.
+
+### Shell review scope (stage 3.3)
+
+The [shared template](../templates/shared/shell.html) uses the [theme variables](../static/shared/theme.css) and local Manrope and Fredoka fonts. At widths below 1140 CSS pixels the navigation moves to the bottom. The Home month selector and shared theme switch affect the current page only. Navigation or reload resets them. User preference storage belongs to stage 3.4. The bell opens an empty notification panel.
+
+Home and Settings retain the temporary profile actions. The other six protected sections show placeholders. No sample financial data is created.
 
 ### Approved logo
 
@@ -42,7 +56,7 @@ Keep the approved [concept 14 silhouette](design/logo-concepts-04.png), combinin
 
 Use [14B, bottom row](design/logo-14-comparison.png) in both themes. Keep the subtle gradient, diagonal paper folds, darker teal in dark mode and gold coin. Verify the mark at actual navigation size during implementation.
 
-Set the Nvelope wordmark in Fredoka 700 at normal width (100), paired with mark 14B in both themes. See row B of the [font specimen](design/logo-font-specimen.png) for the actual lettering. The [sidebar comparison](design/logo-sidebar-01-fredoka.png) approximates it. Interface typography remains open.
+Set the Nvelope wordmark in Fredoka 700 at normal width (100), paired with mark 14B in both themes. See row B of the [font specimen](design/logo-font-specimen.png) for the actual lettering. The [sidebar comparison](design/logo-sidebar-01-fredoka.png) approximates it. Use Manrope as the provisional interface typeface (D231). Review sizes and weights at actual scale on desktop and mobile.
 
 ### Desktop Home
 
@@ -569,7 +583,7 @@ Use four groups on one page. Apply simple preferences immediately. Preview the i
 - “Категории расходов” uses an expandable category and subcategory list with icons, names and default envelopes. Offer creation, editing and archiving. Place the archive below the list.
 - “Источники доходов” supports creation, editing, schedules and archiving. Offer cancellation or reassignment of future payouts before archiving.
 
-Keep the sun and moon switch beside the bell on [Home](design/home-five-favorites.png). Default to light, apply changes immediately and store the preference in the user profile across devices. Omit a separate appearance group in Settings.
+Keep the sun and moon switch beside the bell in all eight sections (D235). On desktop, align both controls to the right of the page title row. On mobile, keep both beside the logo. Show the month selector only on [Home](design/home-five-favorites.png). Default to light, apply changes immediately and store the preference in the user profile across devices. Omit a separate appearance group in Settings.
 
 ## Categories
 

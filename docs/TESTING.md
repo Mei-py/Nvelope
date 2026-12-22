@@ -14,6 +14,10 @@ Block 0.1.0.2 passed all 16 local tests with `python -m pytest -q --browser-chan
 
 Financial record isolation awaits the first financial models. Review hosted Chromium results separately in the pull request.
 
+## Shared shell verification
+
+Through stage 3.3, `python -m pytest -q --browser-channel msedge` passed 32 tests locally. Theme switching and notifications were exercised in all eight sections at widths of 320, 390 and 1366 CSS pixels. [Shell tests](../tests/test_shell.py) cover eight protected routes, desktop navigation, month and theme changes, notifications, and the mobile menu at 320 and 390 CSS pixels. Verify that opening “Ещё” immediately after narrowing the viewport works, Escape returns focus, and tapping Settings closes the menu. Check preference persistence separately in stage 3.4.
+
 ## Security and recovery
 
 - Verify an administrator can reset a test password, the old password stops working and no financial views appear in Django admin.

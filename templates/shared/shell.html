@@ -1,0 +1,58 @@
+{% load static %}
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · Nvelope</title>
+  <link rel="icon" href="{% static 'shared/logo.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'shared/theme.css' %}">
+  <link rel="stylesheet" href="{% static 'shared/shell.css' %}">
+  <script defer src="{% static 'shared/shell.js' %}"></script>
+</head>
+<body>
+  {% include "shared/icons.html" %}
+  <a class="skip" href="#content">Перейти к содержимому</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="{% url 'index' %}"><img width="42" height="42" alt="" src="{% static 'shared/logo.svg' %}">Nvelope</a>
+      <nav aria-label="Основная навигация">
+        {% for key, label in sections.items %}
+          {% if forloop.counter == 5 %}
+            <button type="button" class="more" aria-expanded="false" aria-controls="secondary">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h.1m7.9 0h.1m7.9 0h.1" stroke-width="4"/></svg>Ещё
+            </button>
+            <div id="secondary">
+          {% endif %}
+          <a href="{% if key == 'home' %}{% url 'index' %}{% else %}{% url key %}{% endif %}"{% if key == section %} aria-current="page"{% endif %}>
+            <svg aria-hidden="true"><use href="#{{ key }}"/></svg>{{ label }}
+          </a>
+        {% endfor %}
+        </div>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap" id="content">
+    <div class="heading">
+      <h1>{{ title }}</h1>
+      {% if section == "home" %}
+        <div class="month" hidden>
+          <button type="button" aria-label="Предыдущий месяц"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+          <output></output>
+          <button type="button" aria-label="Следующий месяц"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+        </div>
+      {% endif %}
+      <div class="tools">
+        <div class="themes" hidden>
+          <button type="button" data-choice="light" aria-label="Светлая тема" aria-pressed="true"><svg aria-hidden="true"><use href="#sun"/></svg></button>
+          <button type="button" data-choice="dark" aria-label="Тёмная тема" aria-pressed="false"><svg aria-hidden="true"><use href="#moon"/></svg></button>
+        </div>
+        <button type="button" aria-label="Уведомления" popovertarget="notices"><svg aria-hidden="true"><use href="#bell"/></svg></button>
+        <div popover id="notices">Уведомлений пока нет</div>
+      </div>
+    </div>
+    {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

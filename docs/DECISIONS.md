@@ -234,3 +234,8 @@ Accepted decisions from the product interview. Question numbers refer to the ori
 | D228 | Block 0.1.0.2 planning | Keep the built-in Django `User` model for the MVP. Username-based access fits the existing schema and avoids replacing the user model after initial migrations. |
 | D229 | Block 0.1.0.2 planning | Limit further sign-in attempts for 15 minutes after five failures within 15 minutes. Apply the rule to application and admin sign-in. |
 | D230 | Block 0.1.0.2 planning | Use a temporary protected landing page to verify access before the shared interface is ready. Refine the existing Baksik sign-in preview before final design approval. |
+| D231 | Block 0.1.0.3 typography review | Use Manrope provisionally for the interface after comparing four typefaces. Reassess it on working screens. Keep Fredoka 700 for the wordmark. |
+| D232 | Block 0.1.0.3 palette review | Retain both light and dark palettes for the first in-app review. Reassess the colors in context once the shared interface is in place. |
+| D233 | Block 0.1.0.3 desktop review | Approve the [desktop shell](design/desktop-shell-v1.png) with eight top-level links and a separate page header. Mobile navigation remains open. |
+| D234 | Block 0.1.0.3 mobile review | Approve [option Б, center](design/mobile-navigation-options-v1.png). A fixed bottom bar keeps four sections within thumb reach. The remaining four require an extra tap on “Ещё”. This resolves the mobile question in D233. |
+| D235 | Stage 3.3 owner review | Keep the theme switch and notification bell available in every section on desktop and mobile so users can access them without returning to Home. Keep the month selector on Home. |

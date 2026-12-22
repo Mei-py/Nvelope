@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nvelope · Сравнение тем</title>
+<link rel="stylesheet" href="../../static/shared/theme.css">
+<style>
+* { box-sizing: border-box }
+body { margin: 0; font: 500 16px/1.45 var(--font-ui); background: var(--page); color: var(--text) }
+header, main { max-width: 1340px; margin: auto }
+header, nav, .row, .heading, .swatch { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; justify-content: space-between }
+header { padding: 20px 2vw }
+h1, h2, p { margin: 0 }
+h1 { font-size: 22px }
+h2 { font-size: 19px }
+small { font-size: 14px; color: var(--muted) }
+nav { padding: 4px; background: var(--surface); border-radius: 14px; gap: 2px }
+button { font: inherit; font-size: 14px; font-weight: 750; padding: 9px 13px; border-radius: 11px; border: 0; background: transparent; color: inherit; cursor: pointer }
+[aria-pressed=true] { background: var(--primary); color: var(--on-primary) }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+main { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,490px),1fr)) }
+article { background: var(--page); color: var(--text); padding: clamp(12px,2vw,28px); min-width: 0 }
+.heading { background: var(--nav); color: var(--nav-text); padding: 14px 20px; border-radius: 16px }
+section, aside, details { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: clamp(14px,2vw,22px); margin-top: 16px }
+section { box-shadow: var(--card-shadow) }
+aside { background: linear-gradient(110deg,var(--banner-start),var(--banner-end)); color: var(--banner-text) }
+strong, b { font-variant-numeric: tabular-nums; white-space: nowrap }
+strong { display: block; font-size: clamp(30px,3vw,40px); font-weight: 800 }
+.row { padding: 13px 0; border-bottom: 1px solid var(--border) }
+.row small { display: block }
+.row b { margin-left: auto; font-size: 18px }
+.income { color: var(--income) }
+.expense { color: var(--expense) }
+p { color: var(--warning); margin-top: 14px; font-weight: 700 }
+.envelope { background: var(--leisure); color: var(--on-leisure); padding: 14px 20px; border-radius: 14px; margin-top: 16px; display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between }
+summary { cursor: pointer; font-weight: 700 }
+.swatch { margin-top: 12px; font-size: 14px }
+i { background: var(--color); width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border) }
+code { margin-left: auto }
+@media(max-width:500px){ header {padding: 14px 12px} button {padding: 8px} .row b {font-size:16px} }
+</style>
+<header>
+  <div><h1>Цвета Nvelope</h1><small>Этап 3.2 · Пример с вымышленными суммами</small></div>
+  <nav aria-label="Режим сравнения">
+    <button value="both" aria-pressed="true">Обе темы</button>
+    <button value="light" aria-pressed="false">Светлая</button>
+    <button value="dark" aria-pressed="false">Тёмная</button>
+  </nav>
+</header>
+<main></main>
+<template>
+  <article>
+    <div class="heading"><h2></h2><span>Декабрь</span></div>
+    <aside>Можно потратить сегодня<strong>1 280,50 ₽</strong></aside>
+    <div class="envelope"><span>Конверт «Досуг»</span><b>3 450,00 ₽</b></div>
+    <section>
+      <h2>Последние операции</h2>
+      <div class="row"><span>Зарплата<small>Сегодня, 09:00</small></span><b class="income">+71 000,00 ₽</b></div>
+      <div class="row"><span>Продукты<small>Сегодня, 12:45</small></span><b class="expense">−1 708,09 ₽</b></div>
+      <div class="row"><span>Кино<small>Сегодня, 19:15</small></span><b class="expense">−550,00 ₽</b></div>
+      <p>Завтра платёж за интернет</p>
+    </section>
+    <details><summary>Посмотреть коды цветов</summary></details>
+  </article>
+</template>
+<script>
+const colors = {page:"Фон",surface:"Карточка",border:"Контур",text:"Текст",muted:"Подпись",nav:"Навигация","nav-text":"Текст навигации",primary:"Действие","on-primary":"Текст действия",income:"Доход",expense:"Расход",warning:"Предупреждение",focus:"Фокус","banner-start":"Начало градиента","banner-end":"Конец градиента","banner-text":"Текст баннера",leisure:"Досуг","on-leisure":"Текст конверта"};
+for (const theme of ["light","dark"]) {
+  const panel = document.querySelector("template").content.firstElementChild.cloneNode(true);
+  panel.dataset.theme = theme;
+  panel.querySelector("h2").textContent = theme === "light" ? "Светлая тема" : "Тёмная тема";
+  document.querySelector("main").append(panel);
+  const style = getComputedStyle(panel);
+  for (const [key,label] of Object.entries(colors)) {
+    const value = style.getPropertyValue("--"+key).trim().toUpperCase();
+    panel.querySelector("details").insertAdjacentHTML("beforeend",`<div class="swatch"><i style="--color:${value}"></i>${label}<code>${value}</code></div>`);
+  }
+}
+const buttons = document.querySelectorAll("button");
+for (const button of buttons) button.onclick = () => {
+  document.documentElement.dataset.theme = button.value === "dark" ? "dark" : "light";
+  for (const item of buttons) item.setAttribute("aria-pressed", String(item === button));
+  for (const panel of document.querySelectorAll("article")) panel.hidden = button.value !== "both" && panel.dataset.theme !== button.value;
+};
+</script>
+</html>

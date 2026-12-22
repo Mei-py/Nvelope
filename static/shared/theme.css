@@ -1,0 +1,67 @@
+@font-face {
+  font-family: Fredoka;
+  src: url("fonts/Fredoka.ttf") format("truetype");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Manrope;
+  src: url("fonts/Manrope.ttf") format("truetype");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+/* The page defaults to light until the user selects a theme. */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --font-ui: Manrope, "Segoe UI", sans-serif;
+  --font-logo: Fredoka, "Segoe UI", sans-serif;
+  --page: #f0f4f8;
+  --surface: #ffffff;
+  --text: #102b46;
+  --muted: #51657a;
+  --border: #cbdfee;
+  --card-shadow: 0 4px 14px rgb(26 64 101 / 7%);
+  --nav: #d3f5ef;
+  --nav-text: #102b46;
+  --primary: #007673;
+  --on-primary: #ffffff;
+  --focus: #155eb0;
+
+  --income: #00754f;
+  --expense: #9c305a;
+  --warning: #8c5100;
+
+  --banner-start: #c4f4e8;
+  --banner-end: #c8e8ff;
+  --banner-text: #102b46;
+  --leisure: #fbd4e2;
+  --on-leisure: #102b46;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #102233;
+  --surface: #192f42;
+  --text: #f5faff;
+  --muted: #b0c5d5;
+  --border: #345b64;
+  --card-shadow: none;
+  --nav: #0c4346;
+  --nav-text: #f5faff;
+  --primary: #55e8bf;
+  --on-primary: #062e33;
+  --focus: #82caff;
+
+  --income: #55e8bf;
+  --expense: #ff658f;
+  --warning: #ffc465;
+
+  --banner-start: #007469;
+  --banner-end: #07578e;
+  --banner-text: #ffffff;
+  --leisure: #983054;
+  --on-leisure: #ffffff;
+}

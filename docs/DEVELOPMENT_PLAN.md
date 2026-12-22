@@ -64,5 +64,5 @@ Use [engineering rules](ENGINEERING.md) throughout. The [verification scenarios]
 
 - Before the first block, verify the local Docker environment and select compatible runtime and test dependency versions. The local quality checks target Python 3.13. Extend the existing Ruff workflow with pytest and Playwright.
 - During each block, design the tables, indexes, migrations and module boundaries for its use cases. Keep [future schema questions](DATABASE.md#questions-before-schema-design) separate from current needs.
-- During UI work, select the interface typeface. Fredoka 700 is agreed for the wordmark. Treat Sign-in and Accounts artwork as provisional. Prepare usable assets from the approved previews.
+- Review the provisional choice of Manrope on working screens (D231). Fredoka 700 is agreed for the wordmark. Treat Sign-in and Accounts artwork as provisional. Prepare usable assets from the approved previews.
 - Before server deployment, choose the VPS provider, domain, scheduling mechanism and backup destination. Document secrets handling, restoration and rollback without publishing credentials.

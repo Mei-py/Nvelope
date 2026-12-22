@@ -12,6 +12,17 @@ from django.views.decorators.http import require_safe
 
 from .forms import LoginForm
 
+SECTIONS = {
+    "home": "Главная",
+    "accounts": "Счета",
+    "envelopes": "Конверты",
+    "transactions": "Операции",
+    "planning": "Планирование",
+    "savings": "Накопления",
+    "analytics": "Аналитика",
+    "settings": "Настройки",
+}
+
 
 class SignInView(LoginView):
     template_name = "access/login.html"
@@ -33,8 +44,12 @@ class ChangePasswordView(SuccessMessageMixin, PasswordChangeView):
 @never_cache
 @login_required
 @require_safe
-def index(request: HttpRequest) -> HttpResponse:
-    return render(request, "access/index.html")
+def index(request: HttpRequest, section: str = "home") -> HttpResponse:
+    return render(
+        request,
+        "access/index.html",
+        {"section": section, "title": SECTIONS[section], "sections": SECTIONS},
+    )
 
 
 @never_cache

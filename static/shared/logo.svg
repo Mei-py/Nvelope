@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 70">
+  <defs>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop stop-color="#118782"/>
+      <stop offset="1" stop-color="#005c59"/>
+    </linearGradient>
+    <linearGradient id="fold">
+      <stop stop-color="#005550"/>
+      <stop offset=".55" stop-color="#0b827b"/>
+      <stop offset="1" stop-color="#00645e"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#ffdc39"/>
+      <stop offset="1" stop-color="#fbb914"/>
+    </linearGradient>
+  </defs>
+  <rect y="22" width="84" height="47" rx="10" fill="url(#paper)"/>
+  <circle cx="42" cy="28" r="27.5" fill="url(#gold)"/>
+  <circle cx="42" cy="28" r="21" fill="none" stroke="#efac13" stroke-width="2.5"/>
+  <path d="M6 28Q10 24 42 51Q74 24 78 28L42 61Z" fill="#f3ffff"/>
+  <path d="M0 32Q0 28 3 26L42 51 81 26Q84 28 84 32V59Q84 69 74 69H10Q0 69 0 59Z" fill="url(#fold)"/>
+  <path d="M5 68 39 48 42 51 45 48 79 68Q77 69 74 69H10Q7 69 5 68" fill="url(#paper)"/>
+</svg>
