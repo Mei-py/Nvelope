@@ -1,9 +1,10 @@
 from datetime import timedelta
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.views import LoginView, PasswordChangeView
-from django.contrib.messages.views import SuccessMessageMixin
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.urls import reverse_lazy
 from django.utils.timezone import now
@@ -41,10 +42,25 @@ class SignInView(LoginView):
         return response
 
 
-class ChangePasswordView(SuccessMessageMixin, PasswordChangeView):
+class ChangePasswordView(PasswordChangeView):
     template_name = "access/password_change.html"
     success_url = reverse_lazy("index")
     success_message = "Пароль изменён."
+
+    def _is_ajax(self) -> bool:
+        return self.request.headers.get("X-Requested-With") == "XMLHttpRequest"
+
+    def form_valid(self, form: PasswordChangeForm) -> HttpResponse:
+        response = super().form_valid(form)
+        if self._is_ajax():
+            return JsonResponse({"message": self.success_message})
+        messages.success(self.request, self.success_message)
+        return response
+
+    def form_invalid(self, form: PasswordChangeForm) -> HttpResponse:
+        if self._is_ajax():
+            return JsonResponse({"errors": form.errors.get_json_data()}, status=422)
+        return super().form_invalid(form)
 
     def get_context_data(self, **kwargs: object) -> dict[str, object]:
         context = super().get_context_data(**kwargs)
@@ -64,6 +80,9 @@ def index(request: HttpRequest, section: str = "home") -> HttpResponse:
             "title": SECTIONS[section],
             "sections": SECTIONS,
             "theme": _saved_theme(request),
+            "password_form": (
+                PasswordChangeForm(request.user) if section in {"home", "settings"} else None
+            ),
         },
     )
 

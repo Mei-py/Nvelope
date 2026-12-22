@@ -90,11 +90,13 @@ The [light](design/home-five-favorites.png) and [dark](design/home-dark.png) Hom
 
 Keep the mint outline and dim the full page, including navigation. Support dismissal via the close button, a backdrop click or Escape. If there are unsaved changes, ask before discarding them. Canceling dismissal preserves the open dialog and all edits.
 
-**Q1011–Q1020.** Center dialogs and size them to their content. In long forms, pin the header and footer and scroll only the body. Put “Отмена” on the left and the primary action on the right. Use red for the delete confirmation button.
+**Q1011–Q1020.** Center dialogs and size them to their content. In long forms, pin the header and footer and scroll only the body. Put “Отмена” on the left and the primary action on the right. Use a deep berry fill (`#983054`) with white text for the final delete confirmation.
 
-Show validation messages below the affected fields and outline those fields in red. While saving, disable repeat submission and show a loading indicator. On failure, keep the form open with all entries intact and allow retry.
+Follow the approved [dialogs](design/shared-dialogs-berry.png) and [feedback](design/shared-feedback-berry.png) for component styling only (D238). Keep the existing navigation. Show validation messages below affected fields. Use berry for error text, invalid field outlines and deletion icons (`#9C305A` in light mode, `#FF658F` in dark mode). While saving, disable repeat submission and show a loading indicator. On failure, keep the form open with all entries intact and allow retry.
 
-Show success feedback in the bottom right for three seconds. Use green for success, amber for warnings and red for errors. Keep contextual financial warnings on the relevant page until the underlying issue is resolved, even after a successful action. Retain the specific envelope status colors.
+Show success feedback in the bottom right for three seconds. Use green for success, amber for warnings and berry for errors. Keep contextual financial warnings on the relevant page until the underlying issue is resolved, even after a successful action. Retain the specific envelope status colors.
+
+The first use of the [shared dialog](../templates/shared/dialog.html) is password change on Home and Settings. The link still opens a standalone form without JavaScript. Canceling the [discard confirmation](../templates/shared/confirm.html) keeps the draft. Discarding or successfully saving clears the fields. On mobile, position the three-second success notice above the bottom navigation. Destructive confirmations and financial warnings are exercised with test data until their features ship.
 
 ### Envelopes
 

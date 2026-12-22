@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="{% static 'shared/theme.css' %}">
   <link rel="stylesheet" href="{% static 'shared/shell.css' %}">
   <link rel="stylesheet" href="{% static 'shared/controls.css' %}">
+  <link rel="stylesheet" href="{% static 'shared/dialogs.css' %}">
+  <script defer src="{% static 'shared/dialogs.js' %}"></script>
   <script defer src="{% static 'shared/shell.js' %}"></script>
 </head>
 <body>
@@ -54,7 +56,7 @@
       </div>
     </div>
     <p id="theme-error" role="alert"></p>
-    {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+    {% include "shared/feedback.html" %}
     {% block content %}{% endblock %}
   </main>
 </body>

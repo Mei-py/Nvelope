@@ -39,7 +39,7 @@
 
 .btn:enabled:hover, a.btn[href]:hover { box-shadow: inset 0 0 0 2px currentColor; }
 .btn:enabled:active, a.btn[href]:active { transform: translateY(1px); }
-.btn:disabled, .field .control :is(input, select):disabled {
+.btn:disabled, .field .control :is(input, select, textarea):disabled {
   color: var(--muted);
   background: var(--page);
   border-color: var(--border);
@@ -48,7 +48,7 @@
 
 .field > label { font-size: .875rem; font-weight: 700; }
 .field .control { position: relative; margin-top: 6px; }
-.field .control :is(input, select) {
+.field .control :is(input, select, textarea) {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -61,7 +61,7 @@
   font: inherit;
 }
 
-.field .control :is(input, select):enabled:hover { border-color: var(--primary); }
+.field .control :is(input, select, textarea):enabled:hover { border-color: var(--primary); }
 .field .control input::placeholder { color: var(--muted); opacity: 1; }
 .btn svg, .field-icon {
   width: 20px;
@@ -79,10 +79,10 @@
   pointer-events: none;
 }
 .field-icon { left: 12px; }
-.field .control .field-icon + :is(input, select) { padding-left: 40px; }
+.field .control .field-icon + :is(input, select, textarea) { padding-left: 40px; }
 .currency { right: 12px; }
 .field-money .control input { padding-right: 32px; text-align: right; font-variant-numeric: tabular-nums; }
-.field .control :is(input, select)[aria-invalid="true"]:enabled {
+.field .control :is(input, select, textarea)[aria-invalid="true"]:enabled {
   border-color: var(--expense);
   box-shadow: inset 0 0 0 1px var(--expense);
 }

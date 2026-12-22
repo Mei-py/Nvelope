@@ -270,3 +270,23 @@ def test_access_journey(live_server, request, django_user_model, width, height):
             expect(page.get_by_role("button", name="Войти")).to_be_visible()
         finally:
             browser.close()
+
+
+def test_password_dialog_endpoint(anna):
+    path = "/password/change/"
+    client = Client(enforce_csrf_checks=True, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+    client.force_login(anna)
+    data = {"old_password": PASSWORD, "new_password1": NEW_PASSWORD, "new_password2": NEW_PASSWORD}
+    assert client.post(path, data).status_code == 403
+    client.get("/settings/")
+    csrf = client.cookies["csrftoken"].value
+    response = client.post(path, data | {"old_password": "wrong"}, HTTP_X_CSRFTOKEN=csrf)
+    assert response.status_code == 422
+    assert response.json()["errors"]["old_password"][0]["code"] == "password_incorrect"
+    assert NEW_PASSWORD.encode() not in response.content
+    response = client.post(path, data, HTTP_X_CSRFTOKEN=csrf)
+    assert response.status_code == 200
+    assert response.json() == {"message": "Пароль изменён."}
+    assert client.get("/settings/").status_code == 200
+    anna.refresh_from_db()
+    assert anna.check_password(NEW_PASSWORD)

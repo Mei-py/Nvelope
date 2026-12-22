@@ -22,6 +22,8 @@ Stage 3.4 passed all 37 tests locally with the same command. Playwright verified
 
 Stage 3.5 passed all 39 local tests with `python -m pytest -q --browser-channel msedge`. [The controls test](../tests/test_controls.py) renders a sample form in the browser without adding an application route. It checks both palettes, keyboard controls, disabled actions, field errors and narrow layout. The password form test verifies that the saved dark theme survives a validation error. Review the real sign-in, profile and password screens separately.
 
+Stage 3.6 passed 43 tests locally with `python -m pytest -q --browser-channel msedge`. Check the password dialog on Home and Settings, including Escape, backdrop and close button, draft retention, validation, failed submission, retry and automatic success dismissal. The test form checks the deletion confirmation and verifies that dismissing a success notice leaves the warning visible. No financial operation is performed.
+
 ## Security and recovery
 
 - Verify an administrator can reset a test password, the old password stops working and no financial views appear in Django admin.

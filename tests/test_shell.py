@@ -189,3 +189,66 @@ def test_password_form_uses_saved_theme(home_page):
         "aria-invalid", "true"
     )
     expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+
+
+@pytest.mark.browser
+def test_mobile_password_dialog_dismissal(home_page, live_server):
+    page = home_page
+    page.set_viewport_size({"width": 320, "height": 480})
+    page.goto(live_server.url + "/settings/")
+    trigger = page.get_by_role("link", name="Изменить пароль")
+    modal = page.get_by_role("dialog", name="Смена пароля")
+    trigger.click()
+    expect(modal).to_be_visible()
+    current = modal.get_by_label("Текущий пароль", exact=True)
+    expect(current).to_be_focused()
+    expect(modal.get_by_role("button", name="Сохранить пароль")).to_be_in_viewport()
+    assert modal.evaluate("el => el.scrollWidth <= el.clientWidth")
+    page.mouse.click(2, 2)
+    expect(modal).to_be_hidden()
+    expect(trigger).to_be_focused()
+    trigger.click()
+    current.fill("draft")
+    page.keyboard.press("Escape")
+    confirm = page.locator("#discard-dialog")
+    expect(confirm).to_be_visible()
+    confirm.get_by_role("button", name="Отмена").click()
+    expect(current).to_have_value("draft")
+    modal.get_by_role("button", name="Закрыть").click()
+    confirm.get_by_role("button", name="Не сохранять").click()
+    expect(modal).to_be_hidden()
+    trigger.click()
+    expect(current).to_have_value("")
+    modal.get_by_role("button", name="Отмена").click()
+    expect(modal).to_be_hidden()
+
+
+@pytest.mark.browser
+def test_password_dialog_failure_retry_and_success(home_page):
+    page = home_page
+    page.get_by_role("link", name="Изменить пароль").click()
+    modal = page.locator("#password-dialog")
+    old = modal.get_by_label("Текущий пароль", exact=True)
+    new = modal.get_by_label("Новый пароль", exact=True)
+    repeat = modal.get_by_label("Повторите новый пароль", exact=True)
+    old.fill("Test-River-802!")
+    new.fill("New-River-742!")
+    repeat.fill("New-River-742!")
+    save = modal.get_by_role("button", name="Сохранить пароль")
+
+    def fail_save(route):
+        expect(save).to_be_disabled()
+        route.fulfill(status=500)
+
+    page.route("**/password/change/", fail_save, times=1)
+    save.click()
+    expect(modal.get_by_role("alert")).to_be_visible()
+    expect(old).to_have_value("Test-River-802!")
+    expect(new).to_have_value("New-River-742!")
+    expect(repeat).to_have_value("New-River-742!")
+    save.click()
+    expect(modal).to_be_hidden()
+    toast = page.locator(".toast")
+    expect(toast.get_by_role("status")).to_have_text("Пароль изменён.")
+    expect(toast).to_be_visible()
+    expect(toast).to_be_hidden(timeout=5000)
