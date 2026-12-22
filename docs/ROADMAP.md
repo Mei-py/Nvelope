@@ -76,7 +76,7 @@ Q995 moves laptop and mobile browser reviews into development. Check layouts as 
 | --- | --- |
 | Personal MVP | Run a complete monthly budget for the owner. |
 | Version 1.0 | Improve daily workflows and deepen reporting. |
-| Version 2.0 | Open the free service to individual users. |
+| Version 2.0 | Complete [pre-launch load testing](TESTING.md#pre-launch-load-testing) before opening the free service to individual users. |
 | Further development | Explore mobile access, family budgets and advanced integrations. |
 
 ## Approved personal MVP

@@ -59,7 +59,8 @@ Use [engineering rules](ENGINEERING.md) throughout. The [verification scenarios]
 ## Later releases
 
 - **1.0.** Use the [deferred work list](ROADMAP.md#version-10). Plan workflow improvements, templates, refunds, history recovery and deeper reporting separately.
-- **2.0.** Review readiness for individual public users, registration, recovery and operational safeguards before opening the service.
+- **2.0 preparation.** Run a dedicated [load testing stage](TESTING.md#pre-launch-load-testing) after the personal MVP and before public access (D236). Review results, address bottlenecks and repeat affected scenarios.
+- **2.0 launch.** Review capacity, registration, recovery and operational safeguards before opening the service to individual public users.
 - **Further releases.** Scope native mobile, family budgets and advanced integrations separately. See [later releases](ROADMAP.md#later-releases).
 
 ## Decisions left to implementation

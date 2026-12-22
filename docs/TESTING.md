@@ -382,3 +382,11 @@ Q1021–Q1035 confirmed these expected results for a fictional calendar-mode bud
 ## Server calculations
 
 Use PostgreSQL to verify exact monetary results, including 0.10 RUB plus 0.20 RUB equaling 0.30 RUB. Preview an expense, spend from the same envelope in another session, then submit the first form. Verify that the server uses the current balance and offers coverage for any new shortfall.
+
+## Pre-launch load testing
+
+Schedule this separate stage before the version 2.0 public launch, outside the personal MVP (D236). Use synthetic users in an isolated environment representative of the planned deployment. Record the server configuration and agree on target workloads and acceptance criteria before running tests.
+
+Increase load gradually. Measure response time percentiles, throughput, error rates, CPU, memory and PostgreSQL connection usage. After each run verify user isolation, record counts and financial balances. Document bottlenecks and repeat the same workload after changes.
+
+**Proposal for review:** use Locust to simulate 10, 50, 100, 500 and 1,000 concurrent users. Include a burst where 100 distinct users each create one envelope with the same name. Verify each successful request creates exactly one envelope for its owner. These levels are exploratory, not capacity commitments.
