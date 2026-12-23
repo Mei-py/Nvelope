@@ -29,7 +29,6 @@ function showCatalogueRecovery(reason, message, refresh, returnFocus) {
   const cancel = form.querySelector("[data-action-cancel]");
   const dismissButton = form.querySelector("[data-action-dismiss]");
   const refresh = form.querySelector("[data-action-refresh]");
-  const discard = document.getElementById("discard-dialog");
   const pageRevision = document.querySelector("[data-catalogue-revision]").dataset.catalogueRevision;
   const iconPaths = new Map([...document.querySelectorAll("#category-form [data-icon]")].map(button => [button.dataset.icon, button.querySelector("path")]));
   const palette = new Map([...document.querySelectorAll("#category-form input[name=color_id]")].map(input => [input.value, input.closest(".swatch")]));
@@ -363,13 +362,10 @@ function showCatalogueRecovery(reason, message, refresh, returnFocus) {
       request();
     }
     if (editorForm && [...editorForm.querySelectorAll(fieldSelector)].some(isEdited)) {
-      discard.returnValue = "";
-      discard.addEventListener("close", () => {
-        if (discard.returnValue !== "confirm") return;
+      confirmDiscard(() => {
         editor.close();
         start();
-      }, { once: true });
-      discard.showModal();
+      });
     } else start();
   }
 

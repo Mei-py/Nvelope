@@ -54,9 +54,9 @@ Run `python -m pytest -q tests/test_income_source_services.py tests/test_catalog
 
 ## Block 4 final verification
 
-The full `pytest -q --browser-channel msedge` run passed 439 tests against PostgreSQL. The three archive browser tests passed again after a confirmation text adjustment. `pip check`, `ruff check .`, `ruff format --check .`, `manage.py check`, `manage.py makemigrations --check --dry-run` and `manage.py migrate --check` passed.
+The full `pytest -q --browser-channel msedge` run passed 439 tests against PostgreSQL. Initial Chromium CI exposed a queued close-event race in discard confirmations. After the fix, 14 focused browser tests passed in both Chromium and Edge, including the new [discard regression](../tests/test_shell.py). `pip check`, `ruff check .`, `ruff format --check .`, `manage.py check`, `manage.py makemigrations --check --dry-run` and `manage.py migrate --check` passed.
 
-A comparison of ordered budget, account, movement, expense category and income source records before and after a local PostgreSQL container restart produced identical digests. Both containers were healthy afterward, and `docker compose exec -T web python manage.py verify_balances` reported `checked=4 mismatches=0`. Independent finance, security, design and code reviews completed, including 14 desktop and phone screenshots. The owner accepted block 4. CI awaits an approved push.
+A comparison of ordered budget, account, movement, expense category and income source records before and after a local PostgreSQL container restart produced identical digests. Both containers were healthy afterward, and `docker compose exec -T web python manage.py verify_balances` reported `checked=4 mismatches=0`. Independent finance, security, design and code reviews completed, including 14 desktop and phone screenshots. The owner accepted block 4. See the [pull request](https://github.com/Mei-py/Nvelope/pull/5) for hosted CI results.
 
 ## Skeleton verification
 

@@ -243,6 +243,34 @@ def test_mobile_password_dialog_dismissal(home_page, live_server):
 
 
 @pytest.mark.browser
+def test_discard_confirmation_can_reopen_before_previous_close_event(home_page, live_server):
+    page = home_page
+    page.goto(live_server.url + "/settings/")
+    page.get_by_role("link", name="Изменить пароль").click()
+    modal = page.locator("#password-dialog")
+    field = modal.get_by_label("Текущий пароль", exact=True)
+    field.fill("draft")
+    confirm = page.locator("#discard-dialog")
+
+    # Reopen the confirmation in the same task as the first dismissal.
+    # Await the first close event before interacting with the second confirmation.
+    modal.evaluate("""dialog => {
+        const discard = document.getElementById('discard-dialog');
+        const requestDismiss = () => dialog.dispatchEvent(new Event('cancel', {cancelable: true}));
+        requestDismiss();
+        discard.addEventListener('close', () => discard.dataset.firstClose = 'complete', {once: true});
+        discard.querySelector('[value=cancel]').click();
+        requestDismiss();
+    }""")
+
+    expect(confirm).to_have_attribute("data-first-close", "complete")
+    expect(confirm).to_be_visible()
+    expect(field).to_have_value("draft")
+    confirm.locator("[value=confirm]").press("Enter")
+    expect(modal).to_be_hidden()
+
+
+@pytest.mark.browser
 def test_password_dialog_failure_retry_and_success(home_page):
     page = home_page
     page.get_by_role("link", name="Изменить пароль").click()

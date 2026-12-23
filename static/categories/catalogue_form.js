@@ -18,7 +18,6 @@ function setupCatalogueForm(dialog, options) {
   const alert = feedback.querySelector("[role=alert]");
   const refresh = feedback.querySelector(options.refreshSelector);
   const pageError = document.querySelector(options.openErrorSelector);
-  const discard = document.getElementById("discard-dialog");
   const actionButtons = [...form.querySelectorAll("[data-catalogue-action]")];
   const watchedFields = new Set(["name", "icon_id", "color_id", ...(options.extraFields ?? [])]);
   let editing = null;
@@ -205,11 +204,7 @@ function setupCatalogueForm(dialog, options) {
   }
 
   refresh.addEventListener("click", () => {
-    discard.returnValue = "";
-    discard.addEventListener("close", () => {
-      if (discard.returnValue === "confirm") location.reload();
-    }, { once: true });
-    discard.showModal();
+    confirmDiscard(() => location.reload());
   });
 
   form.addEventListener("submit", async event => {
