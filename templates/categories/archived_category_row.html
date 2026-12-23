@@ -1,0 +1,24 @@
+<div class="catalogue-archive-row{% if parent_archived %} archive-child{% endif %}" data-archived-category-id="{{ category.pk }}">
+  <div class="catalogue-archive-identity">
+    {% if parent_archived %}<span class="catalogue-branch" aria-hidden="true"></span>{% endif %}
+    {% include "categories/catalogue_icon.html" with icon_id=category.icon_id color_id=color_id only %}
+    <div class="catalogue-identity">
+      <strong>{{ category.name }}</strong>
+      <span class="catalogue-spending-type">
+        {% if parent_archived %}
+          {% if category.archive_batch == parent.archive_batch %}Вместе с категорией{% else %}Ранее в архиве{% endif %}
+        {% elif parent %}
+          Подкатегория · {{ parent.name }}
+        {% else %}
+          {{ category.get_spending_type_display }}{% if children_count %} · Подкатегории: {{ children_count }}{% endif %}
+        {% endif %}
+      </span>
+    </div>
+  </div>
+  <div class="catalogue-archive-actions">
+    <button class="btn btn-secondary" type="button" aria-label="Восстановить «{{ category.name }}»" data-catalogue-action="restore" data-action-record="category" data-action-url="{% url 'category_restore' category.pk %}"{% if parent_archived %} disabled{% endif %}>Восстановить</button>
+    <button class="btn btn-secondary catalogue-archive-delete" type="button" aria-label="Удалить «{{ category.name }}»" data-catalogue-action="delete" data-action-record="category" data-action-url="{% url 'category_delete' category.pk %}"{% if not can_delete %} disabled{% endif %}>
+      <svg aria-hidden="true"><use href="#settings-delete"/></svg>
+    </button>
+  </div>
+</div>

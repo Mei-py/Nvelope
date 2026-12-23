@@ -3,6 +3,9 @@
 !manage.py
 !config/
 !access/
+!budgets/
+!accounts/
+!categories/
 !shared/
 !templates/
 !static/

@@ -2,6 +2,7 @@ from django.contrib.auth.views import LogoutView
 from django.urls import path
 
 from . import views
+from .shell import SECTIONS
 
 urlpatterns = [
     path("", views.index, name="index"),
@@ -14,6 +15,6 @@ urlpatterns = [
 
 urlpatterns += [
     path(f"{section}/", views.index, {"section": section}, name=section)
-    for section in views.SECTIONS
-    if section != "home"
+    for section in SECTIONS
+    if section not in {"home", "accounts", "settings"}
 ]

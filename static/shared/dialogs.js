@@ -18,6 +18,9 @@ const fieldSelector = "input:not([type=hidden]), textarea, select:not([data-pick
 
 function isEdited(field) {
   if (field.hasAttribute("data-initial-value")) {
+    if (field.type === "checkbox" || field.type === "radio") {
+      return String(field.checked) !== field.dataset.initialValue;
+    }
     return field.value !== field.dataset.initialValue;
   }
   if (field.type === "checkbox" || field.type === "radio") {
@@ -45,17 +48,41 @@ for (const trigger of document.querySelectorAll("[data-open-dialog]")) {
   });
 }
 
+const discardDialog = document.querySelector("#discard-dialog");
+let discardAction = null;
+
+if (discardDialog) {
+  // Resolve the decision before the browser queues its asynchronous close event.
+  // A canceled confirmation may be reopened before that event is delivered.
+  discardDialog.addEventListener("submit", (event) => {
+    if (!discardAction) return;
+    event.preventDefault();
+    const action = discardAction;
+    discardAction = null;
+    const confirmed = event.submitter?.value === "confirm";
+    discardDialog.close(confirmed ? "confirm" : "cancel");
+    if (confirmed) action();
+  });
+  discardDialog.addEventListener("cancel", () => { discardAction = null; });
+}
+
+function confirmDiscard(action) {
+  if (discardDialog.open) return;
+  discardAction = action;
+  discardDialog.returnValue = "";
+  discardDialog.showModal();
+}
+
 function dismiss(dialog) {
   const form = dialog.querySelector("[data-save]");
-  if (!form) return dialog.close("cancel");
+  if (!form) {
+    if (dialog === discardDialog) discardAction = null;
+    return dialog.close("cancel");
+  }
   if (form.matches("[aria-busy=true]")) return;
   const dirty = [...form.querySelectorAll(fieldSelector)].some(isEdited);
   if (!dirty) return dialog.close();
-  const confirm = document.querySelector("#discard-dialog");
-  confirm.addEventListener("close", () => {
-    if (confirm.returnValue === "confirm") dialog.close();
-  }, { once: true });
-  confirm.showModal();
+  confirmDiscard(() => dialog.close());
 }
 
 for (const dialog of document.querySelectorAll(".modal")) {
@@ -79,7 +106,7 @@ for (const form of document.querySelectorAll(".modal [data-save]")) {
   function clearErrors() {
     alert.hidden = true;
     alert.textContent = "";
-    submit.textContent = submitLabel;
+    if (!form.hasAttribute("data-custom-submit")) submit.textContent = submitLabel;
     for (const [field, error] of fieldErrors) {
       field.removeAttribute("aria-invalid");
       const ids = field.getAttribute("aria-describedby").split(" ").filter(id => id !== error.id);
@@ -118,12 +145,19 @@ for (const form of document.querySelectorAll(".modal [data-save]")) {
     return first;
   }
 
+  // Live validation uses the same accessible error markup without moving focus.
+  form.addEventListener("field-errors", ({ detail }) => {
+    clearErrors();
+    if (Object.keys(detail).length) showErrors(detail);
+  });
+
   dialog.addEventListener("close", () => {
     form.reset();
     clearErrors();
     form.querySelector(".modal-body").scrollTop = 0;
   });
 
+  if (form.hasAttribute("data-custom-submit")) continue;
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (submit.disabled) return;

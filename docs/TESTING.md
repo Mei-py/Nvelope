@@ -4,14 +4,59 @@ On each screen, verify that controls for unimplemented features remain visible a
 
 Write tests alongside features at each [milestone](ROADMAP.md). At 0.1.0 verify that two users cannot access each other's financial records. At 0.8.0 verify the entire [personal MVP](PRD.md) workflow through the start of the next month, including carryover and reconciliation. Use pytest with PostgreSQL for server and financial tests. Cover every financial calculation, including rounding, boundary cases, overspending and rollover. Use Playwright for critical browser workflows. Run both suites in GitHub Actions on push. See [local checks](ENGINEERING.md#local-checks).
 
-## Personal budgets (D256, planned)
+## Personal budgets (D256)
 
-See the [stage 4.1 review gates](BLOCK_4_DESIGN.md#review-gates). Inject a budget provisioning failure and verify that neither row persists for each supported creation path (D265). Use real commits without an enclosing test transaction masking autocommit. Check subsequent user saves create no duplicate budget. Test conflicting reuse of a creation key, stale default replacement, stale branch previews and detection of a missing zero opening.
+Verified Europe/Moscow on Windows and Docker, including an upgrade from a restored pre-budget backup with zero missing budgets.
+
+After [local setup](ENGINEERING.md#local-checks), run `python -m pytest -q tests/test_budgets.py tests/test_budget_migrations.py` for the focused suite. Inspect the schema with `python manage.py sqlmigrate budgets 0001`. Run `python -m pytest -q --browser-channel msedge` for the full local suite.
+
+[Budget tests](../tests/test_budgets.py) exercise rollback with autocommit enabled before each supported entry point. Separate PostgreSQL connections compete for one owner. Calendar tests cover local midnight, month and year boundaries and daylight saving time. The [migration test](../tests/test_budget_migrations.py) reverses and reapplies the backfill on disposable data.
 
 - Test a clean install and an upgrade with existing users. Verify one empty budget per user, preserved credentials, sessions and themes, and no duplicates when the backfill logic runs again.
 - Exercise Django admin user creation, `createsuperuser` and `create_user()`. Check automatic provisioning, duplicate rejection and protection against cascading user deletion. Verify no financial models in admin.
-- Use two budgets with identical names for accounts, categories and sources. Verify independent totals and defaults. Substitute foreign identifiers in pages, fragments, suggestions, previews, writes, archive actions and parent selection. Verify no disclosure or mutation.
-- Use separate PostgreSQL connections to race first accounts, default changes and repeated submissions. Verify one default per nonempty budget, atomic rollback and no duplicate movements.
+
+## Account storage (4.2.2)
+
+Verified an upgrade from a restored pre-account backup with empty account and movement tables and zero missing budgets.
+
+Run `python -m pytest -q tests/test_accounts.py tests/test_account_migrations.py tests/test_budget_migrations.py` after [local setup](ENGINEERING.md#local-checks). Inspect the generated SQL with `python manage.py sqlmigrate accounts 0001`.
+
+- [Storage checks](../tests/test_accounts.py) cover exact amounts, text limits, active names, styles, archive rules, protected references and database constraints. Independent connections race on active names, default flags, creation keys and opening movements. Each pair must yield one commit and one unique violation.
+- [Upgrade checks](../tests/test_account_migrations.py) reverse and reapply the empty schema in a disposable database. They verify user credentials, session, theme, budget timezone and revision. Never reverse the initial schema on a populated financial database.
+
+## Account creation service (4.3)
+
+Run `python -m pytest -q tests/test_account_creation.py` after [local setup](ENGINEERING.md#local-checks). The [tests](../tests/test_account_creation.py) use fictional data and real commits on a disposable PostgreSQL database. They check openings and defaults, ownership, local midnight, stale versions, retries after edits or archiving and rollback at three write boundaries. Concurrent callers race identical submissions, conflicting payloads, distinct first accounts and explicit default replacements. The lock test checks pg_blocking_pids while an independent budget commits.
+
+## Account edits and reporting (4.4)
+
+Run `python -m pytest -q tests/test_account_edits.py tests/test_account_reporting.py` after [local setup](ENGINEERING.md#local-checks). The [edit tests](../tests/test_account_edits.py) cover ownership, default replacement, stale and altered confirmations, calendar rollover, rollback and competing writes. The [reporting tests](../tests/test_account_reporting.py) cover independent inclusion switches, group sums, ordering, private suggestions and one-statement diagnostics during concurrent updates.
+
+Run `docker compose exec web python manage.py verify_balances`. A clean run returns zero and prints checked and mismatch counts. Missing openings, future openings or balance discrepancies cause a nonzero exit. The command never repairs rows. A separate command failure also exits nonzero.
+
+## Catalogue models and migrations (4.8)
+
+Run `python -m pytest -q tests/test_catalogue_models.py tests/test_catalogue_migrations.py` against disposable PostgreSQL. Verify shared style validation, root and child inheritance, same-budget parent validation, SQL CHECK and foreign key enforcement, active name uniqueness across category levels, Cyrillic case handling with distinct Е and Ё, the reserved income source name and concurrent duplicate inserts. Verify a populated upgrade and empty catalogue reversal preserve the existing user, session, preferences, budget, account and opening movement. The [category service tests](#category-services-49014902) cover multi-row archival and restoration under the budget lock.
+
+### Cross-catalogue isolation
+
+Use two budgets with identical names for accounts, categories and sources. Verify independent totals and defaults. Substitute foreign identifiers in pages, fragments, suggestions, previews, writes, archive actions and parent selection. Verify no disclosure or mutation.
+
+## Category services (4.9.0.1–4.9.0.2)
+
+Run `python -m pytest -q tests/test_category_services.py` against disposable PostgreSQL. Verify creation and editing of two levels, branch inheritance, canonical names, foreign parent and target denial, stale revisions and no-op edits. Archive one child before archiving its parent, then restore the parent and confirm that the earlier child remains archived. Reject missing or altered confirmations, active-name and proposed-name conflicts, and replacement IDs outside the affected group. Verify rollback and preservation of existing account balances and opening movements.
+
+Run `python -m pytest -q tests/test_category_deletion.py`. Confirm deletion of one unused active or archived row. Block deletion with any active or archived child, including a child inserted after preview. Reject tokens from other actions or targets, stale revisions and foreign ownership. Verify rollback if the revision write fails and confirm existing accounts and movements are preserved.
+
+## Income source services and catalogue transactions (4.9.0.4–4.9.0.5)
+
+Run `python -m pytest -q tests/test_income_source_services.py tests/test_catalogue_concurrency.py`. Check normalized active names, the reserved name, valid style IDs, ownership, archive and restoration with a replacement name. Confirm saved style and account data are preserved. Roll back each logical write on a failed revision update. Race account, category and source creation with a shared revision and require one committed result. Verify an independent budget can write while the first is locked. Race branch restoration against a source edit and require a complete restoration or complete rejection.
+
+## Block 4 final verification
+
+The full `pytest -q --browser-channel msedge` run passed 439 tests against PostgreSQL. Initial Chromium CI exposed a queued close-event race in discard confirmations. After the fix, 14 focused browser tests passed in both Chromium and Edge, including the new [discard regression](../tests/test_shell.py). `pip check`, `ruff check .`, `ruff format --check .`, `manage.py check`, `manage.py makemigrations --check --dry-run` and `manage.py migrate --check` passed.
+
+A comparison of ordered budget, account, movement, expense category and income source records before and after a local PostgreSQL container restart produced identical digests. Both containers were healthy afterward, and `docker compose exec -T web python manage.py verify_balances` reported `checked=4 mismatches=0`. Independent finance, security, design and code reviews completed, including 14 desktop and phone screenshots. The owner accepted block 4. See the [pull request](https://github.com/Mei-py/Nvelope/pull/5) for hosted CI results.
 
 ## Skeleton verification
 
@@ -46,7 +91,7 @@ Use the [local checks](ENGINEERING.md#local-checks) and the [verified baseline](
 
 The [palette dialog test](../tests/test_palette.py) submits an empty color field to a simulated HTTP 422 endpoint. Check that one error describes all 80 radio buttons, focus moves to the first option and closing the dialog removes the error and its associations. The [password retry test](../tests/test_shell.py) checks that the accessible button name follows the visible action during saving and after a simulated HTTP 500.
 
-The isolated Compose image loaded both JSON catalogues (15 groups, 482 icons and 80 colors). The running local service returned HTTP 200 on `/health/`. Edge loaded Manrope on the sign-in page without horizontal overflow at 320, 390 and 1366 CSS pixels. Financial sections still use placeholders. Verify empty balances and records when the first financial models ship.
+The isolated Compose image loaded both JSON catalogues (15 groups, 482 icons and 80 colors). The running local service returned HTTP 200 on `/health/`. Edge loaded Manrope on the sign-in page without horizontal overflow at 320, 390 and 1366 CSS pixels.
 
 ## Security and recovery
 
@@ -60,12 +105,20 @@ The isolated Compose image loaded both JSON catalogues (15 groups, 482 icons and
 
 - Verify the password visibility toggle, browser-session expiry by default and a 30-day lifetime when remembered. Verify explicit sign-out ends either session.
 - Skip setup immediately. Check calendar mode, an empty budget, Baksik's guidance and the four Home entry points. Verify no sample records or envelopes exist.
-- Complete setup with a 10,000 RUB eligible opening balance and selected categories. Verify exactly one default account, 10,000 RUB available before allocation and zero actual income. Verify only selected categories exist and no envelopes are created automatically. Repeat with all presets and an empty list. Test optional income setup and both allowance modes.
+- Complete setup with a 10,000 RUB eligible opening balance and manually created categories. Verify exactly one default account, 10,000 RUB available before allocation and zero actual income. Verify only categories explicitly created by the user exist and no envelopes are created automatically. Repeat with the category step skipped and verify the list remains empty (D272). Test optional income setup and both allowance modes.
 
 ## Settings
 
-- Stage 4.9.1 (planned): verify globally unique preset names across both levels, valid icon and color IDs, two-level nesting and inherited parent colors and spending types. Verify that loading the catalogue creates no user records.
-- Stage 4.9.2 (planned): validate income source preset and fallback IDs. Check known and unknown names, manual overrides followed by typing, and renaming. Verify both style IDs are stored and no schedule or estimate is created. Loading the catalogue must leave new budgets empty. Repeat for inline creation when income entry ships.
+**Stage 4.11.1 verification.** The [overview tests](../tests/test_settings_overview.py) exercise independent empty states, owner-scoped active catalogues and archive counts, escaped names, child icon and parent color inheritance, native branch expansion, live theme changes and long names at 320, 390 and 1440 px.
+
+**Stage 4.11.2 verification.** The [endpoint tests](../tests/test_category_form_views.py) and [browser tests](../tests/test_category_form_interactions.py) cover owner-scoped drafts, CSRF, explicit selections, normalized names, duplicates across levels, parent restrictions, inherited styles, stale revisions, no-op edits, uncertain committed responses and duplicate-safe replay. Browser tests exercise creation, editing, discard, both themes and narrow viewports.
+
+**Stage 4.11.3 verification.** The [source endpoint tests](../tests/test_income_source_form_views.py) and [browser tests](../tests/test_income_source_form_interactions.py) verify owner-scoped draft and save requests, CSRF, explicit style selection, normalized and reserved names, active uniqueness, archived-name reuse, preservation of style on rename, no-op edits and revision conflicts or uncertain responses. Browser tests cover independent category and source dialogs, both themes, narrow viewports and palette scroll reset when reopening a blank form.
+
+**Stages 4.11.4–4.11.5 verification.** The [action endpoint tests](../tests/test_catalogue_action_views.py) and [browser tests](../tests/test_catalogue_action_interactions.py) cover owner scoping, CSRF, signed previews, stale confirmations, repeated requests, selective branch restoration, multiple name conflicts, category deletion, source restoration, dirty editor cancellation, dropped responses, both themes and mobile widths of 320 and 390 px.
+
+- Verify that the personal MVP starts with an empty expense category list and supports manual creation. Check unique names across both levels, valid icon and color IDs, two-level nesting and inherited parent colors and spending types. Expense presets are deferred (D272).
+- Verify that a new income source starts with a blank name and unselected icon and color. Require all three fields, show the neutral preview, and keep the saved style on rename and restoration (D273). Creating a source must create no schedule or estimate. Repeat for inline creation when income entry ships.
 - Reject blank source names and case or spacing variants of active duplicates and “Без источника”. Test concurrent creation, rename, archived name reuse and restoration conflicts. Allow distinct Е and Ё, other owners and matching expense category names. Verify inline entry offers the existing source when available (D254).
 
 
@@ -73,10 +126,10 @@ The isolated Compose image loaded both JSON catalogues (15 groups, 482 icons and
 - Change one subcategory icon and verify the parent and sibling icons stay unchanged. Change the parent color and verify all children reflect it in both themes with their icons intact. A direct submission cannot override a child color (D248).
 - For each spending type, verify that all subcategories use the parent type. Verify that changing the parent type updates the whole branch and that a direct submission cannot override a child type (D249).
 - Archive one child alone and verify its parent and siblings stay active. Check the parent archive preview excludes that child from its count and names. Confirm, then reject separate child restoration while the parent is archived. Restore the branch and verify the previously archived child stays archived (D250). Verify one fresh UUIDv4 per action, preservation of earlier batches, atomic rollback and clearing of both archive fields on restoration. Reject either field populated alone (D269).
-- Verify confirmed deletion and cancellation for unused active and archived categories and subcategories, including edited presets. Reject deletion with active or archived children, transaction history, approved or draft plan references, envelope links or scheduled payments as those modules ship. Add a dependency after preview and verify confirmation deletes nothing. Check cross-owner denial and no cascading deletes (D251).
+- Verify confirmed deletion and cancellation for unused active and archived categories and subcategories. Reject deletion with active or archived children, transaction history, approved or draft plan references, envelope links or scheduled payments as those modules ship. Add a dependency after preview and verify confirmation deletes nothing. Check cross-owner denial and no cascading deletes (D251).
 - Exercise parent and child name conflicts, cancellation, renaming and rollback on failure. Verify no partial changes. As scheduling and financial history ship, check scheduled references across the branch and unchanged balances, spending, transactions and approved plans.
 
-- In both desktop themes check the two-column layout and verify Profile omits Baksik in the MVP. Scroll long lists and verify both top cards scroll away. Check the mode and today’s available amount in both modes. Verify Budget hides payout dates in calendar mode without hiding source schedules. Expand indented subcategories, check each edit pencil and verify archive counts and inline expansion under the correct list.
+- In both desktop themes check the two-column layout and the neutral Baksik in Profile (D274). Scroll long lists and verify both top cards scroll away. Check the mode and today’s available amount in both modes. Verify Budget hides payout dates in calendar mode without hiding source schedules. Expand indented subcategories, check each edit pencil and verify archive counts and inline expansion under the correct list.
 
 - Verify four groups, fixed Russian and RUB, and no duplicate theme control or budget reset in MVP Settings. Set a display name and verify the Home greeting changes while the login stays valid. Start in light mode, choose dark on Home and sign in on another device with the same profile. Check another user's theme stays independent.
 - Preview a change to the allowance mode or payout dates. Cancel and verify the original calculation persists. Confirm and verify the selected effective date applies.
@@ -176,53 +229,65 @@ The isolated Compose image loaded both JSON catalogues (15 groups, 482 icons and
 - Verify each active account appears on exactly one card in its type group and group counts and totals agree with the cards. Verify the default and budget-excluded indicators and that account forms and overview omit favorite controls and card-number digits.
 - In 0.2.0, open account details to inspect the requested historical date without changing the current overview balance.
 - In 1.0, switch between cards and table and revisit Accounts. Verify the selected mode persists and both views show identical groups, accounts, counts and totals.
+- Open an account by mouse or keyboard. Verify saved values and the read-only balance. Change the type and check that inclusion flags stay unchanged. Replace the default and change budget participation together. Cancel the preview, verify the draft, then confirm. Check the displayed totals, unchanged movements and sole default. For a zero balance the confirmation must describe the switch direction even when the totals match.
+- Reject direct balance and opening changes, foreign or archived targets and replacements, mismatched edit tokens, altered confirmations and stale revisions. Reopen creation after discarding an edit and check that no edited values remain.
+- In the creation dialog select an icon and color manually. Verify the preview reflects the confirmed icon, selected color, name, bank, type, formatted amount and badges. Cancel the draft and reopen it to check the reset. Verify that only the owner's active and archived bank names appear in suggestions and the bank field disappears for cash. Reject unknown or missing icon and color IDs.
+- Open the creation dialog from both entry points. Check the first default is locked and the account type is initially empty (D261). Savings starts outside the budget and cash hides the bank. Discard a cash draft and reopen. Check that the type selection is cleared and the bank field returns. Verify duplicate-name feedback is owner-scoped and repeated validation leaves balances, movements and the budget revision unchanged.
+- Check three debit cards with independent switches. Include 100.10 RUB in both totals, a later overdraft of −20.05 RUB only in budget funds and 10.50 RUB only in the headline account total. Expect 110.60 RUB on accounts, 80.05 RUB in budget funds and 90.55 RUB in the group. Supplying another owner's budget ID must leave all three amounts unchanged.
+- Navigate from Accounts to Home and back using both the desktop header and mobile bottom bar. Verify the active link, expanded cards, visible balances and disabled future actions without tooltips.
 - Visit Accounts for the first time and verify cards are selected. Collapse a group, revisit and verify all nonempty groups are expanded and empty groups are absent. Verify the archive link and count, including zero. Activate global concealment and verify headline, group and individual amounts are hidden without changing their calculated values.
+- Hide one balance, then hide all amounts. Expand a collapsed group and switch themes. Verify that no amount appears. Restore global visibility and check that the individually hidden balance stays masked. Reload and verify that all balances are visible. Repeat the global toggle on the empty overview, including both zero totals.
 
-## Monetary amounts (D258, planned)
+## Monetary amounts (D258)
 
 Accept `1 234,50`, `1234.5`, zero where allowed and `9999999999.99`. Reject `10000000000.00`, `1.230`, mixed separators, malformed groups, exponents, NaN and infinities. Verify a balance overflow by one kopeck leaves no partial writes. Keep intermediate precision until domain rounding applies.
 
-## Style identifiers (D262, planned)
+## Style identifiers (D262)
 
-Check catalogue uniqueness, stable keys across revisions and reordering, valid formats, length bounds, leading zeros, both themes and preset references. Test database format checks, server rejection of unknown keys and raw SVG, HTML or HEX, inherited colors, and fallback rendering without writes or financial data in diagnostics. Verify reference migration before retiring keys.
+Check catalogue uniqueness, stable keys across revisions and reordering, valid formats, length bounds, leading zeros, both themes and saved references. Test database format checks, server rejection of unknown keys and raw SVG, HTML or HEX, inherited colors, and fallback rendering without writes or financial data in diagnostics. Verify reference migration before retiring keys.
 
-## Dates and times (D263 and D266, planned)
+## Dates and times (D263 and D266)
 
 Check the Europe/Moscow default on creation and upgrade, reject invalid IANA names and test Windows and Docker. Exercise local midnight across day, month and year boundaries, seasonal clock transitions and different budgets at the same UTC instant. Travel must leave the budget zone unchanged. Explicit zone changes must preserve saved financial dates.
 
 Verify that a backdated opening remains on its financial date across time zones and month boundaries. Check immutable creation times, updates including bulk writes, NULL archive times for active rows, microsecond precision, stable ordering on ties and localized display.
 
-## Fixed types (D261, planned)
+## Fixed types (D261)
 
-Check Russian labels and stored codes. Reject missing manual choices and unknown codes in forms and direct database writes. Test preset types, required root spending types, NULL child types and the opening-only movement constraint.
+Check Russian labels and stored codes. Reject missing manual choices and unknown codes in forms and direct database writes. Test required root spending types, NULL child types and the opening-only movement constraint.
 
-## Account creation retries (D268, planned)
+## Account creation retries (D268)
+
+In Playwright, let the creation POST commit and drop the response. Move focus through unchanged fields and retry. Verify one card and one opening amount in both totals. For a second account, cancel default replacement, verify the draft remains intact, then confirm. The [HTTP tests](../tests/test_account_save.py) also cover forged tokens, cross-owner reuse, equivalent decimal formatting and rollback.
 
 Race identical submissions on independent PostgreSQL connections. Expect one account, one opening and one revision increment. Simulate a lost response and retry with stale revision and equivalent amount formatting. Check conflicting payloads, fresh keys, scope across budgets, rollback and retry, pending button state, draft preservation and no financial payloads in logs.
 
-## Financial write locks (D271, planned)
+## Financial write locks (D271)
 
 Use independent PostgreSQL connections and explicit synchronization. Hold a budget lock and confirm a second writer in the same budget waits, even for a different object. Verify an ordinary read and a write in another budget can complete. After commit, check revision and retry handling against the new state. After a forced failure, verify lock release, unchanged balances and revision, and no partial writes. Exercise multiple accounts in opposite input orders with the same ascending lock order.
 
-## Budget revision (D267, planned)
+## Budget revision (D267)
 
 Test two tabs and independent connections. Verify initial zero, one increment per linked change and none for previews, reads, theme changes, cancellation, rollback or committed retries. Test stale drafts, refresh warnings, tampered confirmations, financial reconfirmation and a changed budget day with an unchanged revision.
 
-## Missing values (D260, planned)
+The [form recovery tests](../tests/test_account_form_recovery.py) exercise two browser tabs for creation, editing and correction. Drop validation and save responses before and after commit. Retry unchanged requests, cancel the refresh warning, then confirm it. Check the draft, current totals and revision. At 320, 390 and 768 px with a short viewport, exercise both themes, large money values, long names, the icon picker and nested confirmations with keyboard input. Verify the form body scrolls without overlapping the heading or footer.
+
+## Missing values (D260)
 
 Check omitted and cleared bank names and comments round-trip as empty strings. Reject NULL for ordinary text, balances and switches. Verify zero openings, absent archive metadata, root parent references and inherited child properties. Verify missing-value labels never become stored defaults. When planning ships, check that copying fills unset amounts and preserves explicit zeros.
 
-## Block 4 text fields (D259, planned)
+## Block 4 text fields (D259)
 
 Check the limit and one character beyond it for each 100, 150 and 1,000 character field in the browser, direct submissions and PostgreSQL. Verify trimmed names, preserved case, blank and multiline name rejection, omitted banks, multiline comments, inline errors with retained values, full-name access and escaping of HTML-like input.
 
 ## Account creation and editing
 
-- Planned (D255): compare stored balances with movements after creation, opening corrections, retries, rollback and concurrent writes. Test `python manage.py verify_balances` with matching balances and a deliberate mismatch in the test database. Verify detection without repair or sensitive output and no false mismatch during a concurrent commit.
+- For D255, see [service and diagnostic checks](#account-edits-and-reporting-44). Repeat creation and correction scenarios through the browser.
 
 - Verify the four fixed account types. Create two accounts of type “Другой” and verify they appear in one group. Reject an unknown type on direct submission.
 - Create accounts across two types with opening dates in reverse creation order. Verify newest-first creation order within each group, with the default pinned first in its own group. Switch the default across groups and verify the former default returns to its creation position. Rename an account and verify the order stays unchanged.
 - For each account type, reject an opening balance of -0.01 RUB even on direct submission. Verify no account or movement is saved and the default stays unchanged. Accept zero and 0.01 RUB. Correct a 50,000 RUB opening to 55,000 RUB and change its date. Verify the same single movement, updated totals and zero income and spending. Check cancellation, negative amounts and future dates. Reject a stale confirmation if another movement was posted after preview, even if backdated.
+- Exercise the [opening correction endpoint and dialog](../tests/test_account_opening_view.py). Review and cancel a preview, then confirm a changed date and amount. Verify the original movement ID and creation timestamp, one revision increment, accurate headline and budget amounts for both included and excluded accounts, and rejection of stale or tampered tokens and inaccessible accounts.
 - Save `  Main  Card  ` as `Main Card`. Reject blank names and same-owner active duplicates such as `MAIN card` across types, including concurrent submissions. Allow case-only self-renames, different owners, archived name reuse and distinct Е and Ё spellings.
 - Create an ordinary account with a 10,000 RUB opening balance dated before today, manual icon and color, and both inclusion switches enabled. Verify the dated opening event increases eligible funds by 10,000 RUB and does not increase income. Defer allocation and verify the opening event remains recorded.
 - Create a savings account with an opening balance of 40,000 RUB. Verify headline funds increase by 40,000 RUB while budget funds do not increase with default settings. Verify its preview carries the outside-budget label and the budget switch initially displays off.
@@ -261,7 +326,7 @@ Check the limit and one character beyond it for each 100, 150 and 1,000 characte
 - Start a new linked partial receipt. Verify neither choice is selected and no date appears. Require a choice, reveal the date only when waiting and check that switching to closure removes the date requirement. Uncheck the link and verify all discrepancy controls disappear. Save independently and check that the payout remains open and cash increases once.
 - Receive 85,000 RUB early against 80,000 RUB. Check closure, a 5,000 RUB excess, the original plan and the updated payday horizon and allowance. Record an independent bonus and verify it increases actual income once in the existing comparison without a separate unplanned-income label. Verify the excess message needs no confirmation and disappears immediately if the link is cleared before saving.
 
-- Open from Home and from an account. Check amount focus, account defaults, optional comment, editable time and a single save action. Check the newest six sources without history and frequency ranking over 90 days with recency as the tie-breaker. Create a source by name without scheduling a payout. Save another receipt without a source and verify “Без источника” in reports.
+- Open from Home and from an account. Check amount focus, account defaults, optional comment, editable time and a single save action. Check the newest six sources without history and frequency ranking over 90 days with recency as the tie-breaker. Create a source with a name, icon and color without scheduling a payout. Save another receipt without a source and verify “Без источника” in reports.
 - Preview a 50,000 RUB receipt with 15,000 RUB on the account and 2,000 RUB unallocated. Expect 65,000 RUB and 52,000 RUB. Repeat on an excluded account and expect 65,000 RUB and 2,000 RUB, an explanation, actual income recorded once and no allocation prompt.
 - Choose a future date and create an expectation. Verify zero impact on cash. Open “Получено” from the plan and verify the source, expected amount and today's date. Change the actual amount and confirm once. Separately test declining a suggested match and verify the expectation stays open.
 

@@ -11,7 +11,7 @@ Use PostgreSQL locally and in deployment. Store RUB amounts in numeric(12,2) acr
 | User preferences | Optional display name separate from login, theme shared across devices (light by default) |
 | Personal budget | Exactly one per user in the MVP (D256). Unique required owner reference with protected deletion. Financial settings include RUB, calendar months and allowance mode as features ship. |
 | First use | Preserve completion state for optional setup in block 5. |
-| Income source | User-defined name, required icon and color IDs (D253), PostgreSQL uniqueness on normalized active names per budget (D254), optional payment frequency, optional schedule and optional estimate per budget month |
+| Income source | User-defined name, required icon and color IDs (D273), PostgreSQL uniqueness on normalized active names per budget (D254), optional payment frequency, optional schedule and optional estimate per budget month |
 | Income schedule | Income source, recurrence, effective dates and inclusion in the allowance calculation |
 | Expected payout | Original scheduled date, optional amount, revised date specific to this occurrence, linked confirmed receipts and outstanding or closed status |
 | Income receipt | Transaction with a receiving account, optional source and optional matching expected payout |
@@ -84,11 +84,24 @@ D259 limits account, category, subcategory and income source names to varchar(10
 
 D257 fixes the primary keys of Budget, Account, AccountMovement, ExpenseCategory and IncomeSource as bigint identities. Foreign keys match their targets, including the integer owner reference to auth_user. Use UUIDs for submission keys and archive batches.
 
-See the [approved physical schema and proposed indexes](BLOCK_4_DESIGN.md#physical-schema) and [migration sequence](BLOCK_4_DESIGN.md#migration-and-recovery-sequence).
+See the [approved physical schema and indexes](BLOCK_4_DESIGN.md#physical-schema) and [migration sequence](BLOCK_4_DESIGN.md#migration-and-recovery-sequence).
 
-Planned relationships under D256. Account, ExpenseCategory and IncomeSource reference Budget. AccountMovement belongs to a budget through Account. A category and its parent must belong to the same budget. Scope the active default constraint and active name indexes to the budget. The service ensures a default exists whenever active accounts exist.
+The [account migration](../accounts/migrations/0001_initial.py) depends on budgets.0002_backfill_budgets. It adds two empty tables. Account references Budget. AccountMovement references Account and inherits its budget through that relationship. Protected foreign keys prevent removing a budget with accounts or an account with movements. The abstract [TimestampedModel](../shared/models.py) adds audit fields to both tables without creating another table.
 
-Create Budget after the user table. Backfill missing personal budgets with historical migration models before enabling dependent features. A unique owner key prevents duplicates. Automatic provisioning covers new users. Verify upgrades and clean installations. Preserve financial rows during rollback planning.
+Within a budget, active accounts have unique normalized names and at most one active account can be the default. Archiving releases a name but retains the creation key. A partial unique index allows at most one opening per account. The [creation service](../accounts/services.py) ensures that each account has an opening and each nonempty active set has a default.
+
+The [catalogue models](../categories/models.py) and [initial migration](../categories/migrations/0001_initial.py) add both tables after budgets.0002_backfill_budgets. Both budget references and the category parent relationship use PROTECT. Category color and spending type are required on roots and stored as NULL on children. The model exposes the inherited values. PostgreSQL enforces these row rules, no self-parenting, paired category archive markers, canonical names, style formats, the reserved income source name and partial unique active names per catalogue and budget. A category and its parent must belong to the same budget. The model checks the parent link, and the catalogue service rechecks scope and depth under the budget lock. These cross-row rules require application logic.
+
+The [budget migrations](../budgets/migrations/) create budgets_budget after the user table, then fill missing budgets using historical models on the migration connection. The unique owner index prevents duplicates. A foreign key protects referenced users. Neither constraint can require a budget for every user. Check coverage after migrations, imports and restores before enabling writes.
+
+```sql
+SELECT count(*) AS users_without_budget
+FROM auth_user AS u
+LEFT JOIN budgets_budget AS b ON b.owner_id = u.id
+WHERE b.id IS NULL;
+```
+
+Expect zero. Reversing the data migration preserves budgets. Reversing the initial schema migration drops the table. Reserve schema reversal for disposable databases. See [migration and recovery](BLOCK_4_DESIGN.md#migration-and-recovery-sequence).
 
 ## Open questions for future releases
 

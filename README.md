@@ -10,9 +10,9 @@ The first user will start with a clean budget and enter transactions manually. T
 
 ## Project status
 
-The [approved architecture](docs/ARCHITECTURE.md) uses Django, PostgreSQL, Django templates, HTMX, JavaScript and custom CSS. Blocks 1 through 3 of 0.1.0 are merged. The local app supports sign-in, password changes, sign-out and a shared interface with responsive navigation and two themes. Financial sections still show placeholders.
+The [approved architecture](docs/ARCHITECTURE.md) uses Django, PostgreSQL, Django templates, HTMX, JavaScript and custom CSS. Blocks 1 through 3 of 0.1.0 are merged. The local app supports sign-in, password changes, sign-out and a shared interface with responsive navigation and two themes. Block 4 is implemented, locally verified and accepted by the owner. It adds personal budgets, account management and opening balance corrections, and Settings with manual expense categories, subcategories and income sources, including archiving, restoration and eligible category deletion. CI and merge are pending.
 
-Start with the [development plan](docs/DEVELOPMENT_PLAN.md) and [engineering rules](docs/ENGINEERING.md). The [technical design for accounts and categories](docs/BLOCK_4_DESIGN.md) is approved (stage 4.1). Implementation starts in stage 4.2.
+Start with the [development plan](docs/DEVELOPMENT_PLAN.md), [engineering rules](docs/ENGINEERING.md) and [block 4 technical design](docs/BLOCK_4_DESIGN.md).
 
 For local development, install the [development dependencies](requirements-dev.txt) and run the [Ruff checks](docs/ENGINEERING.md#local-checks). The [project instructions](AGENTS.md) cover coordination of the eight Codex roles.
 
@@ -29,7 +29,11 @@ curl --fail http://127.0.0.1:8000/health/
 
 For local Python commands and pgAdmin, connect to `127.0.0.1:25438`. The web container connects to `db:5432` on the Compose network. For an existing installation, set `POSTGRES_PORT=25438` in the local `.env`, rerun the startup command above and update any saved pgAdmin connection. Keep the existing credentials and database volume.
 
-The development server applies migrations at startup. Expect HTTP 200 and `{"status":"ok"}` when PostgreSQL responds. A database failure returns HTTP 503. Compose keeps the database volume across shutdowns. Rebuild after source changes. See [local checks](docs/ENGINEERING.md#local-checks) for tests and [verification status](docs/TESTING.md#skeleton-verification).
+The development server applies migrations at startup. Expect HTTP 200 and `{"status":"ok"}` when PostgreSQL responds. A database failure returns HTTP 503. Compose keeps the database volume across shutdowns. Rebuild after source changes. See [local checks](docs/ENGINEERING.md#local-checks) for tests and [latest verification](docs/TESTING.md#block-4-final-verification).
+
+Run `docker compose exec web python manage.py verify_balances` to check all stored balances. Expect `checked=0 mismatches=0` on an empty installation. The command reports counts only and never modifies data. A nonzero exit indicates a discrepancy or a failed check.
+
+When upgrading an existing volume to stage 4.2.1, pause user creation before startup. Back up PostgreSQL and test restoration separately. Rebuild the web container and check [budget coverage](docs/DATABASE.md#block-4-ownership-and-migrations) before allowing new users. Each administrator and regular user receives an empty budget. A protected budget prevents deletion of its owner.
 
 ### First sign-in
 

@@ -1,0 +1,151 @@
+{% extends "shared/shell.html" %}
+{% load static account_display %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{% static 'shared/icon_picker.css' %}">
+  <link rel="stylesheet" href="{% static 'shared/palette.css' %}">
+  <link rel="stylesheet" href="{% static 'accounts/overview.css' %}">
+  <link rel="stylesheet" href="{% static 'accounts/create.css' %}">
+  <link rel="stylesheet" href="{% static 'accounts/opening.css' %}">
+  <script defer src="{% static 'accounts/overview.js' %}"></script>
+  <script defer src="{% static 'shared/icon_picker.js' %}"></script>
+  <script defer src="{% static 'shared/palette.js' %}"></script>
+  <script defer src="{% static 'accounts/create.js' %}"></script>
+  <script defer src="{% static 'accounts/opening.js' %}"></script>
+{% endblock %}
+
+{% block heading_actions %}
+  <svg hidden aria-hidden="true">
+    <symbol id="balance-eye" viewBox="0 0 24 24">
+      <path d="M2 12Q12 -3 22 12Q12 27 2 12ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12Z"/>
+    </symbol>
+    <symbol id="balance-eye-off" viewBox="0 0 24 24">
+      <path d="M3 3l18 18M9 5Q17 3 22 12l-3 4M6 7l-4 5q6 10 15 6M10 10a3 3 0 0 0 4 4"/>
+    </symbol>
+    <symbol id="account-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+    <symbol id="account-scales" viewBox="0 0 24 24">
+      <path d="M12 3v18M6 21h12M3 6h18M6 6l-4 9h8L6 6M18 6l-4 9h8L18 6M2 15q4 5 8 0M14 15q4 5 8 0"/>
+    </symbol>
+  </svg>
+  <button type="button" class="eye" aria-label="Скрыть все суммы" data-show="Показать все суммы" disabled>
+    <svg aria-hidden="true"><use href="#balance-eye"/></svg>
+  </button>
+  <div class="actions">
+    <button type="button" class="btn create-account{% if not groups %} btn-secondary{% endif %}" data-open-dialog="create-account" disabled>
+      <svg aria-hidden="true"><use href="#account-plus"/></svg>Создать счёт
+    </button>
+    <button type="button" class="btn" disabled>
+      <svg aria-hidden="true"><use href="#transactions"/></svg>Перевести средства
+    </button>
+    <button type="button" class="btn" disabled>
+      <svg aria-hidden="true"><use href="#account-scales"/></svg>Сверить балансы
+    </button>
+  </div>
+{% endblock %}
+
+{% block content %}
+  {% with total=overview.totals.total|rub budget=overview.totals.budget|rub %}
+  <div class="banner{% if total|length > 10 or budget|length > 10 %} long-amounts{% endif %}">
+    <svg class="art" viewBox="20 18 590 540" aria-hidden="true">
+      <defs>
+        <clipPath id="baksik-outline">
+          <path d="M43 375 C29 242 165 235 193 335 C206 380 193 433 249 448
+            Q249 394 280 358 Q244 353 229 333 Q211 330 208 292 L195 300
+            Q186 277 211 259 Q193 255 190 237 L231 230
+            C109 220 173 17 291 98 Q302 84 328 89 Q324 61 297 47
+            C321 29 370 51 378 96 C463 26 549 158 465 216
+            L465 221 L486 224 L482 236 Q504 240 506 268 L497 263
+            Q507 289 489 314 L551 300 Q574 294 571 318 L570 347
+            C598 354 597 397 568 404 Q569 417 559 420 L489 443 L485 463
+            C537 482 523 538 458 531 Q412 532 398 514 L360 518
+            C350 545 267 540 248 524 C143 544 54 472 43 375Z"/>
+        </clipPath>
+      </defs>
+      <image href="{% static 'accounts/baksik.png' %}" x="-315" y="-390" width="4608"
+             clip-path="url(#baksik-outline)"/>
+    </svg>
+    <p class="metric">Всего на счетах<b>{{ total }}</b></p>
+    <p class="metric">Средства в бюджете<b>{{ budget }}</b></p>
+  </div>
+  {% endwith %}
+  <div class="account-heading">
+    <h2>Все счета</h2>
+    <div class="mode">
+      <button type="button" aria-label="Карточки" aria-pressed="true" disabled>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
+      </button>
+      <button type="button" aria-label="Список" aria-pressed="false" disabled>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+      </button>
+    </div>
+  </div>
+  <p id="edit-error" class="feedback-error" role="alert" hidden></p>
+  <div class="account-groups">
+  {% for group in groups %}
+    <section>
+      <h3 class="group-heading">
+        <button type="button" class="group" aria-expanded="true" aria-controls="group-{{ forloop.counter }}" disabled>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg>
+          {{ group.label }} <span class="count">{{ group.accounts|length }}</span>
+          <b>{{ group.total|rub }}</b>
+        </button>
+      </h3>
+      <div class="account-grid" id="group-{{ forloop.counter }}">
+        {% for account in group.accounts %}
+          <article class="tile">
+            <button type="button" class="edit-account" aria-haspopup="dialog" disabled
+                    aria-label="Редактировать счёт «{{ account.name }}»" data-account-id="{{ account.pk }}"
+                    data-edit-url="{% url 'account_edit' account.pk %}"
+                    data-opening-url="{% url 'account_opening' account.pk %}"
+                    data-validate-url="{% url 'validate_account_edit' account.pk %}"></button>
+            <div class="pic" style="--light-icon: {{ account.color_id|account_color:'light' }}; --dark-icon: {{ account.color_id|account_color:'dark' }}">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="{{ account.icon_id|account_icon }}"/></svg>
+            </div>
+            <div class="identity">
+              <h4>{{ account.name }}
+                {% if account.is_default %}<span class="tag">По умолчанию</span>{% endif %}
+                {% if not account.include_in_budget %}<span class="tag out">Вне бюджета</span>{% endif %}
+              </h4>
+              <p>{% if account.bank_name %}{{ account.bank_name }} · {% endif %}{{ account.get_account_type_display }}</p>
+            </div>
+            <div class="balance">
+              <button type="button" aria-label="Скрыть баланс счёта «{{ account.name }}»"
+                      data-show="Показать баланс счёта «{{ account.name }}»" disabled>
+                <svg aria-hidden="true"><use href="#balance-eye"/></svg>
+              </button>
+              <span>{{ account.current_balance|rub }}</span>
+            </div>
+            <svg class="arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  {% empty %}
+    <div class="empty">
+      <div class="illus" aria-hidden="true">
+        <div class="plastic"></div>
+        <div class="plastic front"><i class="chip"></i><svg><use href="#accounts"/></svg></div>
+        <svg class="stars" viewBox="0 0 205 115">
+          <path d="M37 18q1 10 10 11-9 1-10 11-1-10-10-11 9-1 10-11M178 69q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9"/>
+          <circle cx="24" cy="68" r="3" fill="#edb239"/>
+          <circle cx="179" cy="28" r="3.5" fill="#55afec"/>
+        </svg>
+      </div>
+      <h3>Счетов пока нет</h3>
+      <p>Добавь карту, наличные или накопительный счёт.<br>Первый счёт станет основным.</p>
+      <button type="button" class="btn create-account" data-open-dialog="create-account" disabled>
+        <svg aria-hidden="true"><use href="#account-plus"/></svg>Создать первый счёт
+      </button>
+    </div>
+  {% endfor %}
+  </div>
+  <button type="button" class="archive" disabled>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"/></svg>
+    Архив ({{ archive_count }})
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+  </button>
+  {% include "accounts/create.html" with form=create_form %}
+  {% include "accounts/opening.html" %}
+  {% include "shared/confirm.html" with dialog_id="discard-dialog" title="Отменить изменения?" description="Несохранённые изменения будут потеряны." submit="Не сохранять" %}
+  {% include "shared/confirm.html" with dialog_id="refresh-account-draft" title="Обновить данные?" description="Текущий черновик будет потерян. Открой счёт заново и проверь актуальные данные." submit="Обновить" %}
+{% endblock %}

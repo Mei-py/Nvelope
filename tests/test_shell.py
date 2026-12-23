@@ -51,6 +51,25 @@ def home_page(live_server, request, django_user_model, client, settings):
 
 
 @pytest.mark.browser
+def test_account_banner_fits_viewport(home_page, live_server):
+    page = home_page
+    page.goto(live_server.url + "/accounts/")
+    page.evaluate("document.fonts.ready")
+    for width in (320, 390, 565, 760, 761, 1440):
+        page.set_viewport_size({"width": width, "height": 850})
+        banner = page.locator(".banner").bounding_box()
+        art = page.locator(".art").bounding_box()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert banner["x"] <= art["x"]
+        assert banner["y"] <= art["y"]
+        assert art["y"] + art["height"] <= banner["y"] + banner["height"] + 1
+        for metric in page.locator(".metric").all():
+            box = metric.bounding_box()
+            assert art["x"] + art["width"] <= box["x"] + 1
+            assert box["x"] + box["width"] <= banner["x"] + banner["width"] + 1
+
+
+@pytest.mark.browser
 def test_desktop_shell(home_page):
     page = home_page
     nav = page.get_by_role("navigation", name="Основная навигация")
@@ -220,6 +239,34 @@ def test_mobile_password_dialog_dismissal(home_page, live_server):
     trigger.click()
     expect(current).to_have_value("")
     modal.get_by_role("button", name="Отмена").click()
+    expect(modal).to_be_hidden()
+
+
+@pytest.mark.browser
+def test_discard_confirmation_can_reopen_before_previous_close_event(home_page, live_server):
+    page = home_page
+    page.goto(live_server.url + "/settings/")
+    page.get_by_role("link", name="Изменить пароль").click()
+    modal = page.locator("#password-dialog")
+    field = modal.get_by_label("Текущий пароль", exact=True)
+    field.fill("draft")
+    confirm = page.locator("#discard-dialog")
+
+    # Reopen the confirmation in the same task as the first dismissal.
+    # Await the first close event before interacting with the second confirmation.
+    modal.evaluate("""dialog => {
+        const discard = document.getElementById('discard-dialog');
+        const requestDismiss = () => dialog.dispatchEvent(new Event('cancel', {cancelable: true}));
+        requestDismiss();
+        discard.addEventListener('close', () => discard.dataset.firstClose = 'complete', {once: true});
+        discard.querySelector('[value=cancel]').click();
+        requestDismiss();
+    }""")
+
+    expect(confirm).to_have_attribute("data-first-close", "complete")
+    expect(confirm).to_be_visible()
+    expect(field).to_have_value("draft")
+    confirm.locator("[value=confirm]").press("Enter")
     expect(modal).to_be_hidden()
 
 

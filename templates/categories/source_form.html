@@ -1,0 +1,56 @@
+<dialog id="source-dialog" class="modal category-modal source-modal" aria-labelledby="source-dialog-title">
+  <form method="post" action="{% url 'source_create' %}" id="source-form" data-save data-custom-submit novalidate>
+    {% csrf_token %}
+    {{ form.revision }}
+    <div class="modal-header">
+      <h2 id="source-dialog-title">Создать источник дохода</h2>
+      <button type="button" class="modal-close" aria-label="Закрыть" data-close>×</button>
+    </div>
+    <div class="modal-body">
+      <div class="source-layout">
+        <div class="field source-name">
+          <label for="{{ form.name.id_for_label }}">Название <span class="category-required" aria-hidden="true">*</span></label>
+          <div class="control">{{ form.name }}</div>
+        </div>
+        <div class="field category-icon-field source-icon">
+          <label for="{{ form.icon_id.id_for_label }}">Иконка <span class="category-required" aria-hidden="true">*</span></label>
+          <div class="control">{{ form.icon_id }}</div>
+        </div>
+        <div class="source-color">
+          <fieldset class="category-color-field">
+            <legend><span>Цвет <span class="category-required" aria-hidden="true">*</span></span>
+              <span class="category-palette-hint">Прокрути палитру · 80 цветов</span></legend>
+            {{ form.color_id }}
+          </fieldset>
+        </div>
+        <div class="field source-schedule">
+          <label for="source-schedule">График выплат</label>
+          <div class="control"><select id="source-schedule" disabled><option>Не настроен</option></select></div>
+        </div>
+        <div class="category-preview source-preview" data-source-preview>
+          <h3>Предпросмотр</h3>
+          <div class="category-preview-row">
+            <span class="catalogue-icon" data-preview-icon aria-hidden="true">
+              <b data-preview-placeholder>?</b>
+              <svg viewBox="0 0 24 24" hidden><path d=""/></svg>
+            </span>
+            <span class="catalogue-identity">
+              <strong data-preview-name>Название источника</strong>
+            </span>
+          </div>
+        </div>
+        <div class="category-actions source-actions" data-edit-actions hidden>
+          <button type="button" class="btn btn-secondary" data-source-action="archive" data-catalogue-action="archive" data-action-record="source" disabled><svg aria-hidden="true"><use href="#settings-archive"/></svg>В архив</button>
+        </div>
+      </div>
+      <div class="category-feedback feedback-warning" data-source-feedback hidden>
+        <p role="alert" hidden></p>
+        <button type="button" class="btn btn-secondary" data-source-refresh hidden>Обновить данные</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" type="button" data-close>Отмена</button>
+      <button class="btn" type="submit" disabled>Создать</button>
+    </div>
+  </form>
+</dialog>

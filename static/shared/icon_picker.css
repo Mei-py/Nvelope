@@ -27,6 +27,7 @@ html:has(.icon-picker dialog[open]) { overflow: hidden; }
 .icon-picker dialog::backdrop { background: rgb(8 30 55 / 42%); }
 .icon-title, .icon-actions {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
   gap: 12px;

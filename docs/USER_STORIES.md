@@ -90,11 +90,11 @@ When a move would create a payment shortfall, I must acknowledge the warning mys
 
 I can edit the time beside the date. Below the sources I see a checkbox for the nearest open payout only when one exists. I can uncheck an exact match. I choose whether to wait for the remainder or close the payout. Only waiting asks me for a date. I see any excess without another confirmation. Unchecking the link hides the comparison and lets me record a separate receipt while keeping the payout open. I can check my revised allowance after early payment. From Home I can confirm, move or skip an overdue payout without changing future dates. I can correct a receipt link later. When I delete a linked receipt, the amount still due reflects any other receipts. I see additional earnings in the usual comparison of actual and planned income.
 
-I can create an income source with just its name. I can change the suggested icon and color. My choices survive further typing and later renaming.
+I can create an income source by entering a name and choosing its icon and color manually. I see a neutral preview before choosing a style. My choices persist when I rename or restore the source (D273).
 
 I can select an existing source when I enter its name during income entry. I can reuse an archived name and rename the archived source on restoration if needed. Only receipts without a source appear under “Без источника”.
 
-I can choose a frequent or recently created source, create one by name or record income under “Без источника”. I see how the receipt affects the account and unallocated funds. I can plan a future payout, confirm a planned receipt with the actual amount or record an independent receipt. I see why income on an excluded account is unavailable for ordinary allocation.
+I can choose a frequent or recently created source, create one with a name, icon and color or record income under “Без источника”. I see how the receipt affects the account and unallocated funds. I can plan a future payout, confirm a planned receipt with the actual amount or record an independent receipt. I see why income on an excluded account is unavailable for ordinary allocation.
 
 I can start from savings with no income schedule or plan a monthly amount for freelance work. I can enter individual payments or one daily total. If I forget a payment, I can record it tomorrow with yesterday's date. Days without entries require no action.
 
@@ -154,7 +154,7 @@ I can ask an administrator to reset a forgotten password. If I fail to sign in f
 
 ## First use · Start a budget
 
-I can reveal my password while signing in and choose whether to stay signed in for 30 days. I can set a display name, create my first account, choose categories individually or all at once, and configure income and my allowance. I can see which of four steps I am on, go back without losing entries, skip steps or finish early with completed data saved. If I skip setup entirely, I start with an empty calendar-mode budget and setup does not reopen automatically. Home keeps its usual sections with prompts and actions. Until I have an account, the allowance amount and spending progress stay hidden. From Home I can create an account or envelope, record income or start a plan. Baksik invites me to create my first account. If I select “Добавить доход” before I have an account, I can create one and return automatically to income entry. After creation I see the regular Home banner while sections without data keep their prompts.
+I can reveal my password while signing in and choose whether to stay signed in for 30 days. I can set a display name, create my first account, create my own expense categories or leave the list empty, and configure income and my allowance. I can see which of four steps I am on, go back without losing entries, skip steps or finish early with completed data saved. If I skip setup entirely, I start with an empty calendar-mode budget and setup does not reopen automatically. Home keeps its usual sections with prompts and actions. Until I have an account, the allowance amount and spending progress stay hidden. From Home I can create an account or envelope, record income or start a plan. Baksik invites me to create my first account. If I select “Добавить доход” before I have an account, I can create one and return automatically to income entry. After creation I see the regular Home banner while sections without data keep their prompts.
 
 ## Settings · Manage preferences and budget data
 
@@ -162,7 +162,7 @@ I can enter rubles with a decimal comma or point and group thousands with spaces
 
 I can read a full name even when a card shortens it. I can enter a multiline account comment and correct overlong text without losing my input.
 
-When I create an account or a top-level expense category manually, I choose its type before saving. Preset categories already have a type.
+When I create an account or a top-level expense category, I choose its type before saving. I start with an empty category list and create my own categories in the MVP (D272).
 
 My budget starts on Moscow time. My financial day stays consistent across devices and while traveling. Changing the budget time zone preserves the dates I already recorded.
 
@@ -171,6 +171,8 @@ If my connection drops while creating an account, I can retry without duplicatin
 If another tab changes my budget, I can keep my draft open and choose whether to refresh. I review changed financial figures before confirming again.
 
 I start with one empty personal budget without creating it manually. Only my own financial records appear in lists, suggestions and totals. Changing my theme leaves my budget unchanged.
+
+I can open Settings to see my active expenses catalogue and income sources, expand categories to read their subcategories, and see an archive count for each catalogue. Each empty list offers its own creation action.
 
 I can identify each active expense category by name alone. As with account names, extra spaces or changes in case cannot create duplicates. If a name is taken anywhere in my category list, I must choose another one. I can change a subcategory icon independently. Changing the parent color updates the whole branch. I choose one spending type for a category and all its subcategories.
 

@@ -18,7 +18,7 @@ Keep the Q972 identifiers for the eight MVP page placements.
 
 - 01 Sign-in — [waving Baksik](design/sign-in-baksik-v1.png), provisional
 - 02 Home — [coin and envelope](design/home-baksik-v2.png), approved preview
-- 03 Accounts — [bank card](design/accounts-baksik-v1.png), provisional
+- 03 Accounts — [bank card](design/accounts-baksik-v1.png), approved in stage 4.5.1
 - 04 Envelopes — [calculator](design/envelopes-baksik-v1.png), approved concept, artwork reference only. Use the combined total and sidebar in the [layout rules](UI_UX.md#envelopes)
 - 05 Income distribution — [three envelopes](design/allocation-baksik-v1.png), approved preview
 - 07 Planning — [calendar and pencil](design/planning-baksik-v1.png), approved preview
@@ -29,7 +29,9 @@ Item 12 ([empty budget](design/home-empty-v1.png)) was approved during first use
 
 **19–27 — one shared neutral placeholder.** Use the same [neutral Baksik](design/baksik-neutral.png) wherever an illustration accompanies income receipt, goal completion, either monthly outcome, a deficit, a payment shortfall, overspending, unallocated money or an application error. Keep contextual messages, amounts, priorities and actions. Defer dedicated reactions. Routine dialogs stay free of illustrations.
 
-**After MVP.** Defer artwork for 06 Transactions, 10 Settings/Profile, 11 initial setup, 13–16 first actions for accounts, envelopes, income and planning, and 17–18 empty archives. Share one box scene across both archives later. These decisions affect artwork only.
+**10 Settings/Profile.** Reuse the [neutral Baksik](design/baksik-neutral.png) as a Profile placeholder in both themes during the MVP (D274).
+
+**After MVP.** Defer dedicated artwork for 06 Transactions, 10 Settings/Profile, 11 initial setup, 13–16 first actions for accounts, envelopes, income and planning, and 17–18 empty archives. Share one box scene across both archives later. These decisions affect artwork only.
 
 ## Agreed release stages
 
@@ -44,7 +46,7 @@ Item 12 ([empty budget](design/home-empty-v1.png)) was approved during first use
 
 Validate one complete personal budget period. The owner should be able to plan income and expenses, record receipts, fund envelopes, enter purchases, protect upcoming bills, see today's allowance and review actual spending and savings at month end.
 
-The [MVP scope](PRD.md) defines included features. Start locally and move to a server after stabilization. Write tests alongside each feature. All milestones below are planned.
+The [MVP scope](PRD.md) defines included features. Start locally and move to a server after stabilization. Write tests alongside each feature. All milestones below are planned. Expense category presets and automatic income source styling are deferred beyond the personal MVP, with future scope to be reviewed (D272, D273).
 
 | Milestone | Working result to verify |
 | --- | --- |

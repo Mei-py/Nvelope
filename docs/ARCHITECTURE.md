@@ -2,7 +2,7 @@
 
 ## Implemented architecture
 
-[Local Compose](../compose.yaml) runs Django and PostgreSQL 17. See the [Python dependencies](../requirements.txt) for pinned versions. The application provides database readiness checks, authentication, protected navigation and per-user themes. Financial sections still use placeholders.
+[Local Compose](../compose.yaml) runs Django and PostgreSQL 17. See the [Python dependencies](../requirements.txt) for pinned versions. The application provides database readiness checks, authentication, protected navigation and per-user themes. Accounts and Settings have dedicated pages. Other financial sections use placeholders.
 
 ## API scope
 
@@ -28,7 +28,11 @@ Calculate all financial results on the server using exact decimal arithmetic. St
 
 ## Personal budget ownership
 
-**D256, planned for block 4.** Each MVP user owns exactly one personal budget. Create an empty budget via synchronous Django post_save inside the user creation transaction (D265). Backfill existing users with a data migration. Provision no accounts, categories, sources, envelopes or movements. Protect the budget from cascading user deletion. Shared budgets, memberships, roles and budget selection remain outside the MVP.
+**D256.** Each MVP user owns exactly one personal budget. Create an empty budget via synchronous Django post_save inside the user creation transaction (D265). Backfill existing users with a data migration. Provision no accounts, categories, sources, envelopes or movements. Protect the budget from cascading user deletion. Shared budgets, memberships, roles and budget selection remain outside the MVP.
+
+Use [access.services.create_user](../access/services.py) for application code. The built-in admin wraps user creation in a transaction. The [project command](../budgets/management/commands/createsuperuser.py) wraps Django's createsuperuser handler on the selected database, including interactive prompts. Keep budgets before django.contrib.auth in INSTALLED_APPS for command discovery and access after it for admin registration. The [receiver](../budgets/signals.py) writes on the same connection. A bare manager call under autocommit cannot guarantee rollback.
+
+Use [Budget.local_date()](../budgets/models.py) for the [financial calendar](BUSINESS_LOGIC.md#budget-calendar). Pass an aware instant when several calculations must use the same moment.
 
 Keep interface preferences in UserPreferences. Financial settings belong to Budget as their features ship. Resolve the budget on the server from the authenticated user. Scope every financial query and write to that budget, directly or through its related records. Enforce financial name uniqueness within each budget and each respective catalogue. See [access checks](SECURITY.md) and [relationships](DATABASE.md).
 
@@ -40,7 +44,51 @@ These responsibilities span releases. Follow the [MVP scope](PRD.md#approved-per
 
 All linked financial changes must commit in a single database transaction. Recheck current balances on the server as part of the write. When concurrent activity creates a shortfall, return the updated balance and offer coverage before proceeding. Identify each submission independently of its values. A retry must recover the previous result or execute once if the original failed. Two intentional submissions with identical values remain distinct.
 
-**MVP account balances (D255, planned).** Read current balances from Account.current_balance. Reconstruct historical balances from the authoritative movement journal. Route all movement changes through one Django service. Lock affected accounts in a consistent order, recheck balances and commit movements and balance updates in one transaction. Use no balance maintenance triggers in the MVP. The planned `verify_balances` command compares both representations using a consistent database snapshot and reports mismatches without exposing personal financial details or repairing data.
+### Accounts
+
+**Account storage (D255).** [Account and AccountMovement](../accounts/models.py) store current balances and dated journal entries. The [database constraints](DATABASE.md#block-4-ownership-and-migrations) enforce uniqueness under concurrent inserts. They do not synchronize balances. Keep these models out of Django admin. Do not populate them through standalone saves in application code.
+
+**Account creation.** The [service](../accounts/services.py) locks the authenticated user's budget before looking up the creation key. A matching retry returns the saved account even if its name or the budget revision has changed. A conflicting retry or stale new request fails without writing. See the [retry contract](BLOCK_4_DESIGN.md#account-creation-retries).
+
+A new account starts at zero inside the transaction. The service records one dated opening, synchronizes the balance and advances the budget revision once. The first active account becomes the default. An explicit replacement clears the old flag in the same transaction. Apply [account rules](BUSINESS_LOGIC.md#accounts-and-reconciliation) for initial switch values and date limits.
+
+**Account overview.** The [overview](../accounts/selectors.py) resolves ownership first and reads all active cards in one query. Each headline amount uses its own switch. Group totals include every active account of that type. Bank suggestions reuse distinct nonempty names from the owner's accounts, including archived ones.
+
+The [view](../accounts/views.py) serves authenticated GET and HEAD requests at `/accounts/`. It passes `request.user` to the selector and exposes the result as `overview` in the template context. Query parameters cannot select a budget. Keep the response out of caches. The view orders nonempty groups for the [template](../templates/accounts/overview.html). The selector counts archived accounts separately for the signed-in owner. Archived balances never enter active totals. [Display filters](../accounts/templatetags/account_display.py) format rubles and resolve stored icon and color IDs against the shared catalogues.
+
+**Creation form.** Both overview actions open the same [form](../accounts/forms.py). The authenticated, CSRF-protected POST to `/accounts/create/validate/` checks a draft against the signed-in user's budget and local date. It returns field errors without creating an account, reserving a name or changing the budget revision. A successful check is advisory.
+
+POST `/accounts/create/` validates the signed draft token and fields. The service checks the submission key under the budget lock before testing the revision or active name. Opening and account creation commit together. The browser reloads the overview on success. If the response is lost, the original token and any default replacement confirmation remain available for retry. Discarding the draft requests a new key from `/accounts/create/token/`.
+
+**Account editing.** The [edit views](../accounts/edit_views.py) load the active account from the signed-in budget. GET `/accounts/<id>/edit/` supplies editable values, a formatted read-only balance and a token tied to the account, owner and budget revision. POST to the same URL saves the draft. The `validate/` subpath only checks fields. Both forms share [account fields](../accounts/forms.py) and the existing dialog. Editing preserves the inclusion settings when the type changes.
+
+An inclusion or default change returns a [signed preview](../accounts/confirmations.py) before writing. The dialog shows the old and new totals and any default replacement. The service verifies the confirmed proposal again under lock. Cancelling leaves the draft open. Neither edit endpoint accepts a balance or opening date.
+
+**Opening correction.** The [opening view](../accounts/opening_views.py) loads the sole opening movement through the owned active account. Its GET endpoint supplies the current amount, date and revision-bound edit token. A POST without confirmation returns the recalculated amounts and signature. A confirmed POST calls the correction service. Finish or discard other account edits before opening the correction dialog so a successful correction cannot silently discard unrelated changes.
+
+The account service handles edits and opening corrections under the budget lock. See the [write protocol](BLOCK_4_DESIGN.md#write-protocols) and [balance diagnostic](BLOCK_4_DESIGN.md#money).
+
+### Expense categories and income sources
+
+**Catalogue model definitions.** [ExpenseCategory and IncomeSource](../categories/models.py) share TimestampedModel, name normalization and [style validation](../shared/validators.py). A parent category owns the branch color and spending type. Each row owns an icon. The account validator wrappers preserve the callable paths used by existing migrations. See [catalogue migrations and constraints](DATABASE.md#block-4-ownership-and-migrations). Multi-row invariants and ownership checks belong to the catalogue services.
+
+**Category services.** [Create and edit](../categories/services.py) validate owned active parents, category names and branch attributes. The parent is selected on creation. Child changes are limited to name and icon. A no-op edit keeps the budget revision. [Catalogue transactions](../categories/transactions.py) lock the budget first, and writers lock the affected category rows in primary key order.
+
+[Archive and restore](../categories/archiving.py) provide read-only previews with a signature bound to the owner, budget, revision, action, target, affected rows, archived markers and proposed names. The confirmed operation recalculates the preview under lock. A branch archive writes one timestamp and UUIDv4 to the root and its active children. Restoration clears both markers only for rows included in the original batch. Resolve normalized active-name conflicts and conflicts between proposed names before saving. Later modules will add dependency checks for their references.
+
+**Category deletion.** [Deletion](../categories/deletion.py) uses the same [signed preview](../categories/confirmations.py) with the distinct deletion action. It accepts a single active or archived category from the owned budget. Block deletion if any children or protected references exist. Verify the preview again under the budget lock and roll back if more than one object would be removed. Increment the revision once after a successful deletion. Future financial, planning and envelope modules must add their dependency checks when introduced.
+
+**Income sources.** The [source services](../categories/sources.py) create and edit records with validated normalized names and style IDs. Source creation requires explicit name, icon and color selection (D273). Renaming and restoring a source preserve its saved style. Archive and restore use owner-scoped signed previews and recalculate validation under the same budget lock as account and category changes. A restoration may propose a replacement name when the former name is active. Future receipt and scheduling modules must check their references before archive.
+
+**Settings overview.** The [categories view](../categories/views.py) renders authenticated GET and HEAD requests at `/settings/` with the shared shell and existing profile actions. The [selector](../categories/selectors.py) resolves the personal budget and reads each catalogue once. It groups active children under active roots loaded from the same budget, orders records by creation time and primary key, and counts all archived rows in the corresponding list. The [template](../templates/categories/settings.html) renders the parent's color and the child's own icon using shared style filters. Reading the overview leaves the budget revision and records untouched.
+
+**Category forms.** GET `/settings/categories/create/` or `/settings/categories/<id>/edit/` returns an owned draft, active top-level parent choices and the budget revision as a decimal string. POST to the same URL with the revision and the applicable fields. The [form](../categories/forms.py) normalizes names, validates the level and shared style IDs, and checks active name uniqueness. It rejects parent changes or inherited attribute submissions during child editing. The [view](../categories/views.py) delegates writes to the existing category services, which check the revision again under the budget lock. Field validation returns 422, stale revisions return 409, and successful writes return 201 for creation or 200 for editing. A single shared modal uses the returned draft revision and reloads the overview after success. No fresh revision is fetched automatically after a failed or uncertain save.
+
+**Income source forms.** GET `/settings/sources/create/` or `/settings/sources/<id>/edit/` returns the draft revision and saved source data when editing. The [form](../categories/forms.py) shares the catalogue name and style fields and validates normalized names against the reserved label and active source names using the source service's helpers. POST submits only the revision, name, icon and color. The [view](../categories/views.py) resolves active owned sources and calls the existing source services. It follows the category form response and retry contract. Saved style remains intact on rename. Source creation produces a catalogue record without a payout schedule or receipt.
+
+**Catalogue archive actions.** The [action views](../categories/action_views.py) accept CSRF-protected POST requests for category archive, restoration and deletion or source archive and restoration. A request without a confirmation signature returns a read-only proposal with the affected names, retained archived children and budget revision. A restoration conflict returns an unsigned proposal and field errors for conflicting names. After corrections, request a new signed proposal and confirm it separately. The confirmed POST delegates to the existing service and rechecks the proposal under the budget lock. A stale revision or mismatched confirmation returns 409. The selector groups archived children under owned roots and independently archived children under active parents, deriving counts from the materialized rows.
+
+### Future modules
 
 - Planning stores expectations and supports future periods, templates and annual comparisons.
 - Accounts track real balances and movements. Envelopes assign money across accounts.

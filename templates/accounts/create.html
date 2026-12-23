@@ -1,0 +1,144 @@
+<dialog id="create-account" class="modal" aria-labelledby="create-account-title">
+  <form method="post" id="create-account-form" action="{% url 'account_create' %}" data-save
+        data-custom-submit data-validate="{% url 'validate_account_create' %}"
+        data-token-url="{% url 'account_creation_token' %}" data-revision="{{ overview.budget.revision|stringformat:'d' }}">
+    {% csrf_token %}
+    <input type="hidden" name="creation_token" value="{{ creation_token }}">
+    <input type="hidden" name="edit_token" disabled>
+    <div class="modal-header">
+      <h2 id="create-account-title">Создать счёт</h2>
+      <button type="button" class="modal-close" aria-label="Закрыть" data-close>×</button>
+    </div>
+    <div class="modal-body">
+      <div class="account-fields">
+        {% include "shared/field.html" with field=form.name %}
+        <div>
+          {% include "shared/field.html" with field=form.account_type %}
+          <p id="account-type-hint" class="account-hint" data-type-hint></p>
+        </div>
+        <div data-bank>
+          {% include "shared/field.html" with field=form.bank_name %}
+          <datalist id="account-banks">
+            {% for bank in bank_suggestions %}<option value="{{ bank }}"></option>{% endfor %}
+          </datalist>
+        </div>
+        <div class="opening-fields" data-create-only>
+          {% include "shared/field.html" with field=form.opening_amount money=True %}
+          {% include "shared/field.html" with field=form.opening_date %}
+        </div>
+        <div class="current-account" data-edit-only>
+          <p>Текущий баланс</p>
+          <div class="opening-fields">
+            <div class="locked-balance">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/></svg>
+              <strong data-current-balance></strong>
+            </div>
+            <button type="button" class="btn" disabled>
+              <svg aria-hidden="true"><use href="#account-scales"/></svg>Сверить баланс
+            </button>
+          </div>
+          <button type="button" data-correction disabled>Исправить начальный остаток</button>
+        </div>
+        {% include "shared/field.html" with field=form.comment %}
+        <div class="account-settings">
+          <label class="choice">{{ form.include_in_total.label }} {{ form.include_in_total }}</label>
+          <label class="choice">{{ form.include_in_budget.label }} {{ form.include_in_budget }}</label>
+          <p class="account-hint" data-create-only data-savings-hint hidden>Для накопительных счетов по умолчанию выключено.</p>
+          <label class="choice">{{ form.is_default.label }} {{ form.is_default }}</label>
+          <div class="field" data-edit-only data-replacement hidden>
+            <label for="id_replacement_id">Новый основной счёт</label>
+            <div class="control">
+              <select id="id_replacement_id" name="replacement_id" disabled required>
+                <option value="" selected>Выбери счёт</option>
+                {% for group in groups %}
+                  {% for account in group.accounts %}
+                    <option value="{{ account.pk }}">{{ account.name }}</option>
+                  {% endfor %}
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          {% if form.is_default.field.disabled %}
+            <p class="account-hint">Первый счёт станет основным.</p>
+          {% endif %}
+        </div>
+      </div>
+      <div class="account-design">
+        <div>
+          <label class="design-label" for="{{ form.icon_id.id_for_label }}">Иконка</label>
+          {{ form.icon_id }}
+        </div>
+        <fieldset>
+          <legend class="design-label">Цвет</legend>
+          {{ form.color_id }}
+        </fieldset>
+        <div class="account-preview">
+          <h3>Предпросмотр</h3>
+          <div class="tile">
+            <div class="pic">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d=""/></svg>
+            </div>
+            <div class="identity">
+              <h4>
+                <span data-name></span>
+                <span class="tag" data-default hidden>По умолчанию</span>
+                <span class="tag out" data-excluded hidden>Вне бюджета</span>
+              </h4>
+              <p data-description></p>
+            </div>
+            <div class="preview-balance">
+              <svg aria-hidden="true"><use href="#balance-eye"/></svg>
+              <span data-amount></span>
+            </div>
+            <svg class="arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+          </div>
+        </div>
+      </div>
+      <p class="feedback-error" role="alert" hidden></p>
+      {% include "accounts/recovery.html" %}
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" data-close>Отмена</button>
+      <button type="submit" class="btn" disabled>Создать</button>
+    </div>
+  </form>
+</dialog>
+{% include "shared/confirm.html" with dialog_id="replace-default" title="Сделать счёт основным?" description="Новый счёт станет основным вместо текущего. Остатки на других счетах не изменятся." submit="Сделать основным" %}
+<dialog id="confirm-edit" class="modal" aria-labelledby="confirm-edit-title">
+  <form method="dialog">
+    <div class="modal-header">
+      <h2 id="confirm-edit-title">Подтвердить изменения?</h2>
+      <button type="button" class="modal-close" aria-label="Закрыть" data-close>×</button>
+    </div>
+    <div class="modal-body">
+      <p data-confirm-account></p>
+      <table>
+        <thead>
+          <tr><th scope="col">Что изменится</th><th scope="col">Было</th><th scope="col">Станет</th></tr>
+        </thead>
+        <tbody>
+          <tr data-default-change hidden>
+            <th scope="row">Основной счёт</th>
+            <td data-before-default></td>
+            <td data-after-default></td>
+          </tr>
+          <tr>
+            <th scope="row">Всего на счетах</th>
+            <td data-before-total></td>
+            <td data-after-total></td>
+          </tr>
+          <tr>
+            <th scope="row">Средства в бюджете</th>
+            <td data-before-budget></td>
+            <td data-after-budget></td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="account-hint">Остатки на счетах не изменятся.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" value="cancel" autofocus>Отмена</button>
+      <button class="btn" value="confirm">Сохранить</button>
+    </div>
+  </form>
+</dialog>
