@@ -1,6 +1,14 @@
 # Interface requirements
 
+**Project-wide rule (D246).** Keep controls for unimplemented features visible in their intended positions. Make them visibly and semantically disabled, with no tooltips or activation messages. Keep working navigation available.
+
 Use live balances, saved colors, shared component dimensions and the interface typeface throughout. The [scope review](ROADMAP.md#personal-mvp-scope-review) governs release timing for the designs below. In the MVP use account and envelope cards, standard group ordering, temporary collapse state and manual warning navigation. Version 1.0 adds alternate views, manual ordering, saved collapsed groups, tags, transaction templates, tips, automatic rotation, savings comparison links, the spending donut chart and previous-month comparisons.
+
+## Reading the designs
+
+- Shared interface. Start with [visual direction](#visual-direction), [controls](#shared-controls-d237), [dialogs](#modal-dialogs), [colors](#shared-palette) and [icons](#icon-picker).
+- Block 4. Review [Accounts](#accounts-overview), [creation](#account-creation), [stale forms](#stale-forms), [field limits](#block-4-text-fields), [Settings](#settings) and [categories](#categories). Check the [stage plan](DEVELOPMENT_PLAN.md#block-4-stages) before implementing controls shown in later designs.
+- Design history. Interview numbers identify earlier reviews. Use the [decision log](DECISIONS.md) to trace revisions. A preview can show features from several releases.
 
 ## Visual direction
 
@@ -14,13 +22,13 @@ Use live balances, saved colors, shared component dimensions and the interface t
 
 Combine a modern financial dashboard with a friendly character. The [approved app icon](design/baksik-app-icon-v1.png) keeps the diagonal composition of the [original](../Baks-icon-diagonal.png) and updates Baksik to match the approved character. Pair a Nvelope wordmark with a graphic mark. Keep amounts easy to scan. Use concise neutral Russian labels and friendly informal singular phrasing in mascot tips.
 
-**Baksik (Q919–Q925).** Follow the [MVP illustration inventory](ROADMAP.md#dedicated-interview-round--baksik-illustrations). Use the same transparent illustration in both themes. Use one shared neutral Baksik for all event and reaction artwork in the MVP. Convey each outcome through the message and available actions. Omit the mascot from routine creation, editing, deletion and confirmation dialogs. Expressions and messages must remain kind and nonjudgmental, including during deficits and overspending.
+**Baksik (Q919–Q925).** Follow the [MVP illustration inventory](ROADMAP.md#baksik-illustrations). Use the same transparent illustration in both themes. Use one shared neutral Baksik for all event and reaction artwork in the MVP. Convey each outcome through the message and available actions. Omit the mascot from routine creation, editing, deletion and confirmation dialogs. Expressions and messages must remain kind and nonjudgmental, including during deficits and overspending.
 
 Offer manual switching between light and dark themes. Use balanced spacing and compact planning and history tables. Use folded-paper cards in the MVP. Version 1.0 adds switching between lists and cards.
 
 Use consistent 1 px card outlines and matching corner radii across all pages, including Home. Use pale blue outlines with soft shadows in light mode and muted teal outlines with minimal shadows in dark mode.
 
-Keep Baksik at the right of the daily allowance banner at the scale of the first concept. Retain the folded-paper envelope design. Increase margins and spacing between sections. Show each new Baksik scene directly in the approved interface mockup (Q973). The [Home preview](design/home-baksik-v2.png) shows Baksik dropping a gold coin into a mint envelope. The revised grip in the Home preview was accepted.
+Keep Baksik at the right of the daily allowance banner at the scale of the first concept. Retain the folded-paper envelope design. Increase margins and spacing between sections. Show each new Baksik scene directly in the approved interface mockup (Q973). The [Home preview](design/home-baksik-v2.png) shows Baksik dropping a gold coin into a mint envelope. Use the revised grip shown in this preview.
 
 Let users choose three to six favorite envelopes for Home. Provide a link to the full collection. Increase spacing between panels while preserving the amount of information shown.
 
@@ -62,17 +70,17 @@ Pass a bound Django field to [shared/field.html](../templates/shared/field.html)
 
 ### Approved logo
 
-Keep the approved [concept 14 silhouette](design/logo-concepts-04.png), combining the gold coin from [11 and the envelope from 13](design/logo-concepts-03.png). Favor petrol and darken the pale mint envelope in dark mode.
+Keep the concept 14 silhouette with the gold coin from concept 11 and the envelope from concept 13. Favor petrol and darken the pale mint envelope in dark mode.
 
 Use [14B, bottom row](design/logo-14-comparison.png) in both themes. Keep the subtle gradient, diagonal paper folds, darker teal in dark mode and gold coin. Verify the mark at actual navigation size during implementation.
 
-Set the Nvelope wordmark in Fredoka 700 at normal width (100), paired with mark 14B in both themes. See row B of the [font specimen](design/logo-font-specimen.png) for the actual lettering. The [sidebar comparison](design/logo-sidebar-01-fredoka.png) approximates it. Use Manrope as the provisional interface typeface (D231). Review sizes and weights at actual scale on desktop and mobile.
+Set the Nvelope wordmark in Fredoka 700 at normal width (100), paired with mark 14B in both themes. See row B of the [font specimen](design/logo-font-specimen.png) for the actual lettering. Use Manrope as the provisional interface typeface (D231). Review sizes and weights at actual scale on desktop and mobile.
 
 ### Desktop Home
 
 Use two columns on wide screens with generous spacing. Place all eight sections in a full-width top bar with an icon beside each label. Show the five latest transactions and a “Все операции” button opening the full history. Limit row text to the category and amount. Omit dates and account names on Home. The Operations section will carry the details.
 
-Use the [approved combined layout](design/home-combined.png). Place the daily allowance and quick actions beside the monthly summary. Run one row of favorites across both columns. Below it, place recent activity and savings on the left and upcoming payments on the right. Place a shortfall warning directly above payments when applicable.
+Use the [approved combined layout](design/home-five-favorites.png). Place the daily allowance and quick actions beside the monthly summary. Run one row of favorites across both columns. Below it, place recent activity and savings on the left and upcoming payments on the right. Place a shortfall warning directly above payments when applicable.
 
 Let users select up to three savings goals for Home and open “Все накопления”. With fewer than three selected goals, show only the selected goals and an “Добавить цель” button below them. Omit empty goal cards. See the [dark Home preview](design/home-dark.png) for two goals. Show up to five upcoming payments, earliest due first, and link to “Все платежи”.
 
@@ -100,184 +108,53 @@ The first use of the [shared dialog](../templates/shared/dialog.html) is passwor
 
 ### Envelopes
 
-Group envelopes under collapsible headings for required, everyday, discretionary, savings and reserve envelopes. Default to cards and remember the user's last choice of cards or list. Show total allocated, unallocated funds, required top-up against the plan and funds in savings. Offer “Создать конверт”, “Распределить” and “Перераспределить”.
+Group envelopes under collapsible headings for required, everyday, discretionary, savings and reserve envelopes. Use cards in the MVP. Version 1.0 adds a list and remembers the selected view. Show total allocated, unallocated funds, required top-up against the plan and funds in savings. Offer “Создать конверт”, “Распределить” and “Перераспределить”.
 
-Show the icon, name, prominent current balance, monthly plan, spending to date, spending progress and a favorite star on spending cards. Search by name, filter by type, tags, favorites and balance status, and sort by name, balance or custom order.
+Show the icon, name, prominent current balance, monthly plan, spending to date, spending progress and a favorite star on spending cards. Search by name, filter by type, favorites and balance status, and sort by name or balance. Version 1.0 adds tag filters and custom ordering.
 
 Prefer compact cards with small envelope icons. Keep the count and total balance visible in each group heading even when collapsed. Combine savings and reserves in one summary line while showing separate balances in the sidebar. Place Baksik beside prioritized warnings in the summary. Version 1.0 adds optional tips. Both views share the same favorites.
 
 Spending percentages show the share of the monthly plan spent. Goal progress shows how much has been saved toward a target. Opening an envelope here extends the Home dialog with editing, archiving and full movement history.
 
-Keep the [grouped table](design/envelopes-list-v2.png) with numeric spending percentages and progress bars for targets. Use the intermediate card layout with compact spending text in [light](design/envelopes-light.png) and [dark](design/envelopes-dark.png) themes. Keep the balance prominent. Under the name show “Потрачено 0 из 5 000 ₽ · 0%”. Without a monthly plan, show only the balance and spent amount, e.g. “Потрачено 0 ₽”. Omit the denominator and percentage.
+In 1.0, use the [grouped table](design/envelopes-list-v2.png) with numeric spending percentages and progress bars for targets. Keep spending text compact in both themes. Keep the balance prominent. Under the name show “Потрачено 0 из 5 000 ₽ · 0%”. Without a monthly plan, show only the balance and spent amount, e.g. “Потрачено 0 ₽”. Omit the denominator and percentage.
 
 For the full overview, stack groups vertically with three equal columns on wide screens. Additional envelopes add rows. Keep incomplete rows left aligned and preserve the size and shape of the shared envelope icon across cards. Use a soft gradient behind Baksik.
 
 Use the [approved group sidebar and cards](design/envelopes-sidebar-v2.png) below the full-width banner. Keep the main navigation at the top. Show “Все” and five groups with balances. Keep group collapse controls in the full overview. Reuse the [Home](design/home-five-favorites.png) banner gradient and spacing between panels. Preserve the existing Envelopes banner height. Use white pictograms on uniform envelope icons and label the combined savings and reserve balance “Отложено”.
 
-The [savings presentation](design/envelopes-savings.png) and [dark everyday cards](design/envelopes-everyday-dark.png) are approved. Keep the thin dark-theme outlines. Both views share the banner, sticky group sidebar and toolbar. Switching views preserves the selected group, search query, filters, sort order and favorites. Preserve each envelope's chosen icon and color across views despite illustration differences.
+The [savings presentation](design/envelopes-savings.png) and [dark everyday cards](design/envelopes-everyday-dark.png) are approved. Keep the thin dark-theme outlines. In 1.0, both views share the banner, sticky group sidebar and toolbar. Switching views preserves the selected group, search query, filters, sort order and favorites. Preserve each envelope's chosen icon and color across views despite illustration differences.
 
 Keep group backgrounds and equal card dimensions across groups at a given viewport size. Avoid an empty row for optional statuses. The [approved card layout](design/envelopes-inline.png) places status beside the balance and progress beside the target. The two-column detail illustrates card contents only. Retain three columns on wide screens.
 
 Use the approved [light](design/envelopes-overview-light.png) and [dark](design/envelopes-overview-dark.png) overviews as the current references. Wrap names to two lines, then use an ellipsis. Reveal the full name on hover and in details. Show the full amount, reducing its type size only within readable limits. If the warning cannot fit beside the amount, replace its text with a colored icon. Show the explanation on hover or activation.
 
-Use the [approved list spacing](design/envelopes-list-v4.png) with separate spending and goal column headings. The list uses dashes for missing plan and percentage values and keeps actual spending visible.
+In 1.0, use the [approved list spacing](design/envelopes-list-v4.png) with separate spending and goal column headings. The list uses dashes for missing plan and percentage values and keeps actual spending visible.
 
-With multiple warnings, advance every eight seconds, pause on hover and offer manual navigation and pause. Hide rotation controls for a single message.
+Offer one action to collapse or expand all five fixed groups. Empty groups retain their heading, zero total and “Создать конверт” action. Version 1.0 adds tags for custom groupings.
 
-Offer one action to collapse or expand all five fixed groups. Empty groups retain their heading, zero total and “Создать конверт” action. Use tags for custom groupings.
+Show one warning at a time. Prioritize negative balances, upcoming required payment shortfalls, overspending and unallocated funds, in that order. In the MVP, let users navigate warnings manually. Version 1.0 adds automatic rotation every eight seconds with pause on hover, a pause control and manual navigation. Hide rotation controls for a single message. Omit the all-warnings link. Tips and achievements have the lowest priority.
 
-Baksik shows one message. Prioritize negative balances, then shortfalls for upcoming required payments, spending above plan, unallocated funds and finally tips or achievements. Automatically rotate multiple warnings in priority order in the same space. Omit the “Все предупреждения” link.
-
-Remember each group's collapsed state across visits. In edit mode, allow dragging whole groups and reordering envelopes within their own groups. Keep active envelopes with zero balances visible. Omit a hide-zero filter. When a user tries to add a seventh favorite, open a dialog listing the six current favorites and let the user choose which to replace. Canceling keeps the selection intact.
+Keep the group order fixed and collapse state local to the current visit in the MVP. In 1.0, remember collapsed groups across visits and allow dragging groups and reordering envelopes within groups in edit mode. Keep active envelopes with zero balances visible. Omit a hide-zero filter. When a user tries to add a seventh favorite, open a dialog listing the six current favorites and let the user choose which to replace. Canceling keeps the selection intact.
 
 Use the [four approved statuses](design/envelopes-states.png) with icons and labels. Amber indicates a funding gap, berry indicates spending above plan, red indicates a negative balance and green indicates a reached goal. When both overspending and a negative balance apply, prioritize the deficit on the card and show both in details.
 
-Use Baksik with a calculator on Envelopes. The [updated scene](design/envelopes-baksik-v1.png) is an illustration reference only. Use the approved group sidebar and combined “Отложено” total for the actual layout. With no warnings, show only the illustration in the MVP. Version 1.0 may show a brief tip when enabled. Turning off tips keeps Baksik and important financial warnings visible. Track artwork in the [dedicated interview round](ROADMAP.md#dedicated-interview-round--baksik-illustrations).
+Use Baksik with a calculator on Envelopes. The [updated scene](design/envelopes-baksik-v1.png) is an illustration reference only. Use the approved group sidebar and combined “Отложено” total for the actual layout. With no warnings, show only the illustration in the MVP. Version 1.0 may show a brief tip when enabled. Turning off tips keeps Baksik and important financial warnings visible. Track artwork in the [illustration inventory](ROADMAP.md#baksik-illustrations).
 
 ### Create and edit envelopes
 
 Open a centered dialog above the dimmed page. Require a name, type, icon and color. Briefly explain each type and preselect the originating group when applicable. Start with no icon or color selected. Offer a broad curated palette without custom colors. Generate the folded envelope gradient and theme variants from the chosen color. Update the preview as the user edits.
 
-Offer optional linked categories, tags, description and favorite status. Keep monthly planning separate. For savings goals require the target amount and offer a deadline. Follow the [creation and editing rules](BUSINESS_LOGIC.md#envelope-creation-and-editing) for conflicts and type changes. Offer “Создать” and “Создать и пополнить”.
+Offer optional linked categories, description and favorite status. Tags follow in 1.0. Keep monthly planning separate. For savings goals require the target amount and offer a deadline. Follow the [creation and editing rules](BUSINESS_LOGIC.md#envelope-creation-and-editing) for conflicts and type changes. Offer “Создать” and “Создать и пополнить”.
 
 Use two columns with fields on the left and appearance and preview on the right. Group all 80 colors by hue. Different envelopes may share an icon and color. Disable both creation actions until all required fields are complete and explain what is missing. Reuse the overview card component in the preview, including its rectangular envelope, proportions, pictogram, gradient, spacing and inline goal progress.
 
-Keep all [40 original colors](design/envelope-palette.md), their saturation, eight groups and automatic theme variants. Add new shades without replacing existing ones.
+#### Shared palette
 
-**Q804–Q808.** Keep the ten warm and pastel additions. Share the expanded palette across envelopes, accounts, expense categories and income sources. Use the same pictogram style for every color in both themes.
+Use the [shared palette and selection rules](design/envelope-palette.md) for accounts, envelopes, expense categories and income sources. Show all 80 colors in 10 columns and 8 rows on desktop. Show names on hover and keyboard focus. Omit printed labels, numbers and hex codes. The [light](design/create-palette-80-light.png) and [dark](design/create-palette-80-dark.png) previews illustrate manual selection. Ignore the six early icon shortcuts (D210).
 
-Use the [shared palette](design/envelope-palette.md) and a consistent thin dark outline around white pictograms. Show all 80 colors in 10 columns and 8 rows on desktop. Show names on hover and keyboard focus. Omit printed labels, numbers and hex codes. The [light](design/create-palette-80-light.png) and [dark](design/create-palette-80-dark.png) mockups show a manual selection. The six icon shortcuts are illustrative.
+#### Icon picker
 
-**Q814–Q817, Q819–Q823.** Share the full icon library across envelopes, accounts, expense categories and income sources. Scroll through 15 named groups in the MVP. Defer keyword and synonym search until after the MVP. Use uniform rounded strokes in the theme’s foreground color in the library. On colored envelopes use white strokes with the approved dark outline. Omit visible names and numbers for individual icons. Give each control an accessible name.
-
-**Group order.** Home and housing, food and drink, transport, health and medicine, beauty and personal care, clothing and accessories, family and children, pets, entertainment and hobbies, travel, education and work, technology and communications, finance and banking, gifts and celebrations, nature and sports.
-
-**Q818 resolved by Q916.** Use a single “Выбрать иконку” control that displays the confirmed icon. Omit recent shortcuts.
-
-**Q824–Q826.** Number and label icons on review sheets only. Keep the product picker free of visible per-icon names and numbers. Choose the size of each group separately.
-
-**Group 1 · Home and housing approved (Q827).** All 24 icons, including the revised chair, are approved. [Light](design/icons-home-review-light.png) and [dark](design/icons-home-review-dark.png) sheets. [SVG symbols](design/icons-home.svg).
-
-**Group 2 · Food and drink (Q828–Q833, Q838).** All 40 approved. Slot 39 uses the packet of chips (39A).
-
-| Food and drink | Light | Dark |
-| --- | --- | --- |
-| 01–40 [SVG symbols](design/icons-food.svg) | [Light](design/icons-food-approved-light.png) | [Dark](design/icons-food-approved-dark.png) |
-
-
-**Group 3 · Transport (Q834–Q836, Q839).** All 29 [SVG symbols](design/icons-transport.svg) approved.
-
-| Transport | Light | Dark |
-| --- | --- | --- |
-| 01–12 Vehicles and car costs | [Light](design/icons-transport-1-light.png) | [Dark](design/icons-transport-1-dark.png) |
-| 13–24 Public transport and other modes | [Light](design/icons-transport-2-light.png) | [Dark](design/icons-transport-2-dark.png) |
-| 25–29 Car sharing, car insurance, fine, tow truck and garage | [Light](design/icons-transport-3-light.png) | [Dark](design/icons-transport-3-dark.png) |
-
-**Group 4 · Health and medicine (Q837, Q840–Q842, Q844, Q849).** All 32 [SVG symbols](design/icons-health.svg) approved, including the revised contact lens, braces and massage drawings.
-
-| Health and medicine | Light | Dark |
-| --- | --- | --- |
-| 01–12 | [Light](design/icons-health-1-light.png) | [Dark](design/icons-health-1-dark.png) |
-| 13–24 | [Light](design/icons-health-2-light.png) | [Dark](design/icons-health-2-dark.png) |
-| 25–32 | [Light](design/icons-health-3-v2-light.png) | [Dark](design/icons-health-3-v2-dark.png) |
-| Revised 25–27 | [Light](design/icons-health-review-light.png) | [Dark](design/icons-health-review-dark.png) |
-
-**Group 5 · Beauty and personal care (Q843, Q845–Q847, Q850–Q851, Q856).** All 29 remaining [SVG symbols](design/icons-beauty.svg) approved. Review numbers 29, 31 and 32 were removed. Deodorant retains review number 30.
-
-| Beauty and personal care | Light | Dark |
-| --- | --- | --- |
-| 01–12 Hair, shaving and makeup | [Light](design/icons-beauty-1-v2-light.png) | [Dark](design/icons-beauty-1-v2-dark.png) |
-| 13–24 Nails, fragrance, skin and body care | [Light](design/icons-beauty-2-v3-light.png) | [Dark](design/icons-beauty-2-v3-dark.png) |
-| 25–28 and 30 | [Light](design/icons-beauty-final-additions-light.png) | [Dark](design/icons-beauty-final-additions-dark.png) |
-
-
-**Group 6 · Clothing and accessories (Q848, Q852–Q854, Q857, Q862).** All 36 [SVG symbols](design/icons-clothing.svg) approved.
-
-| Clothing and accessories | Light | Dark |
-| --- | --- | --- |
-| 01–12 Clothing | [Light](design/icons-clothing-1-light.png) | [Dark](design/icons-clothing-1-dark.png) |
-| 13–24 Footwear and accessories | [Light](design/icons-clothing-2-light.png) | [Dark](design/icons-clothing-2-dark.png) |
-| 25–36 Additions | [Light](design/icons-clothing-3-v2-light.png) | [Dark](design/icons-clothing-3-v2-dark.png) |
-| Revised 25, 30, 32, 33 and 36 | [Light](design/icons-clothing-review-light.png) | [Dark](design/icons-clothing-review-dark.png) |
-
-**Group 7 · Family and children (Q855, Q858–Q860, Q863).** All 32 [SVG symbols](design/icons-family.svg) approved.
-
-| Family and children | Light | Dark |
-| --- | --- | --- |
-| 01–12 Family and baby care | [Light](design/icons-family-1-light.png) | [Dark](design/icons-family-1-dark.png) |
-| 13–24 Play, school and pocket money | [Light](design/icons-family-2-light.png) | [Dark](design/icons-family-2-dark.png) |
-| 25–32 Additions | [Light](design/icons-family-3-light.png) | [Dark](design/icons-family-3-dark.png) |
-
-**Group 8 · Pets (Q861, Q864–Q866, Q868–Q869).** All 32 [SVG symbols](design/icons-pets.svg) approved. Slot 01 uses paw 01A.
-
-| Pets | Light | Dark |
-| --- | --- | --- |
-| 01–12 Animals | [Light](design/icons-pets-1-v2-light.png) | [Dark](design/icons-pets-1-v2-dark.png) |
-| 13–24 Care and supplies | [Light](design/icons-pets-2-light.png) | [Dark](design/icons-pets-2-dark.png) |
-| 25–32 Additions | [Light](design/icons-pets-3-light.png) | [Dark](design/icons-pets-3-dark.png) |
-
-
-**Group 9 · Entertainment and hobbies (Q867, Q870–Q872, Q874, Q879).** All 33 remaining [SVG symbols](design/icons-hobbies.svg) approved. Removed review numbers 27, 30 and 31. Embroidery retains number 32.
-
-| Entertainment and hobbies | Light | Dark |
-| --- | --- | --- |
-| 01–12 Entertainment | [Light](design/icons-hobbies-1-light.png) | [Dark](design/icons-hobbies-1-dark.png) |
-| 13–24 Hobbies | [Light](design/icons-hobbies-2-light.png) | [Dark](design/icons-hobbies-2-dark.png) |
-| 25–26, 28–29 and 32–36 | [Light](design/icons-hobbies-final-light.png) | [Dark](design/icons-hobbies-final-dark.png) |
-
-
-**Group 10 · Travel (Q873, Q875–Q877, Q880, Q885).** All 32 [SVG symbols](design/icons-travel.svg) approved. Slot 27 uses skier 27A.
-
-| Travel | Light | Dark |
-| --- | --- | --- |
-| 01–12 Documents, luggage and navigation | [Light](design/icons-travel-1-light.png) | [Dark](design/icons-travel-1-dark.png) |
-| 13–24 Accommodation and activities | [Light](design/icons-travel-2-light.png) | [Dark](design/icons-travel-2-dark.png) |
-| 25–32 Additions | [Light](design/icons-travel-3-v2-light.png) | [Dark](design/icons-travel-3-v2-dark.png) |
-
-
-**Group 11 · Education and work (Q878, Q881–Q883, Q886).** All 31 [SVG symbols](design/icons-education.svg) approved. Keep children’s activities in Family and children.
-
-| Education and work | Light | Dark |
-| --- | --- | --- |
-| 01–12 Education | [Light](design/icons-education-1-light.png) | [Dark](design/icons-education-1-dark.png) |
-| 13–24 Work | [Light](design/icons-education-2-light.png) | [Dark](design/icons-education-2-dark.png) |
-| 25–31 Additions | [Light](design/icons-education-3-light.png) | [Dark](design/icons-education-3-dark.png) |
-
-**Group 12 · Technology and communications (Q884, Q887–Q889, Q891, Q896).** All 32 [SVG symbols](design/icons-tech.svg) approved, including the revised e-reader and smart speaker.
-
-| Technology and communications | Light | Dark |
-| --- | --- | --- |
-| 01–12 Devices | [Light](design/icons-tech-1-light.png) | [Dark](design/icons-tech-1-dark.png) |
-| 13–24 Connectivity, services and accessories | [Light](design/icons-tech-2-light.png) | [Dark](design/icons-tech-2-dark.png) |
-| 25–32 Additions | [Light](design/icons-tech-3-v2-light.png) | [Dark](design/icons-tech-3-v2-dark.png) |
-| Revised 28 and 29 with Finance 21 | [Light](design/icons-tech-finance-review-light.png) | [Dark](design/icons-tech-finance-review-dark.png) |
-
-**Group 13 · Finance and banking (Q890, Q892–Q894, Q896–Q897, Q902).** All 32 [SVG symbols](design/icons-finance.svg) approved. Slot 31 uses the ruble on a cushion (31B).
-
-| Finance and banking | Light | Dark |
-| --- | --- | --- |
-| 01–12 Money and payments | [Light](design/icons-finance-1-light.png) | [Dark](design/icons-finance-1-dark.png) |
-| 13–24 Savings, borrowing and bills | [Light](design/icons-finance-2-v2-light.png) | [Dark](design/icons-finance-2-v2-dark.png) |
-| Revised 21 with Technology 28 and 29 | [Light](design/icons-tech-finance-review-light.png) | [Dark](design/icons-tech-finance-review-dark.png) |
-| 25–32 Additions | [Light](design/icons-finance-3-v2-light.png) | [Dark](design/icons-finance-3-v2-dark.png) |
-
-
-**Group 14 · Gifts and celebrations (Q895, Q898–Q900, Q903–Q904).** All 32 [SVG symbols](design/icons-gifts.svg) approved, including the revised surprise and balloons.
-
-| Gifts and celebrations | Light | Dark |
-| --- | --- | --- |
-| 01–12 Gifts | [Light](design/icons-gifts-1-v2-light.png) | [Dark](design/icons-gifts-1-v2-dark.png) |
-| 13–24 Celebrations | [Light](design/icons-gifts-2-v2-light.png) | [Dark](design/icons-gifts-2-v2-dark.png) |
-| Revised 12 and 14 | [Light](design/icons-gifts-review-light.png) | [Dark](design/icons-gifts-review-dark.png) |
-| 25–32 Additions | [Light](design/icons-gifts-3-light.png) | [Dark](design/icons-gifts-3-dark.png) |
-
-**Group 15 · Nature and sports (Q901, Q905–Q907, Q909).** All 36 [SVG symbols](design/icons-nature.svg) approved.
-
-| Nature and sports | Light | Dark |
-| --- | --- | --- |
-| 01–12 Nature and outdoor activities | [Light](design/icons-nature-1-light.png) | [Dark](design/icons-nature-1-dark.png) |
-| 13–24 Sports | [Light](design/icons-nature-2-light.png) | [Dark](design/icons-nature-2-dark.png) |
-| 25–36 Additions | [Light](design/icons-nature-3-light.png) | [Dark](design/icons-nature-3-dark.png) |
+Use one control for the confirmed icon (Q916). Follow the [catalogue order](../shared/icons.json) across all four object types. Give each icon an accessible name. Hide individual names and numbers in the picker. See the [approved groups](#icon-review-history). Use rounded strokes in the theme foreground in the picker and white strokes with a thin dark outline on colored envelopes. Defer keyword and synonym search until after the MVP.
 
 **Desktop icon picker (Q909–Q917).** All 482 icons in 15 groups are approved. Use layout A. Keep the title, left navigation and bottom actions fixed while the continuous eight-column grid scrolls. Selecting a group scrolls to its heading.
 
@@ -287,16 +164,17 @@ Use the [shared palette](design/envelope-palette.md) and a consistent thin dark 
 
 **Mobile icon picker (provisionally approved, stage 3.8).** Use five columns and a group dropdown above the grid. Selecting a group scrolls to its heading. Keep the title, dropdown and actions fixed while the icon list scrolls. Use the same selection and confirmation behavior as on desktop. Revisit the layout after testing it in the application.
 
-
 Highlight the pending selection with a mint background, outline and checkmark. Apply it only on “Выбрать”. Cancel discards the pending change. Reopening scrolls to the confirmed icon and highlights it.
 
 Use [IconField](../shared/icons.py) on a Django form, render the field with its label and include `{{ form.media }}` after the theme stylesheet. Set the initial value to the saved symbol ID when editing. The [catalogue](../shared/icons.json) supplies the group, accessible name and SVG path. Use the validated ID to look up the symbol in `ICONS_BY_ID`. A group change only navigates the list. Only a confirmed icon change marks the parent dialog as edited.
 
+#### Envelope links and actions
+
 Required, everyday and discretionary envelopes can link multiple scheduled payments, including new ones created from this flow.
 
-Light references include [icon picker](design/picker-icons.png), [categories](design/picker-categories.png) and [payments](design/picker-payments.png). The MVP omits the search field in both icon picker references.
+See the light [categories](design/picker-categories.png) and [payments](design/picker-payments.png) dialogs. Use the [shared icon picker](#icon-picker) without search in both themes.
 
-**Approved dark dialogs.** See [everyday](design/create-everyday-dark.png), [required](design/create-required-dark.png), [savings](design/create-savings-dark.png), [icons](design/picker-icons-dark.png), [categories](design/picker-categories-dark.png) and [payments](design/picker-payments-dark.png).
+**Approved dark dialogs.** See [everyday](design/create-everyday-dark.png), [required](design/create-required-dark.png), [savings](design/create-savings-dark.png), [categories](design/picker-categories-dark.png) and [payments](design/picker-payments-dark.png).
 
 Show current envelope assignments in the category picker. Select all children when selecting a parent and allow individual exclusions. Show a partial selection when appropriate. Use “Платежи” with a selected count and monthly total. List one-time payments separately. Preserve the draft during payment creation and return to the picker with the new payment selected. If creation of the envelope is canceled, ask whether to retain the new payment without a link.
 
@@ -333,7 +211,7 @@ The following views span multiple releases. See the [MVP requirements](PRD.md) f
 | View | Key information and actions |
 | --- | --- |
 | Dashboard | Total funds in accounts, period income and expenses, available budget, savings progress, recent transactions and upcoming bills. |
-| Accounts | Drag to reorder within type groups, toggle balance visibility and choose a default account for new transactions. Support cards and list views, both grouped by account type. Show per-account history and a balance chart in details. |
+| Accounts | Group cards by account type, toggle balance visibility and choose a default account for new transactions. Version 1.0 adds a grouped table and manual ordering within groups. Show per-account history and a balance chart in details. |
 | Today | One shared daily allowance, spent amount, remaining amount, progress and remaining days. Show the excess as a negative balance with a text warning. |
 | Monthly plan | Income by source and expenses by category with plan, actual and variance columns. Show potential savings and a separate contribution plan. |
 | Envelopes | Show the monthly plan, spending to date, current balance and suggested top-up during allocation. Support manual reallocation and overspending alerts. |
@@ -357,9 +235,9 @@ Show each goal's net monthly growth as its actual result against plan, including
 
 ## Monthly planning
 
-**Q740–Q745.** Keep the three stacked tables from the [first draft](design/planning-draft-light.png). The five-column summary was too dense. Expand spending groups by default. Keep borders around plan amounts, including calculated totals. Name the previous month in the copy action, for example “Скопировать апрель”. In savings show “Накоплено”, “Цель”, “Рекомендация” and “План”. Add “Факт” once the month starts.
+Keep three stacked tables (D177). Expand spending groups by default. Keep borders around plan amounts, including calculated totals. Name the previous month in the copy action, for example “Скопировать апрель”. In savings show “Накоплено”, “Цель”, “Рекомендация” and “План”. Add “Факт” once the month starts.
 
-**Q746–Q750.** Reserve a full banner for Baksik. Omit “Как рассчитано”. Keep the section totals beside their headings and provisionally retain the row spacing and hierarchy from the [second draft](design/planning-draft-light-v2.png). Selecting an outlined spending group subtotal reveals its categories for manual edits. Recalculate the subtotal from those edits without redistributing amounts automatically.
+**Q746–Q750.** Reserve a full banner for Baksik. Omit “Как рассчитано”. Keep the section totals beside their headings and treat the draft row spacing and hierarchy as provisional. Selecting an outlined spending group subtotal reveals its categories for manual edits. Recalculate the subtotal from those edits without redistributing amounts automatically.
 
 Keep the banner with Baksik pinned while the tables scroll. Show “Остаток по плану” on the left and “Можно отложить” for planned savings capacity. When the planned remainder is negative, change the left label to “Дефицит по плану” and show its amount in red. The [updated light draft](design/planning-draft-light-v4.png) uses the approved labels. The [approved Planning preview](design/planning-baksik-v1.png) shows Baksik marking a desk calendar with a pencil.
 
@@ -441,21 +319,19 @@ Offer review now or later when a month ends. Show income, planned and actual spe
 
 **Q421–Q430 approved behavior.** Provide “Создать счёт”, “Перевести средства” and “Сверить балансы” at the top. Keep the mint-to-blue gradient banner. Retain the [Accounts scene with a bank card](design/accounts-baksik-v1.png) provisionally. Show “Всего на счетах” for the headline account total and “Средства в бюджете” for allocation-eligible funds. These are independently configured totals. See [account reporting](PRD.md#account-reporting).
 
-Offer card and table layouts and remember the chosen mode. Group accounts by their type in both modes. Show account name, saved icon and color, current balance, optional bank, account type and a default-account marker where applicable. Use a distinct account card style with shared gradients, corners and outlines. Omit favorite controls and all card-number digits. Let the user conceal balances globally or for an individual account. Concealment is a visual preference independent of account inclusion settings. Show current balances on the overview and place dated balance history and trends in account details.
-
-**Q430 original layout concepts.** [A — ungrouped cards](design/accounts-concept-a.png), [B — grouped cards](design/accounts-concept-b.png), and [C — bank-grouped table](design/accounts-concept-c.png).
+Use the [account release scope](DEVELOPMENT_PLAN.md#block-4-stages). Version 1.0 remembers the chosen mode. Show account name, saved icon and color, current balance, optional bank, account type and a default-account marker where applicable. Use a distinct account card style with shared gradients, corners and outlines. Omit favorite controls and all card-number digits. Let the user conceal balances globally or for an individual account. Concealment is a visual preference independent of account inclusion settings. Show current balances on the overview and place dated balance history and trends in account details.
 
 **Q431–Q437 approved composition.** Adopt the two-column account cards from B and table structure from C. Group all accounts by type in either view and remove the grouping selector. Show the number of accounts and sum of balances in each group heading. Keep one global balance-visibility eye next to the page title, individual visibility controls, “По умолчанию” and “Вне бюджета” labels. Use fictional accounts with headline funds of 205,000 RUB and budget-eligible funds of 165,000 RUB. Preserve the same saved account icon colors across presentation modes.
 
 **Q438–Q444 approved previews.** MVP cards in [light](design/accounts-cards-light.png) and [dark](design/accounts-cards-dark.png), version 1.0 type-grouped table in [light](design/accounts-list-light.png) and [dark](design/accounts-list-dark.png). All four show the same three groups and their sums. Align spacing and typography with the approved shared components during implementation.
 
-Use cards on the first visit and remember the selected display mode thereafter. Display groups only when they contain at least one active account. Users may collapse a type group during the current visit, with all groups expanded on the next visit. Keep the “Архив” link at the bottom with the archived account count. The global visibility control conceals all monetary amounts on the overview, including both headline amounts, group totals and individual account balances. The individual controls affect the selected account's displayed balance only.
+Keep cards as the first-visit default in 1.0. Display groups only when they contain at least one active account. In the MVP, place the default account first within its group. Sort all remaining cards within each group by creation time, newest first, regardless of the opening balance date (D245). Users may collapse a type group during the current visit, with all groups expanded on the next visit. Keep the “Архив” link at the bottom with the archived account count. The global visibility control conceals all monetary amounts on the overview, including both headline amounts, group totals and individual account balances. The individual controls affect the selected account's displayed balance only.
 
 ## Account creation
 
-Explain the difference between correcting the opening balance and adjusting today's balance.
+Explain the difference between correcting the opening balance and adjusting today's balance. In 0.1.0, offer a separate opening correction while the account has only its opening movement. Show the previous and proposed amount, date and affected totals. Require confirmation and allow cancellation. Keep the current balance read-only.
 
-**Q445–Q455 and Q457–Q463 approved behavior.** Use a centered two-column modal, with account data and inclusion settings on the left and shared icon and palette pickers and a live account-card preview on the right. Require a unique active name and show duplicate-name feedback directly below the name field. Show a brief explanation of the selected type. Bank name is optional, with suggestions from the user's previously entered banks, and is omitted for cash accounts. Start the opening balance at zero and allow the user to enter its observed date today or in the past. The user manually chooses the icon and palette color. Disable creation until all required inputs are valid. Show a default-account switch and replace the previous default when a different account is selected. Require one default account whenever active accounts exist.
+**Q445–Q455 and Q457–Q463 approved behavior.** Use a centered two-column modal, with account data and inclusion settings on the left and shared icon and palette pickers and a live account-card preview on the right. Require a unique active name and show duplicate-name feedback directly below the name field. Show a brief explanation of the selected type. Offer “Другой” as a fixed choice without an extra type name field. Bank name is optional, with suggestions from the user's previously entered banks, and is omitted for cash accounts. Start the opening balance at zero, reject negative amounts for every account type and allow the user to enter its observed date today or in the past. The user manually chooses the icon and palette color. Disable creation until all required inputs are valid. Show a default-account switch and replace the previous default when a different account is selected. Require one default account whenever active accounts exist.
 
 Provide separate switches “Учитывать в общей сумме на счетах” and “Использовать средства в бюджете”. Both default to enabled for ordinary accounts. For a newly created savings account, default the budget-inclusion switch to disabled while keeping headline inclusion enabled. The user may explicitly enable budget inclusion. Savings accounts may optionally be linked to savings envelopes. Borrowed funds always remain ineligible.
 
@@ -500,6 +376,22 @@ Default the chart to the last seven days and history to the current calendar mon
 ## Return after inactivity (version 1.0)
 
 Show elapsed inactivity and reconcile accounts first. For each savings and reserve envelope show its previous amount and require confirmation or correction. Preview the envelopes that will reset, combined savings and reserves and the remaining amount to distribute. Let the user retain unpaid bills and skip missed occurrences in bulk. Offer planning from today. Label missing and partially recorded periods separately.
+
+For manual account and top-level category creation, start with no type selected and require an explicit choice. Presets supply the root type. Subcategories inherit it (D261).
+
+Display dates as DD.MM.YYYY and times in 24-hour HH:MM format unless additional precision is needed (D263).
+
+Disable account creation submission while pending. Preserve the draft and key on network failure. Retry with the same key and issue a new one for the next independent form (D268).
+
+## Stale forms
+
+D267 keeps the form open with entered values intact. Explain the conflict and offer cancellation or refresh. Warn before a refresh would discard edits. Never overwrite automatically. Show a fresh preview and request confirmation again if financial figures changed.
+
+## Block 4 text fields
+
+D259 limits account, category, subcategory and income source names to 100 characters and optional bank names to 150. Allow multiline account comments up to 1,000 characters. Validate lengths in the browser, on the server and in PostgreSQL. Trim outer spaces from names, preserve case and reject line breaks and whitespace-only names. Allow an omitted bank. Never silently truncate input on save. Show an error below an overlong field and retain the input for correction. When shortening a long name for display, keep its full value accessible. Treat all user text as plain text and escape it on output.
+
+If an icon or color is missing, display a neutral fallback without changing the saved selection. Review the fallback appearance with the owner during mockup approval (D262).
 
 ## Account fields
 
@@ -553,7 +445,7 @@ The [light income form](design/income-entry-light.png) uses named source tiles a
 
 Open a centered dialog with a large, focused amount field and green accent. Show the optional source, receiving account, date and optional comment. Default to the primary account or the account that opened the form. Preview current and projected account and unallocated balances. For excluded accounts show “Доход будет учтён в статистике, но не будет доступен для распределения по конвертам.”
 
-Show up to six sources ranked by receipt count over the last 90 days, breaking ties by latest use. Fill remaining slots with the newest sources without duplicates. Allow inline creation by name alone. Users may set frequency and estimates later or record income without a source.
+Show up to six sources ranked by receipt count over the last 90 days, breaking ties by latest use. Fill remaining slots with the newest sources without duplicates. Allow inline creation by name alone. Use the same name-based styling as in Settings (D253). For duplicate names, offer the existing active source. Explain that “Без источника” is reserved. Request a new name when restoring a source whose name is taken. Users may set frequency and estimates later or record income without a source.
 
 For a future date offer an expected payout in the plan. Show only the nearest open payout for the selected source with its date and expected amount if known. Preselect an exact date and amount match and allow removal. “Получено” in the plan opens the linked form with the source, expected amount if known and today's date. Allow matching and unlinking during edits. Follow the [receipt rules](BUSINESS_LOGIC.md#pay-schedules-and-receipts).
 
@@ -597,15 +489,21 @@ Use four groups on one page. Apply simple preferences immediately. Preview the i
 - “Профиль” shows the username, optional display name for the Home greeting, password change and sign-out.
 - “Бюджет” covers the allowance mode and payout dates. Show the projected allowance and effective date before confirmation.
 - “Категории расходов” uses an expandable category and subcategory list with icons, names and default envelopes. Offer creation, editing and archiving. Place the archive below the list.
-- “Источники доходов” supports creation, editing, schedules and archiving. Offer cancellation or reassignment of future payouts before archiving.
+- “Источники доходов” supports creation, editing, schedules and archiving. Offer cancellation or reassignment of future payouts before archiving. Only the name is required from the user. Suggest a preset icon and color for known names or a standard income icon and color otherwise. Allow editing both. Stop automatic styling after a manual selection in the current form. Preserve the saved style when renaming a source (D253).
 
 Keep the sun and moon switch beside the bell in all eight sections (D235). On desktop, align both controls to the right of the page title row. On mobile, keep both beside the logo. Show the month selector only on [Home](design/home-five-favorites.png). Default to light, apply changes immediately and store the preference in the user profile across devices. Omit a separate appearance group in Settings.
 
 ## Categories
 
+Require distinct names across all active expense categories and subcategories in the same budget, including different branches (D247). Apply the account name rules (D243, D270) on creation, rename and restoration.
+
+Show the parent color on every subcategory without a separate color picker. Allow individual icon changes. Offer spending type selection only on top-level categories (D249). Future charts use the parent color for the entire branch. Chart layout and access to detailed breakdowns remain open (D248).
+
+Before confirming a category archive, show the names and count of affected subcategories. For a child under an archived parent, explain that the parent must be restored first. Prompt for replacement names on restoration conflicts. Offer direct deletion of unused categories and subcategories in both active and archived lists. Require explicit confirmation naming the entry and warning that deletion is permanent (D251). Allow cancellation throughout. Follow the [archive rules](BUSINESS_LOGIC.md#archiving).
+
 Start with an editable preset or an empty list. Presets cover housing, food, transport, health, beauty, clothing, home, pets, leisure, education, communication, subscriptions, gifts, debt payments and other expenses. Income sources include salary, advances, bonuses, cashback, interest, side work, gifts and other income.
 
-Allow two levels. Support creating categories during entry, editing names, icons and colors, reordering, choosing default envelopes, archiving, merging and moving transactions between categories. Apply the same controls to presets.
+Allow two levels. In block 4, support editing names and icons, archiving and restoration. Only top-level categories control branch color and spending type. Apply the same rules to selected presets. Allow inline category creation during expense entry in 0.2.0 and default envelope selection in 0.3.0. Version 1.0 adds manual ordering, merging and moving transactions in bulk.
 
 ## History
 
@@ -641,7 +539,7 @@ Require restoration before editing or deleting an archived account's transaction
 
 ### History controls across releases
 
-Search comments. Filter by period, amount, account, category, envelope, transaction type and tags. Sort by date or amount, group by day, week or month and show filtered totals. Support bulk recategorization and export of selected records to Excel or CSV.
+Search comments. Filter by period, amount, account, category, envelope, transaction type and tags. Sort by date or amount, group by day, week or month and show filtered totals. Version 1.0 adds bulk recategorization and export of selected records to Excel or CSV.
 
 Allow editing the amount, date, time, account, category, envelope and comment. Offer the new default envelope when changing categories. Confirm expense deletion. Preview before-and-after values for negative balances, completed periods, affected reserves and linked financial movements. Keep comment edits simple. Version 1.0 adds duplication and 30-day recovery.
 
@@ -681,4 +579,26 @@ Each tag page shows linked envelopes, savings, spending by category, transaction
 
 For the [grocery scenario](BUSINESS_LOGIC.md), display “Available in groceries · 3,000 RUB” in the envelope and “Below plan · 8,000 RUB” in the monthly report.
 
-Check [responsive layouts](ROADMAP.md#dedicated-interview-round--responsive-design) during development.
+Check [responsive layouts](DEVELOPMENT_PLAN.md#how-to-deliver-a-block) during development.
+
+## Icon review history
+
+The [interactive review](design/icon-picker-review.html) preserves all 482 approved names, paths and IDs. The [catalogue test](../tests/test_icon_picker.py) compares them with the [runtime catalogue](../shared/icons.json). See [D192 to D210](DECISIONS.md#palette-icons-and-illustrations) for artwork revisions.
+
+| Group | Icons | SVG source |
+| --- | ---: | --- |
+| Home and housing | 24 | [Symbols](design/icons-home.svg) |
+| Food and drink | 40 | [Symbols](design/icons-food.svg) |
+| Transport | 29 | [Symbols](design/icons-transport.svg) |
+| Health and medicine | 32 | [Symbols](design/icons-health.svg) |
+| Beauty and personal care | 29 | [Symbols](design/icons-beauty.svg) |
+| Clothing and accessories | 36 | [Symbols](design/icons-clothing.svg) |
+| Family and children | 32 | [Symbols](design/icons-family.svg) |
+| Pets | 32 | [Symbols](design/icons-pets.svg) |
+| Entertainment and hobbies | 33 | [Symbols](design/icons-hobbies.svg) |
+| Travel | 32 | [Symbols](design/icons-travel.svg) |
+| Education and work | 31 | [Symbols](design/icons-education.svg) |
+| Technology and communications | 32 | [Symbols](design/icons-tech.svg) |
+| Finance and banking | 32 | [Symbols](design/icons-finance.svg) |
+| Gifts and celebrations | 32 | [Symbols](design/icons-gifts.svg) |
+| Nature and sports | 36 | [Symbols](design/icons-nature.svg) |

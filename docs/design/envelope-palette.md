@@ -1,6 +1,6 @@
 # Shared palette for envelopes, accounts, expense categories and income sources
 
-The [runtime catalogue](../../shared/palette.json) follows the approved visual order below. Use [PaletteField](../../shared/palette.py) on a Django form and include `{{ form.media }}` after the theme stylesheet. Render the radio group in a fieldset with a visible legend. Pass the two-digit color ID as the initial value when editing. For new records leave selection empty until the user chooses. Use the ID from the validated form to look up the theme shades in `COLORS_BY_ID`.
+The [runtime catalogue](../../shared/palette.json) follows the approved visual order below. Use [PaletteField](../../shared/palette.py) on a Django form and include `{{ form.media }}` after the theme stylesheet. Render the radio group in a fieldset with a visible legend. Pass the two-digit color ID as the initial value when editing. Start with no color selected for manually created accounts, envelopes and top-level expense categories. Preset categories supply a color. Subcategories always inherit the current parent color. For new income sources, suggest the matching catalogue color or the fallback and allow an override. Preserve saved styling on rename (D248, D252, D253). Use the ID from the validated form to look up the theme shades in `COLORS_BY_ID`.
 
 The [widget](../../shared/templates/shared/palette.html) uses the front shade for each swatch. The [stylesheet](../../static/shared/palette.css) switches to six columns with four visible rows and internal vertical scrolling when the available width is below 400 CSS pixels. On opening, scroll to the saved selection if present. Theme changes replace the shade without changing the selected radio value.
 
@@ -21,7 +21,7 @@ The [light form](create-palette-80-light.png) and [dark form](create-palette-80-
 68 67 36 09 37 77 69 38 39 40
 ```
 
-**Approved Q798–Q803.** Preserve all 40 original shades and their theme variants, including Wine and Olive. The original sheets used eight rows of five for comparison. Compare the [light cards](envelope-palette-light.png) and [dark cards](envelope-palette-dark.png). IDs, names and hexadecimal values are review labels only. The product grid follows the [overview layout](../UI_UX.md#envelopes).
+**Approved Q798–Q803.** Preserve all 40 original shades and their theme variants, including Wine and Olive. IDs, names and hexadecimal values are review labels only. The product grid follows the [overview layout](../UI_UX.md#envelopes).
 
 Each theme lists the flap, front and shadow colors in that order. The samples show the front value beside the icon. The side gradient runs from flap to shadow. The pictogram is white. Check the final icons again at their rendered sizes.
 
@@ -87,7 +87,7 @@ Q805–Q806 approved the warm and pastel shades. Q807 supersedes the earlier mix
 
 ## Approved colors 51–80
 
-[Light samples](envelope-palette-51-80-light.png) and [dark samples](envelope-palette-51-80-dark.png).
+See the full [light](envelope-palette-80-light.png) and [dark](envelope-palette-80-dark.png) sheets for these colors.
 
 | ID | Color | Light | Dark |
 | --- | --- | --- | --- |

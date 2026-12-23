@@ -1,36 +1,16 @@
 # Roadmap
 
-## Current status
-
-The MVP interview is complete. Work has started on the 0.1.0 skeleton. No milestone has been verified yet. Use the [development plan](DEVELOPMENT_PLAN.md) for tasks, [requirements](PRD.md#approved-personal-mvp) for scope and [business rules](BUSINESS_LOGIC.md) for calculations.
+See the [development plan](DEVELOPMENT_PLAN.md) for current progress and tasks, [requirements](PRD.md#approved-personal-mvp) for scope and [business rules](BUSINESS_LOGIC.md) for calculations.
 
 ## Interview history
 
-See the [decision log](DECISIONS.md) for individual approvals. The following ranges identify related requirements and mockups.
+The [decision log](DECISIONS.md) records approvals through Q1062. Screen references live in [interface requirements](UI_UX.md), including the [palette](design/envelope-palette.md) and [icon picker](UI_UX.md#icon-picker). Q100 in the first-use round refers to Q1001. The [April walkthrough](TESTING.md#april-budget-walkthrough) defines expected results through May rollover.
 
-| Questions | Approved scope |
-| --- | --- |
-| Q344–Q420 | [Funding](UI_UX.md#funding-suggestions), manual reallocation, deficit coverage, upcoming payments and allowance cases. Include financial movement history in the MVP. Defer user-facing settings history, including previous names. |
-| Q421–Q530, Q687–Q702 | [Accounts](UI_UX.md#accounts-overview), transfers, reconciliation, archive and details. Defer chart tooltips and archive search beyond the MVP. |
-| Q531–Q616, Q703–Q739 | [Transactions](UI_UX.md#history), direct editing, confirmed deletion, split expenses, income matching and corrections across reviewed months. |
-| Q617–Q666, Q740–Q787 | [Planning](UI_UX.md#monthly-planning), [Savings](UI_UX.md#savings-overview) and [monthly analytics](UI_UX.md#monthly-analytics). |
-| Q667–Q686, Q788–Q797 | [Settings](UI_UX.md#settings), access, funding limits, empty envelopes, zero allowance and archiving the last account. |
-| Q798–Q997 | Shared palette, icons, character references and page artwork below. Q916 resolved the picker shortcut question (Q818). |
-| Q998–Q1020 | [First use](UI_UX.md#sign-in-and-first-use), [welcome step](design/setup-welcome-v1.png), empty Home, [shared dialogs](UI_UX.md#modal-dialogs) and [dark Home warning](design/home-dark-amber.png). The abbreviated Q100 answer refers to Q1001. |
-| Q1021–Q1035 | [April walkthrough through May rollover](TESTING.md#april-budget-walkthrough). Expected results agreed, execution pending. |
-| Q1036–Q1062 | [Architecture](ARCHITECTURE.md), [security](SECURITY.md), [testing](TESTING.md), [deployment](DEPLOYMENT.md) and owner review after each feature block. |
+The MVP includes financial movement history. Settings history, previous names, account chart tooltips, archive search and icon search follow later. Check laptop and mobile layouts during implementation (Q995).
 
-## Dedicated interview round · Envelope palette
+## Baksik illustrations
 
-Approved through Q813. See the [shared palette and desktop previews](design/envelope-palette.md).
-
-## Dedicated interview round · Shared icon library
-
-Approved through Q917. See the [482 icons and desktop picker](UI_UX.md#create-and-edit-envelopes). Icon search remains deferred beyond the MVP.
-
-## Dedicated interview round · Baksik illustrations
-
-Use the [approved turnaround](design/baksik-turnaround-v10.png) as the master reference for proportions, colors and markings. The smaller forehead spot appears on the viewer's right in the front view. Use the [approved expressions](design/baksik-expressions-v1.png) for facial cues. Use the [four paw gestures](design/baksik-paws-v1.png) and [six tail poses](design/baksik-tail-v1.png) for body language. Keep pink paw pads and an unclothed base character with scene-specific accessories.
+Follow the [character references](UI_UX.md#visual-direction). The smaller forehead spot appears on the viewer's right in the front view.
 
 ### MVP illustration inventory (Q972)
 
@@ -50,25 +30,6 @@ Item 12 ([empty budget](design/home-empty-v1.png)) was approved during first use
 **19–27 — one shared neutral placeholder.** Use the same [neutral Baksik](design/baksik-neutral.png) wherever an illustration accompanies income receipt, goal completion, either monthly outcome, a deficit, a payment shortfall, overspending, unallocated money or an application error. Keep contextual messages, amounts, priorities and actions. Defer dedicated reactions. Routine dialogs stay free of illustrations.
 
 **After MVP.** Defer artwork for 06 Transactions, 10 Settings/Profile, 11 initial setup, 13–16 first actions for accounts, envelopes, income and planning, and 17–18 empty archives. Share one box scene across both archives later. These decisions affect artwork only.
-
-## Dedicated interview round · Responsive design
-
-Q995 moves laptop and mobile browser reviews into development. Check layouts as each page is implemented.
-
-## Product discovery checklist
-
-- [x] Define the audience, budgeting method and initial platform.
-- [x] Agree on planning, envelope funding, savings, daily allowance and reminder principles.
-- [x] Establish the English documentation set and update process.
-- [x] Define account types, opening balances, reconciliation, archiving, transfers and fees.
-- [x] Define transaction entry, categories, splits, refunds, scheduled confirmations, shared tags and history controls.
-- [x] Define correction rules for reviewed months and archived references.
-- [x] Define MVP account inclusion and ordinary overdrafts. Review partial refunds in 1.0 and credit cards later.
-- [x] Define analytics areas, calendar, comparisons and optional savings insights.
-- [x] Confirm the expense report layout, comparison defaults, split tags and analytics export formats.
-- [x] Agree on MVP scope, navigation, locale, rollout and milestones.
-- [x] Agree on the monthly walkthrough and shared screen behavior. Verify edge cases during development.
-- [x] Agree on technical architecture, security, testing and deployment.
 
 ## Agreed release stages
 

@@ -1,5 +1,15 @@
 # Financial rules
 
+## Budget calendar
+
+D266 applies to all financial modules and scheduled jobs. Resolve the financial date centrally on the server in the budget time zone. Each day starts at local midnight and each month starts at local midnight on the first. Preserve existing financial dates when the zone changes. Device time zones can inform an initial suggestion only. Travel never changes the budget zone automatically.
+
+## Monetary amounts
+
+D258 applies to all current and future financial modules. Store amounts in rubles to the kopeck. Use Decimal throughout, never float. Keep extra precision for intermediate calculations and round only as specified by the applicable financial rules.
+
+Accept a comma or a period as the decimal separator and spaces between groups of thousands. Reject more than two fractional digits, exponential notation, NaN and infinity before conversion or storage. Apply field-specific sign and zero rules. Check each resulting balance against the [storage range](DATABASE.md) before saving. Reject the entire operation on overflow.
+
 ## Plans, funding and spending
 
 The plan describes intentions. An envelope records money assigned to a purpose. Analytics compares recorded activity with the plan. An expected paycheck supports planning. Only received funds can be allocated.
@@ -38,7 +48,7 @@ Record one manually entered expense with one paying account and one or more line
 
 An expense paid directly with pre-assigned savings held in a budget-excluded account reduces the actual account balance, the selected savings envelope balance and the recorded savings portion outside the budget by the same amount. It appears in category analytics once and leaves the daily allowance unchanged when fully covered by these savings. An expense from unassigned out-of-budget funds debits that account and records the actual category expense without reducing any envelope or ordinary unallocated funds. Show category validation before saving if a required category is missing.
 
-A category can suggest a default envelope. The user can override it per line. Use the category's spending type for reporting even when another envelope funds the purchase.
+A category can suggest a default envelope. The user can override it per line. Use the category's spending type for reporting even when another envelope funds the purchase. Each top-level expense category defines one spending type (required, everyday or discretionary) for itself and all its subcategories. Subcategories cannot override it (D249).
 
 Suggest the funding envelope's tags when recording an expense. Allow removal before saving. Later changes to envelope tags leave saved expenses intact. Reallocations never count as tagged spending. Users may tag individual lines. A tag applied only to one line contributes only that line's amount to the tag report.
 
@@ -78,6 +88,8 @@ Later income forecasts may suggest a monthly plan based on historical receipts. 
 ## Pay schedules and receipts
 
 Post actual income on the current or a past date. A future date can create an expected payout in the plan with no cash or allocation effect. A receipt may omit its income source. Include it once in actual income under “Без источника”. Creating a source by name alone creates no schedule or estimate.
+
+On source creation, rename and restoration, trim and collapse spaces, reject blank names, preserve display case and compare without regard to case while keeping Е and Ё distinct (D243, D254). Reserve “Без источника” under the same comparison. Only active sources in the same budget compete for names. Category names are independent. Archived names may be reused. Require a replacement name on restoration conflicts.
 
 Offer only the nearest open payout for the selected source. Use the occurrence's revised date when present. Preselect a match when the receipt date and amount both match, and allow the user to decline. A matched receipt credits the receiving account once and counts toward the selected payout. An independent receipt leaves the expected payout open. Include additional income in actuals and the ordinary plan variance without a separate classification. Income in a budget-excluded account counts in income reports and increases that account's balance without increasing ordinary unallocated funds or triggering the [allocation prompt](#suggested-envelope-funding).
 
@@ -154,12 +166,16 @@ Keep overdue occurrences distinct from the next scheduled payment. Warn the user
 
 ## Accounts and reconciliation
 
+The account balance as of a date is the sum of effective signed movements through that date, including the opening movement once. The stored current balance must match this sum through today. See [MVP architecture](ARCHITECTURE.md) for synchronization and verification (D255).
+
 With no active accounts, keep planning and history accessible. Require an active account before posting actual transactions. Offer account creation or restoration.
 
 - Sum signed balances of accounts selected for the displayed total, including confirmed ordinary overdrafts. Exclude unused credit limits and keep mortgage and loan principal out of this calculation. Track credit card debt separately.
 - Reject transactions dated before the account's opening balance. Offer to correct the opening date with a warning about recalculating history.
 - Record an opening balance as a distinct event outside period income. Opening funds in eligible accounts are immediately available for allocation. Borrowed funds are ineligible.
-- Require a unique name among active accounts. Record the observed opening amount at the user-selected current or past date. Reject future opening dates. For a newly created savings account, exclude its funds from the budget by default and include them in the headline total. The user may explicitly enable budget inclusion. For ordinary accounts, default both independent inclusion switches to enabled. Keep borrowed funds excluded.
+- Require a unique name among active accounts. Reject negative opening balances for every account type at creation (D241). Record the observed opening amount at the user-selected current or past date. Reject future opening dates. For a newly created savings account, exclude its funds from the budget by default and include them in the headline total. The user may explicitly enable budget inclusion. For ordinary accounts, default both independent inclusion switches to enabled. Keep borrowed funds excluded.
+- On creation, rename and restoration, trim account names, collapse consecutive spaces to one and reject empty results. Preserve display case. Compare active names per budget without regard to case or account type. Keep Е and Ё distinct (D243).
+- In 0.1.0, allow correction of the opening amount and date only while the opening movement is the sole movement on the account (D242). Require a nonnegative amount and a date no later than today. Recheck eligibility at confirmation and update the original movement and affected totals atomically. Record no income, expense or adjustment.
 - Require exactly one default account whenever active accounts exist. Automatically designate the first account. Selecting a different default replaces the previous selection. When the current default is deselected or archived, require selection of another active account if one exists. With no active accounts, leave the default unset until the next account is created. After creation with a positive eligible opening balance, offer allocation; deferral leaves the opening balance recorded.
 - If an ordinary account would go negative, offer to change the account, record a missing transfer or income, reconcile the balance or explicitly confirm the overdraft. Envelope coverage cannot correct a cash account balance.
 - Verify after every financial operation that total funds in allocation-eligible accounts plus the recorded portion of savings already allocated to savings envelopes and held in budget-excluded accounts equals the sum of all signed envelope balances plus unallocated funds. The recorded outside-budget portion represents actual money already assigned to savings, never additional cash or ordinary unallocated funds. Include temporary deficits exactly once. Use allocation eligibility independently of dashboard visibility. For each excluded account, the recorded portion must be supported by its actual funds. A user explicitly chooses the purpose of a transfer that changes this portion.
@@ -196,6 +212,12 @@ Allow bulk marking of missed occurrences as skipped during reconciliation, with 
 Mark missing periods as No data and exclude them from averages, forecasts and habit analysis. Label partial periods as Incomplete data. Resume from today without requiring missing entries. Calculate the allowance from current funds and remaining days. Offer a plan for the rest of the month, including an editable copy of a previous plan if the current plan is still unapproved.
 
 ## Archiving
+
+**Expense category deletion (D251).** Allow permanent deletion of one unused active or archived category or subcategory after explicit confirmation. Preset origin and cosmetic edits do not count as use. Transaction history or approved plan references require archiving. Block deletion while any active or archived child, draft plan reference, envelope link or scheduled payment reference remains. Recheck ownership and dependencies at deletion time. Never cascade deletion.
+
+**Expense categories (D250).** Archiving a subcategory affects only that child. Before archiving a parent, show the count and names of all active children affected. Resolve active scheduled references across the affected branch first. On confirmation, archive the parent and those children atomically. Preserve account balances, actual spending, transaction history and approved plan history.
+
+Restoring a parent restores only children archived with it. Leave previously archived children archived. Require an active parent before individual child restoration. For any name conflict across the active category list, request a replacement name before restoring the group atomically. Canceling either action leaves all records unchanged.
 
 Allow the user to distribute a positive envelope balance across multiple active envelopes or move it to unallocated funds. Require the destinations to account for the full remaining balance before confirming reallocation and archiving together. Canceling leaves all balances and links unchanged. Reallocation is neither income nor spending.
 

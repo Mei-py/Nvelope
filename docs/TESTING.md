@@ -1,40 +1,48 @@
 # Verification scenarios
 
+On each screen, verify that controls for unimplemented features remain visible and disabled in both themes. Hover and focus must show no tooltip. Clicking, tapping or pressing Enter or Space must trigger no action or request (D246).
+
 Write tests alongside features at each [milestone](ROADMAP.md). At 0.1.0 verify that two users cannot access each other's financial records. At 0.8.0 verify the entire [personal MVP](PRD.md) workflow through the start of the next month, including carryover and reconciliation. Use pytest with PostgreSQL for server and financial tests. Cover every financial calculation, including rounding, boundary cases, overspending and rollover. Use Playwright for critical browser workflows. Run both suites in GitHub Actions on push. See [local checks](ENGINEERING.md#local-checks).
+
+## Personal budgets (D256, planned)
+
+See the [stage 4.1 review gates](BLOCK_4_DESIGN.md#review-gates). Inject a budget provisioning failure and verify that neither row persists for each supported creation path (D265). Use real commits without an enclosing test transaction masking autocommit. Check subsequent user saves create no duplicate budget. Test conflicting reuse of a creation key, stale default replacement, stale branch previews and detection of a missing zero opening.
+
+- Test a clean install and an upgrade with existing users. Verify one empty budget per user, preserved credentials, sessions and themes, and no duplicates when the backfill logic runs again.
+- Exercise Django admin user creation, `createsuperuser` and `create_user()`. Check automatic provisioning, duplicate rejection and protection against cascading user deletion. Verify no financial models in admin.
+- Use two budgets with identical names for accounts, categories and sources. Verify independent totals and defaults. Substitute foreign identifiers in pages, fragments, suggestions, previews, writes, archive actions and parent selection. Verify no disclosure or mutation.
+- Use separate PostgreSQL connections to race first accounts, default changes and repeated submissions. Verify one default per nonempty budget, atomic rollback and no duplicate movements.
 
 ## Skeleton verification
 
-Docker Desktop 4.103.0 and Compose v5.8.1 passed local verification on Windows with PostgreSQL 17. Run `docker compose config --quiet` and `docker compose up --build --wait --wait-timeout 120`. Windows denied binding port 5432, so the local .env uses POSTGRES_PORT=55438.
+| Local verification | Result after the port change |
+| --- | --- |
+| PostgreSQL / Django | 17 / 5.2.20 |
+| Host binding | `127.0.0.1:25438` |
+| Applied migrations | 20 |
+| pytest with Microsoft Edge | 58 passed |
 
-In a disposable Compose project, a marker row survived container recreation with `docker compose down` followed by `docker compose up --wait --wait-timeout 120`. All 15 Django migrations remained applied. The health endpoint returned HTTP 200. Django checks and all three tests passed with `python -m pytest -q --browser-channel msedge`. Hosted GitHub Actions with Chromium remains unverified.
+Run `docker compose config --quiet` and `docker compose up --build --wait --wait-timeout 120`. Check [local startup](../README.md#local-startup) and verify the binding with `docker compose port db 5432`. Local PostgreSQL occupied 5432 and Windows excluded the former port 55438. CI sets its own port.
+
+In a disposable project, verify that a marker row and applied migrations survive `docker compose down` followed by `docker compose up --wait --wait-timeout 120`. Expect HTTP 200 from `/health/`. Run `python -m pytest -q --browser-channel msedge` locally. Review hosted Chromium results separately in the pull request.
 
 ## Access verification
 
-Block 0.1.0.2 passed all 16 local tests with `python -m pytest -q --browser-channel msedge` on PostgreSQL 17. Playwright exercised sign-in, password visibility, password change and sign-out at 1366×768 and 390×844. Server checks included concurrent sign-ins with both mixed and invalid credentials. The test database started from scratch. Local Compose applied one access and three admin migrations over block 1. Django checks, migration consistency, pip check and Ruff passed.
-
-Financial record isolation awaits the first financial models. Review hosted Chromium results separately in the pull request.
+Test sign-in, password visibility, password changes and sign-out at 1366 by 768 and 390 by 844. Check concurrent sign-ins with mixed and invalid credentials. Verify fresh test database creation and upgrades over block 1. Check financial isolation when the first financial models ship.
 
 ## Shared shell verification
 
-Through stage 3.3, `python -m pytest -q --browser-channel msedge` passed 32 tests locally. Theme switching and notifications were exercised in all eight sections at widths of 320, 390 and 1366 CSS pixels. [Shell tests](../tests/test_shell.py) cover eight protected routes, desktop navigation, month and theme changes, notifications, and the mobile menu at 320 and 390 CSS pixels. Verify that opening “Ещё” immediately after narrowing the viewport works, Escape returns focus, and tapping Settings closes the menu. For stage 3.4, change the theme outside Home, navigate and reload, then sign in again in an independent browser session. Check that the first user's choice persists, a second user's choice stays independent and a failed save restores the previous appearance.
+Use the [local checks](ENGINEERING.md#local-checks) and the [verified baseline](#skeleton-verification). The shared control fixtures use test forms without application routes. Repeat picker checks in their first product forms.
 
-Stage 3.4 passed all 37 tests locally with the same command. Playwright verified the saved theme in an independent browser context with a phone viewport, including logout and sign-in. A simulated HTTP 500 verified rollback and retry. Server tests covered CSRF, ownership, invalid choices and duplicate rows. Local Compose applied `access.0002_userpreferences` and passed `python manage.py migrate --check`.
+- [Shell](../tests/test_shell.py). Check all eight protected routes, desktop navigation, month changes, themes and notifications at 320, 390 and 1366 CSS pixels. At both phone widths, open the mobile menu immediately after resizing. Escape restores focus and selecting Settings closes the menu.
+- Preferences. Change theme outside Home, navigate, reload, sign out and sign back in from an independent phone context. Check persistence and isolation between users. Simulate HTTP 500 and verify rollback and retry. Test CSRF, ownership, invalid choices and duplicate rows. Verify `access.0002_userpreferences` with `python manage.py migrate --check`.
+- [Controls](../tests/test_controls.py). Check both themes, keyboard input, disabled actions, field errors and narrow layout. A password validation error must preserve dark mode. Review sign-in, profile and password screens separately.
+- Dialogs. On Home and Settings, check the password dialog with Escape, backdrop and close button, draft retention, validation, failed submission, retry and automatic success dismissal. Test deletion confirmation without a financial write. Dismissing a success notice must leave the warning visible.
+- [Palette](../tests/test_palette.py). Compare all 80 IDs, their order, names and six shades each with the [specification](design/envelope-palette.md). Check invalid input, keyboard, pointer and narrow-screen theme changes. Restore every saved ID and accept `01` with its leading zero.
+- [Icons](../tests/test_icon_picker.py). Compare 482 IDs, names, paths and 15 groups with the [review snapshot](design/icon-picker-review.html). Check invalid input, both themes, keyboard navigation, group jumps, confirmation, cancellation, reopening and discarding a parent edit. Restore `nature-cottage` and validate a change to `home-house`.
+- Catalogue migration. Both flattened JSON catalogues matched the original CSV rows in order, including all 480 shade values.
 
-Stage 3.5 passed all 39 local tests with `python -m pytest -q --browser-channel msedge`. [The controls test](../tests/test_controls.py) renders a sample form in the browser without adding an application route. It checks both palettes, keyboard controls, disabled actions, field errors and narrow layout. The password form test verifies that the saved dark theme survives a validation error. Review the real sign-in, profile and password screens separately.
-
-Stage 3.6 passed 43 tests locally with `python -m pytest -q --browser-channel msedge`. Check the password dialog on Home and Settings, including Escape, backdrop and close button, draft retention, validation, failed submission, retry and automatic success dismissal. The test form checks the deletion confirmation and verifies that dismissing a success notice leaves the warning visible. No financial operation is performed.
-
-Stage 3.7 passed 46 tests locally using the same Edge command. [Palette tests](../tests/test_palette.py) compare all 80 IDs, their order, names and six shades per ID with the approved specification. They check invalid choices, keyboard and pointer interaction, and theme changes at narrow width. After the final contrast adjustment all three palette tests passed again. The widget is exercised in a test form until the first product form uses it.
-
-Stage 3.8 passed all 57 tests locally with Edge. [Icon picker tests](../tests/test_icon_picker.py) compare the 482 IDs, names, paths and 15 groups with the approved review snapshot. They cover invalid input, both themes, keyboard movement, group jumps, confirmation, cancellation, reopening and discarding an edit in a parent dialog. The test form has no application route. Recheck the picker in the first product form that uses it.
-
-Stage 3.9 passed all 57 tests locally with Edge. Flattening the grouped JSON reproduced every row of the previous CSV catalogue in order. A Django form rendered the saved `nature-cottage` selection and validated a change to `home-house`.
-
-Stage 3.10 passed all 57 tests locally with Edge. Flattening the nested palette reproduced all 80 CSV rows in order, including all 480 shade values. A Django form restored each saved ID and accepted `01` with its leading zero.
-
-### Stage 3.11 review
-
-All 58 tests passed locally with `python -m pytest -q --browser-channel msedge` after both review fixes. Ruff, dependency checks, Django system checks and migration checks passed. Hosted Chromium verification remains pending until push.
+### Dialog and deployment checks
 
 The [palette dialog test](../tests/test_palette.py) submits an empty color field to a simulated HTTP 422 endpoint. Check that one error describes all 80 radio buttons, focus moves to the first option and closing the dialog removes the error and its associations. The [password retry test](../tests/test_shell.py) checks that the accessible button name follows the visible action during saving and after a simulated HTTP 500.
 
@@ -55,6 +63,18 @@ The isolated Compose image loaded both JSON catalogues (15 groups, 482 icons and
 - Complete setup with a 10,000 RUB eligible opening balance and selected categories. Verify exactly one default account, 10,000 RUB available before allocation and zero actual income. Verify only selected categories exist and no envelopes are created automatically. Repeat with all presets and an empty list. Test optional income setup and both allowance modes.
 
 ## Settings
+
+- Stage 4.9.1 (planned): verify globally unique preset names across both levels, valid icon and color IDs, two-level nesting and inherited parent colors and spending types. Verify that loading the catalogue creates no user records.
+- Stage 4.9.2 (planned): validate income source preset and fallback IDs. Check known and unknown names, manual overrides followed by typing, and renaming. Verify both style IDs are stored and no schedule or estimate is created. Loading the catalogue must leave new budgets empty. Repeat for inline creation when income entry ships.
+- Reject blank source names and case or spacing variants of active duplicates and “Без источника”. Test concurrent creation, rename, archived name reuse and restoration conflicts. Allow distinct Е and Ё, other owners and matching expense category names. Verify inline entry offers the existing source when available (D254).
+
+
+- Reject duplicate active category names within one budget across roots, siblings, different parents and levels. Check creation, renaming and restoration with Cyrillic case variants, extra spaces, blank input and distinct Е and Ё. Preserve display case. Allow the same name in another budget or catalogue (D247, D270).
+- Change one subcategory icon and verify the parent and sibling icons stay unchanged. Change the parent color and verify all children reflect it in both themes with their icons intact. A direct submission cannot override a child color (D248).
+- For each spending type, verify that all subcategories use the parent type. Verify that changing the parent type updates the whole branch and that a direct submission cannot override a child type (D249).
+- Archive one child alone and verify its parent and siblings stay active. Check the parent archive preview excludes that child from its count and names. Confirm, then reject separate child restoration while the parent is archived. Restore the branch and verify the previously archived child stays archived (D250). Verify one fresh UUIDv4 per action, preservation of earlier batches, atomic rollback and clearing of both archive fields on restoration. Reject either field populated alone (D269).
+- Verify confirmed deletion and cancellation for unused active and archived categories and subcategories, including edited presets. Reject deletion with active or archived children, transaction history, approved or draft plan references, envelope links or scheduled payments as those modules ship. Add a dependency after preview and verify confirmation deletes nothing. Check cross-owner denial and no cascading deletes (D251).
+- Exercise parent and child name conflicts, cancellation, renaming and rollback on failure. Verify no partial changes. As scheduling and financial history ship, check scheduled references across the branch and unchanged balances, spending, transactions and approved plans.
 
 - In both desktop themes check the two-column layout and verify Profile omits Baksik in the MVP. Scroll long lists and verify both top cards scroll away. Check the mode and today’s available amount in both modes. Verify Budget hides payout dates in calendar mode without hiding source schedules. Expand indented subcategories, check each edit pencil and verify archive counts and inline expansion under the correct list.
 
@@ -153,11 +173,57 @@ The isolated Compose image loaded both JSON catalogues (15 groups, 482 icons and
 ## Accounts overview
 
 - With 205,000 RUB in headline-included accounts, of which 165,000 RUB is allocation eligible, verify the overview shows these two independently calculated totals. Switch an account's visual balance visibility and verify neither total nor envelope allocations change.
-- Switch cards and table and revisit Accounts. Verify the selected display mode persists, all active accounts appear exactly once grouped by type, and group counts and totals agree with their accounts. Verify the default and budget-excluded indicators and that account forms and overview omit favorite controls and card-number digits. Open account details to inspect the requested historical date without changing the current overview balance.
-- Visit Accounts for the first time and verify cards are selected. Collapse a group, revisit and verify all nonempty groups are expanded and empty groups are absent. Verify the archive link and count, including zero. Activate global concealment and verify headline, group and individual amounts are hidden without changing their calculated values. Check cards in the MVP and the additional display mode in 1.0.
+- Verify each active account appears on exactly one card in its type group and group counts and totals agree with the cards. Verify the default and budget-excluded indicators and that account forms and overview omit favorite controls and card-number digits.
+- In 0.2.0, open account details to inspect the requested historical date without changing the current overview balance.
+- In 1.0, switch between cards and table and revisit Accounts. Verify the selected mode persists and both views show identical groups, accounts, counts and totals.
+- Visit Accounts for the first time and verify cards are selected. Collapse a group, revisit and verify all nonempty groups are expanded and empty groups are absent. Verify the archive link and count, including zero. Activate global concealment and verify headline, group and individual amounts are hidden without changing their calculated values.
+
+## Monetary amounts (D258, planned)
+
+Accept `1 234,50`, `1234.5`, zero where allowed and `9999999999.99`. Reject `10000000000.00`, `1.230`, mixed separators, malformed groups, exponents, NaN and infinities. Verify a balance overflow by one kopeck leaves no partial writes. Keep intermediate precision until domain rounding applies.
+
+## Style identifiers (D262, planned)
+
+Check catalogue uniqueness, stable keys across revisions and reordering, valid formats, length bounds, leading zeros, both themes and preset references. Test database format checks, server rejection of unknown keys and raw SVG, HTML or HEX, inherited colors, and fallback rendering without writes or financial data in diagnostics. Verify reference migration before retiring keys.
+
+## Dates and times (D263 and D266, planned)
+
+Check the Europe/Moscow default on creation and upgrade, reject invalid IANA names and test Windows and Docker. Exercise local midnight across day, month and year boundaries, seasonal clock transitions and different budgets at the same UTC instant. Travel must leave the budget zone unchanged. Explicit zone changes must preserve saved financial dates.
+
+Verify that a backdated opening remains on its financial date across time zones and month boundaries. Check immutable creation times, updates including bulk writes, NULL archive times for active rows, microsecond precision, stable ordering on ties and localized display.
+
+## Fixed types (D261, planned)
+
+Check Russian labels and stored codes. Reject missing manual choices and unknown codes in forms and direct database writes. Test preset types, required root spending types, NULL child types and the opening-only movement constraint.
+
+## Account creation retries (D268, planned)
+
+Race identical submissions on independent PostgreSQL connections. Expect one account, one opening and one revision increment. Simulate a lost response and retry with stale revision and equivalent amount formatting. Check conflicting payloads, fresh keys, scope across budgets, rollback and retry, pending button state, draft preservation and no financial payloads in logs.
+
+## Financial write locks (D271, planned)
+
+Use independent PostgreSQL connections and explicit synchronization. Hold a budget lock and confirm a second writer in the same budget waits, even for a different object. Verify an ordinary read and a write in another budget can complete. After commit, check revision and retry handling against the new state. After a forced failure, verify lock release, unchanged balances and revision, and no partial writes. Exercise multiple accounts in opposite input orders with the same ascending lock order.
+
+## Budget revision (D267, planned)
+
+Test two tabs and independent connections. Verify initial zero, one increment per linked change and none for previews, reads, theme changes, cancellation, rollback or committed retries. Test stale drafts, refresh warnings, tampered confirmations, financial reconfirmation and a changed budget day with an unchanged revision.
+
+## Missing values (D260, planned)
+
+Check omitted and cleared bank names and comments round-trip as empty strings. Reject NULL for ordinary text, balances and switches. Verify zero openings, absent archive metadata, root parent references and inherited child properties. Verify missing-value labels never become stored defaults. When planning ships, check that copying fills unset amounts and preserves explicit zeros.
+
+## Block 4 text fields (D259, planned)
+
+Check the limit and one character beyond it for each 100, 150 and 1,000 character field in the browser, direct submissions and PostgreSQL. Verify trimmed names, preserved case, blank and multiline name rejection, omitted banks, multiline comments, inline errors with retained values, full-name access and escaping of HTML-like input.
 
 ## Account creation and editing
 
+- Planned (D255): compare stored balances with movements after creation, opening corrections, retries, rollback and concurrent writes. Test `python manage.py verify_balances` with matching balances and a deliberate mismatch in the test database. Verify detection without repair or sensitive output and no false mismatch during a concurrent commit.
+
+- Verify the four fixed account types. Create two accounts of type “Другой” and verify they appear in one group. Reject an unknown type on direct submission.
+- Create accounts across two types with opening dates in reverse creation order. Verify newest-first creation order within each group, with the default pinned first in its own group. Switch the default across groups and verify the former default returns to its creation position. Rename an account and verify the order stays unchanged.
+- For each account type, reject an opening balance of -0.01 RUB even on direct submission. Verify no account or movement is saved and the default stays unchanged. Accept zero and 0.01 RUB. Correct a 50,000 RUB opening to 55,000 RUB and change its date. Verify the same single movement, updated totals and zero income and spending. Check cancellation, negative amounts and future dates. Reject a stale confirmation if another movement was posted after preview, even if backdated.
+- Save `  Main  Card  ` as `Main Card`. Reject blank names and same-owner active duplicates such as `MAIN card` across types, including concurrent submissions. Allow case-only self-renames, different owners, archived name reuse and distinct Е and Ё spellings.
 - Create an ordinary account with a 10,000 RUB opening balance dated before today, manual icon and color, and both inclusion switches enabled. Verify the dated opening event increases eligible funds by 10,000 RUB and does not increase income. Defer allocation and verify the opening event remains recorded.
 - Create a savings account with an opening balance of 40,000 RUB. Verify headline funds increase by 40,000 RUB while budget funds do not increase with default settings. Verify its preview carries the outside-budget label and the budget switch initially displays off.
 - Reject a duplicate active account name, offer previous bank names in the optional bank field, and omit the bank field for cash accounts. Change the default account and verify the previous designation clears. Edit account details and confirm the current balance remains read-only in the preview with a separate reconciliation action.
@@ -280,6 +346,10 @@ The isolated Compose image loaded both JSON catalogues (15 groups, 482 icons and
 ## Modal dismissal
 
 Test the close button, backdrop click and Escape separately. Each closes an unchanged dialog immediately. With pending edits, canceling the confirmation keeps the values intact. Confirming discard closes the dialog without saving.
+
+## Financial regression scenarios
+
+Check these examples against the [business rules](BUSINESS_LOGIC.md).
 
 | Scenario | Expected result |
 | --- | --- |
