@@ -1,0 +1,26 @@
+<details class="catalogue-archive-details" id="category-archive">
+  <summary class="catalogue-archive">
+    <svg aria-hidden="true"><use href="#settings-archive"/></svg>Архив ({{ category_archive_count }})<svg aria-hidden="true"><use href="#settings-chevron"/></svg>
+  </summary>
+  <div class="catalogue-archive-list">
+    {% for group in archived_category_groups %}
+      <div class="catalogue-archive-group">
+        {% include "categories/archived_category_row.html" with category=group.category can_delete=group.can_delete children_count=group.children|length color_id=group.category.color_id only %}
+        {% for child in group.children %}
+          {% include "categories/archived_category_row.html" with category=child parent=group.category parent_archived=True can_delete=True color_id=group.category.color_id only %}
+        {% endfor %}
+        {% if group.children %}
+          <p class="catalogue-archive-note">Сначала восстанови «{{ group.category.name }}». Подкатегории, архивированные ранее, останутся в архиве.</p>
+        {% endif %}
+      </div>
+    {% endfor %}
+    {% for entry in archived_individual_categories %}
+      <div class="catalogue-archive-group">
+        {% include "categories/archived_category_row.html" with category=entry.category parent=entry.parent can_delete=entry.can_delete color_id=entry.parent.color_id only %}
+      </div>
+    {% endfor %}
+    {% if not archived_category_groups and not archived_individual_categories %}
+      <p class="catalogue-archive-empty">Здесь будут храниться архивные категории и подкатегории.</p>
+    {% endif %}
+  </div>
+</details>

@@ -19,10 +19,13 @@ INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "budgets",  # Give the transactional createsuperuser command precedence over auth.
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "access",
+    "accounts",
+    "categories",
     "shared",
 ]
 MIDDLEWARE = [

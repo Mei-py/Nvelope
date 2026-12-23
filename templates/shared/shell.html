@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="{% static 'shared/shell.css' %}">
   <link rel="stylesheet" href="{% static 'shared/controls.css' %}">
   <link rel="stylesheet" href="{% static 'shared/dialogs.css' %}">
+  {% block styles %}{% endblock %}
   <script defer src="{% static 'shared/dialogs.js' %}"></script>
   <script defer src="{% static 'shared/shell.js' %}"></script>
 </head>
@@ -38,6 +39,7 @@
   <main class="wrap" id="content">
     <div class="heading">
       <h1>{{ title }}</h1>
+      {% block heading_actions %}{% endblock %}
       {% if section == "home" %}
         <div class="month" hidden>
           <button type="button" aria-label="Предыдущий месяц"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>

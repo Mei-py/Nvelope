@@ -1,0 +1,171 @@
+{% extends "shared/shell.html" %}
+{% load static %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{% static 'categories/settings.css' %}">
+  <link rel="stylesheet" href="{% static 'shared/icon_picker.css' %}">
+  <link rel="stylesheet" href="{% static 'shared/palette.css' %}">
+  <link rel="stylesheet" href="{% static 'categories/category_form.css' %}">
+  <link rel="stylesheet" href="{% static 'categories/source_form.css' %}">
+  <link rel="stylesheet" href="{% static 'categories/catalogue_actions.css' %}">
+  <script defer src="{% static 'shared/icon_picker.js' %}"></script>
+  <script defer src="{% static 'shared/palette.js' %}"></script>
+  <script defer src="{% static 'categories/catalogue_form.js' %}"></script>
+  <script defer src="{% static 'categories/category_form.js' %}"></script>
+  <script defer src="{% static 'categories/source_form.js' %}"></script>
+  <script defer src="{% static 'categories/catalogue_actions.js' %}"></script>
+{% endblock %}
+
+{% block content %}
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="settings-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="settings-edit" viewBox="0 0 24 24"><path d="m14 5 5 5M4 20l5-1 12-12-5-5L4 14z"/></symbol>
+    <symbol id="settings-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="settings-archive" viewBox="0 0 24 24"><path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"/></symbol>
+    <symbol id="settings-delete" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3m-9 0 1 15h10l1-15m-7 4v7m4-7v7"/></symbol>
+    <symbol id="settings-warning" viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3zm0 6v5m0 3v1"/></symbol>
+  </svg>
+
+  <div class="settings-grid" data-catalogue-revision="{{ catalogue_revision }}">
+    <section class="card settings-top settings-profile" aria-labelledby="profile-title">
+      <h2 id="profile-title">Профиль</h2>
+      <dl class="settings-values">
+        <div>
+          <dt>Логин</dt>
+          <dd>{{ request.user.get_username }}</dd>
+        </div>
+        <div>
+          <dt>Имя для приветствия</dt>
+          <dd>— <button class="settings-edit" type="button" aria-label="Изменить имя" disabled>
+            <svg aria-hidden="true"><use href="#settings-edit"/></svg>
+          </button></dd>
+        </div>
+      </dl>
+      <img class="settings-mascot" src="{% static 'categories/baksik.png' %}" alt="">
+      <div class="settings-profile-actions">
+        <a class="btn btn-secondary" data-open-dialog="password-dialog" href="{% url 'password_change' %}">Изменить пароль</a>
+        <form action="{% url 'logout' %}" method="post">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-secondary">Выйти</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="card settings-top settings-budget" aria-labelledby="budget-title">
+      <div class="settings-budget-heading">
+        <h2 id="budget-title">Бюджет</h2>
+        <button type="button" class="btn btn-secondary" aria-label="Изменить бюджет" disabled>Изменить</button>
+      </div>
+      <dl class="settings-values">
+        <div><dt>Расчёт дневного лимита</dt><dd>По календарю</dd></div>
+        <div><dt>Доступно сегодня</dt><dd>—</dd></div>
+      </dl>
+    </section>
+
+    <section class="card catalogue" id="expense-catalogue" aria-labelledby="expense-title">
+      <div class="catalogue-title">
+        <h2 id="expense-title">Категории расходов</h2>
+        <button type="button" class="btn{% if not category_groups %} btn-secondary{% endif %}" aria-label="Добавить категорию"
+                aria-haspopup="dialog" data-category-url="{% url 'category_create' %}" disabled>
+          <svg aria-hidden="true"><use href="#settings-plus"/></svg>Добавить
+        </button>
+      </div>
+      <div class="catalogue-body">
+        <p class="category-open-error feedback-error" role="alert" hidden></p>
+        {% if category_groups %}
+          <div class="catalogue-header">
+            <span>Категория</span>
+            <span class="catalogue-future-heading">
+              <span class="catalogue-heading-full">Конверт по умолчанию</span>
+              <span class="catalogue-heading-short" aria-hidden="true">Конверт</span>
+            </span>
+          </div>
+          {% for group in category_groups %}
+            <div class="category-group">
+              {% if group.children %}
+                <details open>
+                  <summary class="catalogue-row category-root" data-category-id="{{ group.category.pk }}">
+                    {% include "categories/category_root_content.html" %}
+                  </summary>
+                  {% for child in group.children %}
+                    <div class="catalogue-row category-child" data-category-id="{{ child.pk }}">
+                      <span class="catalogue-branch" aria-hidden="true"></span>
+                      {% include "categories/catalogue_icon.html" with icon_id=child.icon_id color_id=group.category.color_id only %}
+                      <span class="catalogue-identity"><strong>{{ child.name }}</strong></span>
+                      <span class="catalogue-future">—</span>
+                      <button type="button" class="settings-edit" aria-label="Редактировать подкатегорию «{{ child.name }}»"
+                              aria-haspopup="dialog" data-category-url="{% url 'category_edit' child.pk %}" disabled>
+                        <svg aria-hidden="true"><use href="#settings-edit"/></svg>
+                      </button>
+                    </div>
+                  {% endfor %}
+                </details>
+              {% else %}
+                <div class="catalogue-row category-root" data-category-id="{{ group.category.pk }}">
+                  {% include "categories/category_root_content.html" %}
+                </div>
+              {% endif %}
+              <button type="button" class="settings-edit category-root-edit" aria-label="Редактировать категорию «{{ group.category.name }}»"
+                      aria-haspopup="dialog" data-category-url="{% url 'category_edit' group.category.pk %}" disabled>
+                <svg aria-hidden="true"><use href="#settings-edit"/></svg>
+              </button>
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="catalogue-empty">
+            <span class="catalogue-empty-icon"><svg aria-hidden="true"><use href="#envelopes"/></svg></span>
+            <h3>Категорий пока нет</h3>
+            <p>Создай категории расходов и при необходимости добавь подкатегории.</p>
+            <button type="button" class="btn" aria-haspopup="dialog" data-category-url="{% url 'category_create' %}" disabled>
+              <svg aria-hidden="true"><use href="#settings-plus"/></svg>Создать категорию
+            </button>
+          </div>
+        {% endif %}
+        {% include "categories/category_archive.html" %}
+      </div>
+    </section>
+
+    <section class="card catalogue" id="income-catalogue" aria-labelledby="income-title">
+      <div class="catalogue-title">
+        <h2 id="income-title">Источники доходов</h2>
+        <button type="button" class="btn{% if not income_sources %} btn-secondary{% endif %}" aria-label="Добавить источник"
+                aria-haspopup="dialog" data-source-url="{% url 'source_create' %}" disabled>
+          <svg aria-hidden="true"><use href="#settings-plus"/></svg>Добавить
+        </button>
+      </div>
+      <div class="catalogue-body">
+        <p class="source-open-error category-open-error feedback-error" role="alert" hidden></p>
+        {% if income_sources %}
+          <div class="catalogue-header"><span>Источник</span><span class="catalogue-future-heading">График выплат</span></div>
+          {% for source in income_sources %}
+            <div class="catalogue-row income-row" data-source-id="{{ source.pk }}">
+              {% include "categories/catalogue_icon.html" with icon_id=source.icon_id color_id=source.color_id only %}
+              <span class="catalogue-identity"><strong>{{ source.name }}</strong></span>
+              <span class="catalogue-future">—</span>
+              <button type="button" class="settings-edit" aria-label="Редактировать источник «{{ source.name }}»"
+                      aria-haspopup="dialog" data-source-url="{% url 'source_edit' source.pk %}" disabled>
+                <svg aria-hidden="true"><use href="#settings-edit"/></svg>
+              </button>
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="catalogue-empty">
+            <span class="catalogue-empty-icon"><svg aria-hidden="true"><use href="#accounts"/></svg></span>
+            <h3>Источников пока нет</h3>
+            <p>Добавь источник, чтобы видеть, откуда поступают доходы.</p>
+            <button type="button" class="btn" aria-haspopup="dialog" data-source-url="{% url 'source_create' %}" disabled>
+              <svg aria-hidden="true"><use href="#settings-plus"/></svg>Создать источник
+            </button>
+          </div>
+        {% endif %}
+        {% include "categories/source_archive.html" %}
+      </div>
+    </section>
+  </div>
+
+  {% include "categories/category_form.html" with form=category_form %}
+  {% include "categories/source_form.html" with form=source_form %}
+  {% include "categories/catalogue_action.html" %}
+  {% include "shared/dialog.html" with dialog_id="password-dialog" title="Смена пароля" fields="access/password_fields.html" form=password_form action="password_change" submit="Сохранить пароль" %}
+  {% include "shared/confirm.html" with dialog_id="discard-dialog" title="Отменить изменения?" description="Несохранённые изменения будут потеряны." submit="Не сохранять" %}
+{% endblock %}

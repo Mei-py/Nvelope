@@ -6,6 +6,9 @@ RUN python -m pip install --no-cache-dir -r requirements.txt
 COPY manage.py .
 COPY config/ config/
 COPY access/ access/
+COPY budgets/ budgets/
+COPY accounts/ accounts/
+COPY categories/ categories/
 COPY shared/ shared/
 COPY templates/ templates/
 COPY static/ static/

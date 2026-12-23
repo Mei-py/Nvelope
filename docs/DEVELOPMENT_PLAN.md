@@ -1,6 +1,6 @@
 # Nvelope development plan
 
-The MVP interview closed at Q1062. Blocks 1-3 of 0.1.0 were merged in PRs #1-#3. The block 4 interview closed with [D241-D256](DECISIONS.md). Stage 4.1 is approved (D257-D271). Block 4 implementation has not started. An approved mockup describes a design. Verify working behavior separately. See the [agreed milestones](ROADMAP.md#approved-personal-mvp).
+The MVP interview closed at Q1062. Blocks 1-3 of 0.1.0 were merged in PRs #1-#3. The block 4 interview closed with [D241-D256](DECISIONS.md). Stage 4.1 is approved (D257-D271). Block 4 is implemented, locally verified and accepted by the owner. CI and merge are pending. An approved mockup describes a design. Verify working behavior separately. See the [agreed milestones](ROADMAP.md#approved-personal-mvp).
 
 ## How to deliver a block
 
@@ -15,37 +15,68 @@ Use [engineering rules](ENGINEERING.md) throughout. The [verification scenarios]
 3. **Shared interface.** Build the page shell, navigation, two themes, reusable fields, dialogs, feedback, shared palette and icon picker. Review actual-size typography and accessibility with the owner. Verify user preferences persist and financial data starts empty.
    - **Stage 3.9 (D239).** The [icon catalogue](../shared/icons.json) now stores 482 icons in 15 ordered groups. The [loader](../shared/icons.py) reads these groups directly. IDs, names, SVG paths and display order match the previous CSV catalogue.
    - **Stage 3.10 (D240).** The [palette](../shared/palette.json) stores all 80 colors in display order with nested light and dark shades. Keep IDs as two-digit strings so saved selections retain leading zeros.
-4. **Accounts and categories.** Follow the [14 planned stages](#block-4-stages) for personal budgets, accounts, dated opening movements, expense categories, income sources and both catalogues.
+4. **Accounts and categories.** Follow the [stage plan](#block-4-stages) for personal budgets, accounts, dated opening movements, expense categories, income sources and both catalogues.
 5. **First use.** Connect the optional four steps, saved progress when moving back, partial completion and [empty Home](UI_UX.md#sign-in-and-first-use). Verify skipping, first-account creation and the transition to the regular banner. Complete cross-page actions as their destinations ship.
 
 ### Block 4 stages
 
-Stage 4.1 [technical design](BLOCK_4_DESIGN.md) is complete and approved (D257-D271). Stages 4.2 onward are planned. Use one branch from main and one PR. Start each stage only on the owner's instruction. Report changed files, checks, gaps, a short lesson and manual verification steps in Russian. Wait for review before continuing. Obtain explicit approval for commits, push and PR creation. Review Actions together. The owner merges.
+Stage 4.1 [technical design](BLOCK_4_DESIGN.md) is complete and approved (D257-D271). Stage 4.2 has separate owner reviews for budgets (4.2.1) and account storage (4.2.2). Use one branch from main and one PR. Start each stage only on the owner's instruction. Report changed files, checks, gaps, a short lesson and manual verification steps in Russian. Wait for review before continuing. Obtain explicit approval for commits, push and PR creation. Review Actions together. The owner merges.
 
-Proposed Django modules: `budgets` (Budget), `accounts` (Account, AccountMovement) and `categories` (ExpenseCategory, IncomeSource). Keep access and shared controls in their existing modules. Follow [ownership](ARCHITECTURE.md#personal-budget-ownership), [financial rules](BUSINESS_LOGIC.md), [schema](DATABASE.md) and [verification scenarios](TESTING.md). Build tests and update English documentation at each stage.
+Django modules: `budgets` (Budget), `accounts` (Account, AccountMovement) and `categories` (ExpenseCategory, IncomeSource). Keep access and shared controls in their existing modules. Follow [ownership](ARCHITECTURE.md#personal-budget-ownership), [financial rules](BUSINESS_LOGIC.md), [schema](DATABASE.md) and [verification scenarios](TESTING.md). Build tests and update English documentation at each stage.
 
 | Stage | Work and review criteria |
 | --- | --- |
-| 4.1 | **Design complete.** Approved the five-table schema, provisioning policy, financial calendar, revision and retry controls, archiving, name normalization and budget-first locking. Implementation starts separately at 4.2. |
-| 4.2 | Create Budget first, protect its owner link and backfill existing users. Apply the Europe/Moscow default and verify IANA data on Windows and in Docker (D266). Verify synchronous Django signal provisioning and outer transaction coverage for new users (D265). Then add Account and AccountMovement, dated openings, exact current balances, budget-scoped indexes and default constraints. Test clean and upgrade migrations (D255-D256). |
-| 4.3 | Create accounts and a single opening movement, including zero, atomically. Apply type defaults, name checks and first-account selection. Race independent PostgreSQL requests and test rollback and retries (D241, D243-D244). |
-| 4.4 | Implement both totals, group totals, default changes, newest-first ordering after the default, edits, inclusion previews and opening corrections before further movements. Maintain current balances through one Django service. Test stale submissions and read-only `verify_balances` (D242, D245, D255). |
-| 4.5 | Show updated account images for owner approval before UI work. Include empty, populated, mobile, create, edit, correction, confirmation and error states. Use the updated Baksik artwork, palette and components from block 3 in both themes. Treat the bank-card scene as provisional pending review.
-| 4.6 | Build the account overview, group counts, totals, session-only collapse and temporary balance concealment. Keep future controls visible and disabled without tooltips across the product (D246). Check navigation and both themes. |
-| 4.7 | Connect creation and editing forms, manual icons and colors, live preview, private bank suggestions, default selection, opening correction and confirmed inclusion changes. Test keyboard use, direct submissions and two-user isolation. |
-| 4.8 | Add budget-scoped category and source models and migrations. Enforce two category levels, one active name space across both levels, shared branch color and spending type, individual icons, source name constraints and protected references (D247-D251, D254). |
-| 4.9 | Implement catalogue management. Test branch archive and selective restoration, confirmed deletion of unused entries, conflicts, source archive and restoration, reserved names and cross-budget denial. Add checks for future dependencies when their modules ship. |
-| 4.9.1 | Review category and subcategory names, types, icons and colors with the owner. Prepare and validate the full expense preset catalogue. Keep budgets empty (D252). |
-| 4.9.2 | Approve known income source names, styles and a fallback. Prepare and validate the catalogue. Connect name-based suggestions, manual overrides and rename preservation without creating user data (D253). |
-| 4.10 | Show Settings images for approval before implementation. Cover both catalogues, empty states, forms, archive, restoration, conflicts and deletion in both themes and on mobile. |
-| 4.11 | Integrate the two catalogues into Settings. Verify hierarchy, styling, archive counts, confirmations, disabled future controls, responsive layouts and existing profile actions. |
-| 4.12 | Run local quality checks, full pytest and Playwright suites, migration, persistence, balance and concurrency checks. Complete independent finance, security, design and final code reviews without duplicate work. Update documentation and changelog, demonstrate the block and report gaps. |
+| 4.1 | **Accepted.** Approved the five-table schema, provisioning policy, financial calendar, revision and retry controls, archiving, name normalization and budget-first locking. |
+| 4.2.1 | **Accepted.** Personal Budget, protected ownership, backfill, financial calendar and initial revision. See [checks](TESTING.md#personal-budgets-d256). |
+| 4.2.2 | **Accepted.** Account and AccountMovement storage, exact amounts, dated openings, budget-scoped indexes and constraints. See [migration and concurrency checks](TESTING.md#account-storage-422). |
+| 4.3 | **Accepted.** Atomic account creation with dated opening, type defaults, default selection, revision checks and safe retries. See [service tests](TESTING.md#account-creation-service-43). |
+| 4.4 | **Accepted.** Account summaries, private bank suggestions, edits, default replacement, signed inclusion previews, opening corrections and read-only diagnosis. See [checks](TESTING.md#account-edits-and-reporting-44). |
+| 4.5 | **4.5.1 through 4.5.7 accepted.** See [desktop previews](UI_UX.md#accounts-overview), [account dialogs](UI_UX.md#account-creation) and [mobile previews](UI_UX.md#mobile-account-previews). |
+| 4.6 | **Accepted.** Account overview. Keep future controls visible and disabled without tooltips (D246). |
+| 4.6.1 | **Accepted.** The authenticated account view supplies the owner's overview. |
+| 4.6.2 | **Accepted.** Render the desktop summary, groups, counts, totals, cards, archive count and empty state. |
+| 4.6.3 | **Accepted.** Collapse groups and conceal all or individual amounts for the current overview visit. |
+| 4.6.4 | **Accepted.** Responsive account overview in both themes, including long names and large balances. |
+| 4.6.5 | **Accepted.** Checked independent totals, owner isolation, desktop and mobile navigation, and empty and populated layouts in both themes. |
+| 4.7 | **Accepted.** Account creation and editing. Follow the [approved dialogs](UI_UX.md#account-creation). |
+| 4.7.1 | **Accepted.** Creation fields, switches and draft validation. |
+| 4.7.2 | **Accepted.** Manual icon and color selection, private bank suggestions and live card preview. |
+| 4.7.3 | **Accepted.** Save accounts, confirm explicit default replacement during creation, refresh the overview and prevent duplicates on retry. |
+| 4.7.4 | **Accepted.** Edit account details, confirm default replacement and preview changes to both inclusion settings. The current balance is read-only. |
+| 4.7.5 | **Accepted.** Correct the initial amount and date with a signed preview of both totals. Preserve the existing opening movement. |
+| 4.7.6 | **Accepted.** Preserve drafts, warn before refreshing and safely retry after failed validation or an unknown save result. Verify concurrent edits across two tabs. |
+| 4.7.7 | **Accepted.** Adapt account dialogs and confirm keyboard interaction in both themes at phone and tablet widths. |
+| 4.7.8 | **Accepted.** Full local regression suite, direct submissions, owner isolation, financial consistency, confirmations and visual checks. Manual account creation requires explicit type selection (D261). |
+| 4.8 | **Accepted.** Budget-scoped expense and income catalogues (D247-D251, D254). |
+| 4.8.1 | **Accepted.** Expense category and subcategory definitions, inherited style and type, and parent validation. |
+| 4.8.2 | **Accepted.** Income source definition, name and shared style validation. |
+| 4.8.3 | **Accepted.** Registered the catalogue app and applied the initial PostgreSQL migration with row constraints and partial unique indexes. |
+| 4.8.4 | **Accepted.** Model validation, direct database checks, concurrent name inserts, migration upgrade and reversal. |
+| 4.9 | **Accepted.** Expense and income catalogue services. Add checks for future dependencies when their modules ship. |
+| 4.9.0.1 | **Accepted.** Create and edit expense categories and subcategories under the budget lock. |
+| 4.9.0.2 | **Accepted.** Confirm category archives and restore only the original batch, resolving name conflicts atomically. |
+| 4.9.0.3 | **Accepted.** Confirm single-category deletion and block active or archived child references. |
+| 4.9.0.4 | **Accepted.** Create, edit, archive and restore income sources with normalized names, saved style, and signed archive and restoration previews. |
+| 4.9.0.5 | **Accepted.** Catalogue transactions, conflicts, ownership and integrity, including concurrent account and catalogue writes. |
+| 4.9.1 | **Deferred beyond the personal MVP (D272).** Users create expense categories from an empty list. No expense preset catalogue. |
+| 4.9.2 | **Deferred beyond the personal MVP (D273).** Create sources with a manually selected name, icon and color. The existing source service already supports this. |
+| 4.10 | **4.10.1 through 4.10.5 accepted.** Settings mockups cover both catalogues, empty states, forms, archive, restoration, conflicts and deletion in both themes and on mobile. |
+| 4.10.1 | **Accepted.** Filled and empty desktop Settings mockups in both themes with the existing neutral Baksik in Profile (D274). |
+| 4.10.2 | **Accepted.** Desktop category and subcategory creation and editing mockups in both themes. |
+| 4.10.3 | **Accepted.** Desktop income source creation and editing mockups in both themes. |
+| 4.10.4 | **Accepted.** Filled and empty inline archives, confirmations, restoration conflicts, field validation and recovery mockups in both themes. |
+| 4.10.5 | **Accepted.** Mobile Settings overview, catalogue forms, archives, confirmations and errors in both themes. |
+| 4.11 | **Accepted.** Integrated the two catalogues into Settings with hierarchy, styling, archive counts, confirmations, disabled future controls, responsive layouts and existing profile actions. |
+| 4.11.1 | **Accepted.** Read-only filled and empty Settings overview with owner-scoped lists, branch expansion, archive counts and profile actions. |
+| 4.11.2 | **Accepted.** Category and subcategory creation and editing forms in both themes. |
+| 4.11.3 | **Accepted.** Income source creation and editing forms in both themes. |
+| 4.11.4 | **Accepted.** Archive, restoration, eligible category deletion, signed confirmations, restoration conflict handling and error recovery. |
+| 4.11.5 | **Accepted.** Final mobile integration and interaction checks in both themes. |
+| 4.12 | **Accepted.** Local quality, regression, migration, persistence, balance and independent review checks completed. See [final verification](TESTING.md#block-4-final-verification). CI and merge are pending. |
 
-**Dependencies.** Budget ownership precedes both model groups. The account service precedes account screens. Category and source validation precedes their preset catalogues. Both image reviews precede the corresponding interface work. Follow the table in order even when tasks are technically independent.
+**Release boundaries.** Block 5 connects optional setup and manual category creation. Expense presets remain outside the personal MVP (D272). Version 0.2.0 adds actual receipts, expenses, transfers, reconciliation, account archive and movement history. Envelope links and allocation follow in 0.3.0. Account tables and manual ordering remain in 1.0.
 
-**Release boundaries.** Block 5 connects optional setup and preset selection. Version 0.2.0 adds actual receipts, expenses, transfers, reconciliation, account archive and movement history. Envelope links and allocation follow in 0.3.0. Account tables and manual ordering remain in 1.0.
-
-**Open details.** Confirm the order of account type groups. D245 governs cards within groups. D247 defines the scope of category uniqueness. Chart drill-down and historical reporting after spending type changes remain deferred.
+**Open details.** D247 defines the scope of category uniqueness. Chart drill-down and historical reporting after spending type changes remain deferred.
 
 ## 0.2.0 · Cash movements
 
@@ -95,5 +126,5 @@ Proposed Django modules: `budgets` (Budget), `accounts` (Account, AccountMovemen
 ## Decisions left to implementation
 
 - During each block, design the tables, indexes, migrations and module boundaries for its use cases. Keep [future schema questions](DATABASE.md#open-questions-for-future-releases) separate from current needs.
-- Review the provisional choice of Manrope on working screens (D231). Fredoka 700 is agreed for the wordmark. Treat Sign-in and Accounts artwork as provisional. Prepare usable assets from the approved previews.
+- Review the provisional choice of Manrope on working screens (D231). Fredoka 700 is agreed for the wordmark. Treat Sign-in artwork as provisional. Prepare usable assets from the approved previews.
 - Before server deployment, choose the VPS provider, domain, scheduling mechanism and backup destination. Document secrets handling, restoration and rollback without publishing credentials.

@@ -51,6 +51,25 @@ def home_page(live_server, request, django_user_model, client, settings):
 
 
 @pytest.mark.browser
+def test_account_banner_fits_viewport(home_page, live_server):
+    page = home_page
+    page.goto(live_server.url + "/accounts/")
+    page.evaluate("document.fonts.ready")
+    for width in (320, 390, 565, 760, 761, 1440):
+        page.set_viewport_size({"width": width, "height": 850})
+        banner = page.locator(".banner").bounding_box()
+        art = page.locator(".art").bounding_box()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert banner["x"] <= art["x"]
+        assert banner["y"] <= art["y"]
+        assert art["y"] + art["height"] <= banner["y"] + banner["height"] + 1
+        for metric in page.locator(".metric").all():
+            box = metric.bounding_box()
+            assert art["x"] + art["width"] <= box["x"] + 1
+            assert box["x"] + box["width"] <= banner["x"] + banner["width"] + 1
+
+
+@pytest.mark.browser
 def test_desktop_shell(home_page):
     page = home_page
     nav = page.get_by_role("navigation", name="Основная навигация")

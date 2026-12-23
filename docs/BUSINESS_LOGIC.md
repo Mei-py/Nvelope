@@ -87,7 +87,7 @@ Later income forecasts may suggest a monthly plan based on historical receipts. 
 
 ## Pay schedules and receipts
 
-Post actual income on the current or a past date. A future date can create an expected payout in the plan with no cash or allocation effect. A receipt may omit its income source. Include it once in actual income under “Без источника”. Creating a source by name alone creates no schedule or estimate.
+Post actual income on the current or a past date. A future date can create an expected payout in the plan with no cash or allocation effect. A receipt may omit its income source. Include it once in actual income under “Без источника”. Creating a source with a name, icon and color creates no schedule or estimate.
 
 On source creation, rename and restoration, trim and collapse spaces, reject blank names, preserve display case and compare without regard to case while keeping Е and Ё distinct (D243, D254). Reserve “Без источника” under the same comparison. Only active sources in the same budget compete for names. Category names are independent. Archived names may be reused. Require a replacement name on restoration conflicts.
 

@@ -1,0 +1,4 @@
+{% load catalogue_style %}
+<span class="catalogue-icon" style="--light-icon: {{ color_id|icon_gradient:'light' }}; --dark-icon: {{ color_id|icon_gradient:'dark' }}" aria-hidden="true">
+  <svg viewBox="0 0 24 24"><path d="{{ icon_id|icon_path }}"/></svg>
+</span>

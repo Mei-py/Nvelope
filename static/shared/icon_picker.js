@@ -91,6 +91,7 @@
       dialog.close();
       input.dispatchEvent(new Event("change", { bubbles: true }));
     });
+    input.addEventListener("change", () => preview(input.value));
     input.form?.addEventListener("reset", () => preview(trigger.dataset.initialValue));
   }
 

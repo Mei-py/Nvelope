@@ -1,6 +1,6 @@
 # Block 4 technical design
 
-Stage 4.1 design approved (D257-D271). Implementation and runtime verification are pending. [D241-D256](DECISIONS.md) govern behavior. See the [stage plan](DEVELOPMENT_PLAN.md#block-4-stages), [financial rules](BUSINESS_LOGIC.md#accounts-and-reconciliation) and [ownership rules](SECURITY.md).
+Stage 4.1 design approved (D257-D271). Block 4 is implemented, locally verified and accepted by the owner. [D241-D256](DECISIONS.md) govern behavior. See the [stage plan](DEVELOPMENT_PLAN.md#block-4-stages), [financial rules](BUSINESS_LOGIC.md#accounts-and-reconciliation) and [ownership rules](SECURITY.md).
 
 ## Boundaries
 
@@ -18,7 +18,7 @@ Keep existing route names and shell navigation. Replace the accounts placeholder
 
 **Approved (D260).** Apply [missing-value rules](DATABASE.md#missing-values). Optional bank names and comments are NOT NULL with an empty string for absence. Other optional columns in the schema below accept NULL.
 
-**Approved (D261).** Use the [fixed type codes](DATABASE.md#fixed-types) with enumeration-derived checks. Manual account and root category creation requires explicit type selection. Presets supply root types and children inherit them.
+**Approved (D261).** Use the [fixed type codes](DATABASE.md#fixed-types) with enumeration-derived checks. Manual account and root category creation requires explicit type selection. Children inherit the root type. Expense presets are deferred under D272.
 
 **Approved (D262).** Follow the [style identifier rules](DATABASE.md#style-identifiers) for shared resources, validation, migration and fallback rendering.
 
@@ -58,7 +58,7 @@ Revisit the approach for shared budgets or frequent false conflicts. A single co
 | Account | Check debit, cash, savings or other. Archived implies non-default. Partial unique budget_id for active defaults. Unique (budget_id, creation_key) including archived rows. | Guarantee exactly one default in a nonempty active set. Apply switch defaults on creation only. Validate style IDs against shared catalogues, retaining leading zeros. |
 | Movement | In 0.1.0 accept only opening with nonnegative amount. Unique account_id where movement_type is opening. | Create exactly one opening even for zero. Reject future dates. Update the same row for D242. Extend the type and sign checks before posting other movements in 0.2.0. |
 | Category | Reject self-parenting. Roots require color and a type from required, everyday or discretionary. Children store neither. Require archive_batch and archived_at to be both present or both absent. | Lock the budget before checking that the parent is an active root in this budget. Prevent third levels and cycles. Resolve color and type from the parent. Each row owns an icon. |
-| Source | Reject the normalized reserved label “Без источника”. Both style IDs required. | Apply D253 defaults and preserve manual overrides. Keep the absent source distinct from a saved row. |
+| Source | Reject the normalized reserved label “Без источника”. Both style IDs required. | Require explicit style selection and preserve saved styles on rename (D273). Keep the absent source distinct from a saved row. |
 
 Index foreign keys without duplicating existing unique indexes. Add a partial unique index on (budget_id, normalized name) for each active catalogue, including accounts. Exclude archived rows. Account type and category parent never partition these indexes. Use one normalization expression for lookups and indexes. For D243, D254 and D270 store trimmed single-spaced display text, reject empty results and compare with PostgreSQL lower under a tested Cyrillic-aware collation. Verify case pairs and distinct Е/Ё on local and CI databases. Validate exact two-digit palette keys and known icon IDs on writes. Measure query plans before adding ordering or date indexes.
 
@@ -66,7 +66,7 @@ Index foreign keys without duplicating existing unique indexes. Add a partial un
 
 **Approved (D265).** Use a synchronous Django post_save receiver for newly created users. Provision the empty budget on the same connection. The transaction must start before saving the user and propagate provisioning failures. Do not defer to on_commit. Keep reads and theme writes free of provisioning side effects.
 
-**Integration gate for 4.2.** Verify admin creation, wrap application calls to create_user() in an outer atomic block and provide a transactional createsuperuser entry point. A bare stock manager call under autocommit cannot guarantee rollback. Confirm the integration before shipping. Direct SQL and bulk_create bypass signals. Review imports and restores separately.
+**Integration verified locally in 4.2.1.** The [provisioning tests](../tests/test_budgets.py) cover admin POST, the transactional createsuperuser command and the application helper. A bare stock manager call under autocommit cannot guarantee rollback. Direct SQL, bulk_create and raw fixture loads bypass provisioning. Check [coverage](DATABASE.md#block-4-ownership-and-migrations) after imports and restores.
 
 ## Write protocols
 
@@ -83,15 +83,15 @@ Index foreign keys without duplicating existing unique indexes. Add a partial un
 
 Create the account with zero stored balance, post its dated opening and synchronize the stored amount in the same transaction. An opening correction locks the account, rechecks that no other movement exists regardless of date, validates the confirmed amount and date, and replaces the opening in place. Apply only the difference to the stored balance. Refuse correction if the prior balance disagrees with its sole opening. No direct balance edit. Inclusion changes preview both totals and recheck them at confirmation. Use [D241–D245 rules](BUSINESS_LOGIC.md#accounts-and-reconciliation).
 
-Read all active cards for the budget in one query and compute both totals and group sums from that same result. Within each group sort default first, then created_at descending, then id descending. Visibility has no financial effect. Keep bank suggestions budget-scoped. The group sequence remains open for 4.5.
+Read all active cards for the budget in one query and compute both totals and group sums from that same result. Within each group sort default first, then created_at descending, then id descending. Visibility has no financial effect. Keep bank suggestions budget-scoped. Stage 4.5.1 fixes the order as debit, savings, cash and other. Skip empty groups.
 
-For stage 4.4, plan to implement the read-only D255 diagnostic `verify_balances` using one read-only grouped query with a left join so a missing zero opening cannot pass. Compare stored balances with the journal under one statement snapshot. Check opening count separately. Report aggregate counts only. Exit successfully for a clean or empty database and nonzero on discrepancy or command failure. Never repair records. Keep historical reconstruction and the diagnostic aligned with effective movement rules when 0.2.0 ships.
+Stage 4.4 adds [verify_balances](../accounts/management/commands/verify_balances.py) (D255). One grouped PostgreSQL statement checks all accounts, including archived ones. A left join detects missing openings even at zero. Check the opening count, the date in the budget zone and the journal sum against the stored balance. Report counts only and exit with an error on discrepancies or query failure. Never repair records. Extend the effective movement rules before adding movement types in 0.2.0.
 
 ### Catalogues
 
 **Approved (D269).** Generate a fresh UUIDv4 for archive_batch on each category archive action. Set archived_at and archive_batch together on every affected row. Clear both on restoration. Each operation is atomic. Stamp only the root and currently active children on a branch archive. Restore the root and children bearing that same batch. Previously archived children retain their separate batches. Recheck the previewed set and all replacement names together before clearing archive markers. Require an active parent for individual restoration. Enforce [D250–D251](BUSINESS_LOGIC.md#archiving), including confirmed single-row deletion and checks for archived children. Add dependency checks as each future module ships.
 
-Validate static preset files against shared IDs and catalogue rules in 4.9.1 and 4.9.2. Loading them writes no records. Source styling matches known names with a fallback and respects manual edits. Block 5 handles optional preset selection.
+Expense presets and automatic income source styling are deferred beyond the personal MVP (D272, D273). Block 5 handles optional manual category and source creation using the shared icon and palette controls.
 
 ## Migration and recovery sequence
 
@@ -102,6 +102,6 @@ Validate static preset files against shared IDs and catalogue rules in 4.9.1 and
 
 ## Review gates
 
-- Before 4.2 confirm transaction coverage for D265 and plan IANA data availability for D266.
-- Before 4.3 review test cases for D268 and the D267 stale-form policy.
-- [Verification scenarios](TESTING.md) cover ownership, concurrent connections, rollback, migration and catalogue behavior. Add regression cases for a provisioning failure, same key with changed input, a stale default replacement, a stale branch preview and a missing zero opening. Run checks with each implementation stage. These are planned tests.
+- Stage 4.2.1 verified transaction coverage for D265 and Europe/Moscow availability on Windows and in Docker (D266).
+- Stages 4.3 and 4.7 verified D268 retries and D267 stale creation requests at the service and browser boundaries.
+- [Verification scenarios](TESTING.md) cover ownership, concurrent connections, rollback, migration and catalogue behavior. Add regression cases for same key with changed input, a stale default replacement, a stale branch preview and a missing zero opening. See the [final block 4 verification](TESTING.md#block-4-final-verification).

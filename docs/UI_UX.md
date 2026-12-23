@@ -317,17 +317,31 @@ Offer review now or later when a month ends. Show income, planned and actual spe
 
 ## Accounts overview
 
-**Q421–Q430 approved behavior.** Provide “Создать счёт”, “Перевести средства” and “Сверить балансы” at the top. Keep the mint-to-blue gradient banner. Retain the [Accounts scene with a bank card](design/accounts-baksik-v1.png) provisionally. Show “Всего на счетах” for the headline account total and “Средства в бюджете” for allocation-eligible funds. These are independently configured totals. See [account reporting](PRD.md#account-reporting).
+**Stage 4.5.1 approved.** The later compact layout below supersedes the desktop grid in these references. [Light desktop](design/accounts-filled-light-v2.png) and [dark desktop](design/accounts-filled-dark-v2.png) use the shared shell and five fictional accounts. The approved order is debit, savings, cash, then other when present. The bank-card illustration is approved. The 40,000 RUB reserve is outside the budget. The archive is empty.
+
+**Stage 4.5.2 approved.** [Light empty page](design/accounts-empty-light-v1.png) and [dark empty page](design/accounts-empty-dark-v1.png) show the first visit with no accounts. Both totals and the archive count are zero. Replace the groups with a prompt explaining that the first account becomes the default. Emphasize “Создать первый счёт” in the center and keep the header action secondary.
+
+**Q421–Q430 approved behavior.** Provide “Создать счёт”, “Перевести средства” and “Сверить балансы” at the top. Keep the mint-to-blue gradient banner. Retain the [Accounts scene with a bank card](design/accounts-baksik-v1.png). Show “Всего на счетах” for the headline account total and “Средства в бюджете” for allocation-eligible funds. These are independently configured totals. See [account reporting](PRD.md#account-reporting).
 
 Use the [account release scope](DEVELOPMENT_PLAN.md#block-4-stages). Version 1.0 remembers the chosen mode. Show account name, saved icon and color, current balance, optional bank, account type and a default-account marker where applicable. Use a distinct account card style with shared gradients, corners and outlines. Omit favorite controls and all card-number digits. Let the user conceal balances globally or for an individual account. Concealment is a visual preference independent of account inclusion settings. Show current balances on the overview and place dated balance history and trends in account details.
 
-**Q431–Q437 approved composition.** Adopt the two-column account cards from B and table structure from C. Group all accounts by type in either view and remove the grouping selector. Show the number of accounts and sum of balances in each group heading. Keep one global balance-visibility eye next to the page title, individual visibility controls, “По умолчанию” and “Вне бюджета” labels. Use fictional accounts with headline funds of 205,000 RUB and budget-eligible funds of 165,000 RUB. Preserve the same saved account icon colors across presentation modes.
+**Q431–Q437 approved composition.** Use one column per account type and stack its cards vertically. Show up to three groups per row from 1280 px, two from 761 through 1279 px and one below that. Fewer groups share the available width. Preserve table structure C for the future list mode. Group all accounts by type in either view and remove the grouping selector. Show the number of accounts and sum of balances in each group heading. Keep one global balance-visibility eye next to the page title, individual visibility controls, “По умолчанию” and “Вне бюджета” labels. Use fictional accounts with headline funds of 205,000 RUB and budget-eligible funds of 165,000 RUB. Preserve the same saved account icon colors across presentation modes.
 
-**Q438–Q444 approved previews.** MVP cards in [light](design/accounts-cards-light.png) and [dark](design/accounts-cards-dark.png), version 1.0 type-grouped table in [light](design/accounts-list-light.png) and [dark](design/accounts-list-dark.png). All four show the same three groups and their sums. Align spacing and typography with the approved shared components during implementation.
+**Stage 4.6.3 accepted.** A collapsed group keeps its count and subtotal visible. Global concealment masks every amount and disables the individual controls. Restoring global visibility preserves any earlier individual masks. Reloading or revisiting the overview resets both controls and expands all groups. The [overview script](../static/accounts/overview.js) keeps these choices in page memory only. Concealment provides visual privacy only.
+
+**Q438–Q444 reference previews.** Earlier MVP cards (superseded by stage 4.5 and the compact layout) in [light](design/accounts-cards-light.png) and [dark](design/accounts-cards-dark.png), version 1.0 type-grouped table in [light](design/accounts-list-light.png) and [dark](design/accounts-list-dark.png). All four show the same three groups and their sums. Align spacing and typography with the approved shared components during implementation.
 
 Keep cards as the first-visit default in 1.0. Display groups only when they contain at least one active account. In the MVP, place the default account first within its group. Sort all remaining cards within each group by creation time, newest first, regardless of the opening balance date (D245). Users may collapse a type group during the current visit, with all groups expanded on the next visit. Keep the “Архив” link at the bottom with the archived account count. The global visibility control conceals all monetary amounts on the overview, including both headline amounts, group totals and individual account balances. The individual controls affect the selected account's displayed balance only.
 
 ## Account creation
+
+**Stage 4.5.3 approved.** [Light creation dialog](design/account-create-light-v2.png) and [dark creation dialog](design/account-create-dark-v2.png) show a completed fictional savings account form before submission. The user has entered 40,000 RUB and selected the coins icon and color 18. The preview shows the account outside the budget. The underlying overview excludes the unsaved account.
+
+**Stage 4.5.4 approved.** [Light edit dialog](design/account-edit-light-v2.png) and [dark edit dialog](design/account-edit-dark-v2.png) show the fictional default debit account with a read-only balance of 45,000 RUB. Both inclusion switches are on. Show the opening correction link while the opening is the only movement. Keep reconciliation visible and disabled until available.
+
+**Stage 4.5.5 approved.** [Light opening correction](design/account-opening-correction-light-v1.png) and [dark opening correction](design/account-opening-correction-dark-v1.png) show the same fictional account. The proposed opening changes from 45,000 RUB on April 10 to 50,000 RUB on April 8, 2026. Both headline totals increase by 5,000 RUB without recording income. The current balance remains read-only. Continuing to confirmation does not save changes.
+
+**Stage 4.5.6 approved.** Each panel is an independent example. The [light confirmations](design/account-confirmations-light-v1.png) and [dark confirmations](design/account-confirmations-dark-v1.png) cover opening correction, inclusion of an unallocated reserve, default replacement and discarding a draft. The [light errors](design/account-errors-light-v1.png) and [dark errors](design/account-errors-dark-v1.png) show inline validation, a stale draft, a lost response and a blocked correction. Keep the form and creation key on retry. Returning to the form preserves edits. Warn before replacing a draft with current data.
 
 Explain the difference between correcting the opening balance and adjusting today's balance. In 0.1.0, offer a separate opening correction while the account has only its opening movement. Show the previous and proposed amount, date and affected totals. Require confirmation and allow cancellation. Keep the current balance read-only.
 
@@ -341,7 +355,7 @@ For a newly created budget-excluded savings account with a positive opening bala
 
 When editing an existing account's budget-inclusion setting, preview the impact on the ordinary budget, affected envelopes and savings assignments before saving. Keep the existing switches when changing account type. See [account inclusion rules](BUSINESS_LOGIC.md#changing-account-inclusion-and-type).
 
-**Q457–Q458 approved previews.** Savings account creation in [light](design/account-create-light.png) and [dark](design/account-create-dark.png), debit account editing in [light](design/account-edit-light.png) and [dark](design/account-edit-dark.png). The creation example shows headline inclusion enabled and budget inclusion disabled by default; the edit example shows a read-only current balance with the reconciliation action. Preview card shape, swatches and icons follow the eventual shared components and curated palette. The dimmed account overview is illustrative.
+**Q457–Q458 earlier reference previews (superseded by stage 4.5).** Savings account creation in [light](design/account-create-light.png) and [dark](design/account-create-dark.png), debit account editing in [light](design/account-edit-light.png) and [dark](design/account-edit-dark.png). The creation example shows headline inclusion enabled and budget inclusion disabled by default; the edit example shows a read-only current balance with the reconciliation action. Preview card shape, swatches and icons follow the eventual shared components and curated palette. The dimmed account overview is illustrative.
 
 Automatically mark the first active account as default. When the user deselects or archives the default, offer to select a replacement if another active account exists. If all accounts are archived, designate the next created account as default.
 
@@ -377,15 +391,33 @@ Default the chart to the last seven days and history to the current calendar mon
 
 Show elapsed inactivity and reconcile accounts first. For each savings and reserve envelope show its previous amount and require confirmation or correction. Preview the envelopes that will reset, combined savings and reserves and the remaining amount to distribute. Let the user retain unpaid bills and skip missed occurrences in bulk. Offer planning from today. Label missing and partially recorded periods separately.
 
-For manual account and top-level category creation, start with no type selected and require an explicit choice. Presets supply the root type. Subcategories inherit it (D261).
+For account and top-level category creation, start with no type selected and require an explicit choice. Subcategories inherit the parent type (D261).
 
 Display dates as DD.MM.YYYY and times in 24-hour HH:MM format unless additional precision is needed (D263).
 
 Disable account creation submission while pending. Preserve the draft and key on network failure. Retry with the same key and issue a new one for the next independent form (D268).
 
+## Mobile account previews
+
+**Stage 4.6.4 overview accepted.** On phones the account grid uses one column with bottom navigation. At 760 px and below, the two totals stack beside Baksik. Long formatted totals get more space in the banner. The card balance controls have a 44 × 44 px touch target.
+
+**Stage 4.5.7 approved.** The 390 × 844 previews show one card per row and fixed bottom navigation. The mascot occupies nearly half the summary banner in both themes. Long forms scroll between a fixed title and action bar. Each comparison puts the label above the old and new values.
+
+| Screen | Light | Dark |
+| --- | --- | --- |
+| Overview and first account | [Light](design/accounts-mobile-overview-light-v1.png) | [Dark](design/accounts-mobile-overview-dark-v1.png) |
+| Create and edit | [Light](design/accounts-mobile-forms-light-v1.png) | [Dark](design/accounts-mobile-forms-dark-v1.png) |
+| Opening balance and budget inclusion | [Light](design/accounts-mobile-correction-light-v1.png) | [Dark](design/accounts-mobile-correction-dark-v1.png) |
+| Confirmations | [Light](design/accounts-mobile-changes-light-v1.png) | [Dark](design/accounts-mobile-changes-dark-v1.png) |
+| Errors and recovery | [Light](design/accounts-mobile-errors-light-v1.png) | [Dark](design/accounts-mobile-errors-dark-v1.png) |
+
 ## Stale forms
 
 D267 keeps the form open with entered values intact. Explain the conflict and offer cancellation or refresh. Warn before a refresh would discard edits. Never overwrite automatically. Show a fresh preview and request confirmation again if financial figures changed.
+
+**Stage 4.7.6 implementation.** Creation, editing and opening correction retain their draft after a conflict or connection failure. The refresh action asks before discarding the draft. A failed field check can be retried without modifying input. If the save response is lost, the form locks the submitted fields and retries the original request, including its creation or confirmation token. Creation returns the existing account on a committed retry. Editing and opening correction reject a replay after the revision changes.
+
+**Stage 4.7.7 implementation.** Account forms use a scrollable body with the heading and actions kept visible on narrow or short screens. Name and amount text can wrap within their available space. Icon selection, radio colors, confirmation and cancellation support keyboard input in both themes.
 
 ## Block 4 text fields
 
@@ -445,7 +477,7 @@ The [light income form](design/income-entry-light.png) uses named source tiles a
 
 Open a centered dialog with a large, focused amount field and green accent. Show the optional source, receiving account, date and optional comment. Default to the primary account or the account that opened the form. Preview current and projected account and unallocated balances. For excluded accounts show “Доход будет учтён в статистике, но не будет доступен для распределения по конвертам.”
 
-Show up to six sources ranked by receipt count over the last 90 days, breaking ties by latest use. Fill remaining slots with the newest sources without duplicates. Allow inline creation by name alone. Use the same name-based styling as in Settings (D253). For duplicate names, offer the existing active source. Explain that “Без источника” is reserved. Request a new name when restoring a source whose name is taken. Users may set frequency and estimates later or record income without a source.
+Show up to six sources ranked by receipt count over the last 90 days, breaking ties by latest use. Fill remaining slots with the newest sources without duplicates. Allow inline creation with the same manual name, icon and color selection as in Settings (D273). For duplicate names, offer the existing active source. Explain that “Без источника” is reserved. Request a new name when restoring a source whose name is taken. Users may set frequency and estimates later or record income without a source.
 
 For a future date offer an expected payout in the plan. Show only the nearest open payout for the selected source with its date and expected amount if known. Preselect an exact date and amount match and allow removal. “Получено” in the plan opens the linked form with the source, expected amount if known and today's date. Allow matching and unlinking during edits. Follow the [receipt rules](BUSINESS_LOGIC.md#pay-schedules-and-receipts).
 
@@ -471,7 +503,7 @@ Offer an optional four-step setup on a dedicated page at first sign-in. Show pro
 
 1. Welcome the user and offer an optional display name.
 2. Create the first account with its opening balance using the existing account form.
-3. Choose an empty expense category list or select individual presets with checkboxes and a select-all option.
+3. Create expense categories manually using the category forms or skip this step and leave the list empty (D272).
 4. Configure optional income sources and choose the daily allowance mode.
 
 Skipping the entire setup opens Home with an empty budget in calendar mode. Keep the usual Home layout with short prompts and relevant actions in empty sections. Hide the allowance amount and spending progress until an account exists. Users create their own envelopes. Show contextual empty states with “Создать первый счёт”, “Создать конверт”, “Добавить доход” and “Составить план месяца”. Baksik greets the user in the banner and suggests creating the first account.
@@ -480,16 +512,21 @@ Skipping the entire setup opens Home with an empty budget in calendar mode. Keep
 
 ## Settings
 
-The [light desktop layout](design/settings-light.png) places Profile and Budget above expense categories and income sources in two columns. Both top cards scroll with the page. Omit the temporary Profile illustration in the MVP. Show the allowance mode and today’s available amount in Budget. Show payout dates only in payday mode. Expand subcategories inline with an indent. Place a pencil at the right of each category and source row. Show each archive count in parentheses and expand the archive below its own list.
+The earlier [light desktop reference](design/settings-light.png), superseded by stage 4.10.1, places Profile and Budget above expense categories and income sources in two columns. Both top cards scroll with the page. Use the existing [neutral Baksik](design/baksik-neutral.png) on the right of the Profile card in both themes (D274). Show the allowance mode and today’s available amount in Budget. Show payout dates only in payday mode. Expand subcategories inline with an indent. Place a pencil at the right of each category and source row. Show each archive count in parentheses and expand the archive below its own list.
 
-[Dark Settings layout](design/settings-dark.png).
+[Earlier dark Settings reference](design/settings-dark.png).
+
+**Stage 4.10.1 accepted.** Updated desktop mockups reuse the current Nvelope shell and preserve the four-group layout. The filled examples use fictional, manually created data. Both catalogues start empty, with independent creation actions and archives. The current user’s active categories expand independently to show their children, and each archive count includes all archived rows. Profile password change, sign-out and theme controls remain available. The greeting-name and budget edit controls are disabled at this release boundary. Default envelope, payout schedule and calculated allowance values use placeholders until their respective features are available.
+
+- Filled Settings: [light](design/settings-filled-light-v1.png), [dark](design/settings-filled-dark-v1.png).
+- Empty Settings: [light](design/settings-empty-light-v1.png), [dark](design/settings-empty-dark-v1.png).
 
 Use four groups on one page. Apply simple preferences immediately. Preview the impact of financial changes and require explicit confirmation before saving. Keep Russian and RUB fixed in the MVP.
 
 - “Профиль” shows the username, optional display name for the Home greeting, password change and sign-out.
 - “Бюджет” covers the allowance mode and payout dates. Show the projected allowance and effective date before confirmation.
 - “Категории расходов” uses an expandable category and subcategory list with icons, names and default envelopes. Offer creation, editing and archiving. Place the archive below the list.
-- “Источники доходов” supports creation, editing, schedules and archiving. Offer cancellation or reassignment of future payouts before archiving. Only the name is required from the user. Suggest a preset icon and color for known names or a standard income icon and color otherwise. Allow editing both. Stop automatic styling after a manual selection in the current form. Preserve the saved style when renaming a source (D253).
+- “Источники доходов” supports creation, editing, schedules and archiving. Offer cancellation or reassignment of future payouts before archiving. The creation form starts with a blank name and no selected icon or color. Display the neutral question-mark preview while styling is incomplete. Require all three fields before saving. Allow editing the icon and color, and preserve the saved style when renaming a source (D273).
 
 Keep the sun and moon switch beside the bell in all eight sections (D235). On desktop, align both controls to the right of the page title row. On mobile, keep both beside the logo. Show the month selector only on [Home](design/home-five-favorites.png). Default to light, apply changes immediately and store the preference in the user profile across devices. Omit a separate appearance group in Settings.
 
@@ -501,9 +538,43 @@ Show the parent color on every subcategory without a separate color picker. Allo
 
 Before confirming a category archive, show the names and count of affected subcategories. For a child under an archived parent, explain that the parent must be restored first. Prompt for replacement names on restoration conflicts. Offer direct deletion of unused categories and subcategories in both active and archived lists. Require explicit confirmation naming the entry and warning that deletion is permanent (D251). Allow cancellation throughout. Follow the [archive rules](BUSINESS_LOGIC.md#archiving).
 
-Start with an editable preset or an empty list. Presets cover housing, food, transport, health, beauty, clothing, home, pets, leisure, education, communication, subscriptions, gifts, debt payments and other expenses. Income sources include salary, advances, bonuses, cashback, interest, side work, gifts and other income.
+Start with an empty expense category list. Users create the categories and subcategories that fit their budget (D272). Expense presets are deferred beyond the personal MVP. Start with an empty income source list and let users define their own names and styles (D273).
 
-Allow two levels. In block 4, support editing names and icons, archiving and restoration. Only top-level categories control branch color and spending type. Apply the same rules to selected presets. Allow inline category creation during expense entry in 0.2.0 and default envelope selection in 0.3.0. Version 1.0 adds manual ordering, merging and moving transactions in bulk.
+Allow two levels. In block 4, support editing names and icons, archiving and restoration. Only top-level categories control branch color and spending type. Allow inline category creation during expense entry in 0.2.0 and default envelope selection in 0.3.0. Version 1.0 adds manual ordering, merging and moving transactions in bulk.
+
+**Category and subcategory forms (4.10.2, 4.11.2).** Use the shared modal, icon picker and full palette in both themes. The Add action opens category creation with a switch to subcategory creation. Row pencils open editing with saved selections. Start with an empty name and no selected icon, color or spending type. Subcategory creation requires an active top-level parent, and the mockup shows the state after the user selects one. Display inherited color and spending type without editable controls. Keep the parent read-only during editing. Retain the disabled default envelope field. Show a neutral live preview until styling is complete. Category and subcategory editing expose archive and eligible delete actions, subject to confirmation. Both forms provide inline errors and discard confirmation.
+
+- Create category: [light](design/category-create-light-v1.png), [dark](design/category-create-dark-v1.png).
+- Edit category: [light](design/category-edit-light-v1.png), [dark](design/category-edit-dark-v1.png).
+- Create subcategory: [light](design/subcategory-create-light-v1.png), [dark](design/subcategory-create-dark-v1.png).
+- Edit subcategory: [light](design/subcategory-edit-light-v1.png), [dark](design/subcategory-edit-dark-v1.png).
+
+**Income source forms (4.10.3, 4.11.3).** Source Add actions and row pencils open a dedicated income source modal using the shared catalogue form lifecycle, icon picker and 80-color palette. Both themes support live previews, inline validation and discard confirmation. Create with an empty name, icon and color, a neutral preview and a disabled submit action until required fields are complete (D273). Editing opens with the saved name and style and offers an archive action. Preserve the style on rename. Keep the payout schedule field visible and disabled in block 4. Apply source name normalization and the reserved-name rule (D254).
+
+- Create income source: [light](design/income-source-create-light-v1.png), [dark](design/income-source-create-dark-v1.png).
+- Edit income source: [light](design/income-source-edit-light-v1.png), [dark](design/income-source-edit-dark-v1.png).
+
+**Archives and confirmations (4.10.4, 4.11.4).** Expand each archive independently beneath its own active catalogue. Count all archived rows, including subcategories. Group archived children under an archived parent and distinguish children archived with the parent from those archived separately. Keep individual restoration disabled while the parent is archived. Display independently archived children of active parents with their parent names and available restoration actions. Allow confirmed deletion of one unused category or child, with the parent deletion action disabled while any child remains. Sources offer restoration. Show a short text-only empty archive.
+
+Each confirmation or error panel is an independent example. Confirm the affected child names and count for parent archive or restoration. Keep previously archived children in the archive. For restoration name conflicts, show the affected entries and editable fields for conflicting names, validate all replacements together and present a fresh confirmation before writing. Confirm permanent deletion and discarding unsaved changes. Show inline duplicate, reserved-name and length errors. Preserve drafts on stale revisions and unsuccessful responses, warn before an explicit refresh and check current data before retrying an uncertain request. Cancelling returns focus to the initiating control. Follow the [archive rules](BUSINESS_LOGIC.md#archiving), D269 and D271.
+
+- Expanded archives: [light](design/settings-archive-filled-light-v1.png), [dark](design/settings-archive-filled-dark-v1.png).
+- Empty archives: [light](design/settings-archive-empty-light-v1.png), [dark](design/settings-archive-empty-dark-v1.png).
+- Confirmations: [light](design/settings-confirmations-light-v1.png), [dark](design/settings-confirmations-dark-v1.png).
+- Validation, conflicts and recovery: [light](design/settings-errors-light-v1.png), [dark](design/settings-errors-dark-v1.png).
+
+**Mobile Settings (4.10.5, 4.11.5).** At phone widths, stack Profile, Budget, expense categories and income sources in a single column. Keep the existing neutral Baksik beside the stacked profile details and place the profile actions below. Use the fixed bottom navigation with More highlighted. Preserve the catalogue rows, inline child indentation and independently expandable archives with compact readable controls. Abbreviate the default envelope column heading to “Конверт” while preserving its full accessible name. Use 44 px action heights and allow narrower archive rows to wrap actions below the identity. Stack the form fields, keep the modal title and action bar visible, and scroll the body independently. Use the existing six-column palette with four visible rows, a scroll hint and the selected color in view on edit. Reuse the approved mobile icon picker and adapt confirmations and error panels to the same modal width. The reference boards show 390 × 844 phone views, including scroll positions and representative field error fragments.
+
+| Screen | Light | Dark |
+| --- | --- | --- |
+| Overview and empty lists | [Light](design/settings-mobile-overview-light-v1.png) | [Dark](design/settings-mobile-overview-dark-v1.png) |
+| Category forms and style | [Light](design/settings-mobile-categories-light-v1.png) | [Dark](design/settings-mobile-categories-dark-v1.png) |
+| Subcategory and income source forms | [Light](design/settings-mobile-forms-light-v1.png) | [Dark](design/settings-mobile-forms-dark-v1.png) |
+| Archives | [Light](design/settings-mobile-archives-light-v1.png) | [Dark](design/settings-mobile-archives-dark-v1.png) |
+| Confirmations | [Light](design/settings-mobile-confirmations-light-v1.png) | [Dark](design/settings-mobile-confirmations-dark-v1.png) |
+| Errors and recovery | [Light](design/settings-mobile-errors-light-v1.png) | [Dark](design/settings-mobile-errors-dark-v1.png) |
+
+See [Settings verification](TESTING.md#settings) for integrated desktop and mobile checks.
 
 ## History
 

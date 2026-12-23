@@ -26,6 +26,8 @@ Specify nullability for every field using the [missing-value rules](DATABASE.md#
 
 For [fixed types](DATABASE.md#fixed-types) use stable English lowercase snake_case codes and Russian display labels. Use TextChoices and derive PostgreSQL checks from the same values. Avoid separate lookup tables. Review existing data and migrations before changing codes (D261).
 
+For account amounts use [parse_money](../accounts/validators.py) before storage. PostgreSQL numeric(12,2) can round excess fractional digits. Ordinary saves run model validation. QuerySet.update(), bulk_create() and raw SQL bypass it. Use [create_account](../accounts/services.py) for account creation. Generate a key with `new_creation_key()` once per independent attempt. Preserve the same key and opening date across transport retries. Use [normalize_name](../shared/names.py) for display text and the same normalized_name database expression for active name lookups and indexes. Call create_account, edit_account and correct_opening outside any enclosing atomic block. The service owns the outermost transaction (`durable=True`) so a successful return follows commit.
+
 ## Choosing data formats
 
 Choose the format based on who maintains the data, how it is structured and how the application uses it.

@@ -1,0 +1,233 @@
+#create-account {
+  --space: clamp(16px, 5vw, 32px);
+  width: min(96vw, 1090px);
+}
+#create-account .modal-header {
+  padding-block: 17px;
+  border-bottom: 1px solid var(--border);
+}
+#create-account .modal-header h2 { font-size: clamp(21px, 5vw, 28px); }
+#create-account .modal-body {
+  grid-template-columns: minmax(0, 46fr) minmax(0, 53fr);
+  grid-auto-rows: max-content;
+  align-content: start;
+  min-height: 0;
+  overflow-wrap: anywhere;
+  column-gap: var(--space);
+  padding-block: 20px;
+}
+#create-account .feedback-error { grid-column: 1 / -1; }
+.account-recovery {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.account-recovery[hidden], .account-recovery [hidden] { display: none; }
+.account-recovery .btn {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.account-fields, .account-design {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 14px;
+}
+.account-design {
+  border-left: 1px solid var(--border);
+  padding-left: var(--space);
+}
+.account-design fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.design-label { display: block; padding: 0; margin-bottom: 6px; font-size: .875rem; font-weight: 700; }
+.account-design .icon-trigger {
+  width: 100%;
+  justify-content: flex-start;
+  padding-inline: 12px;
+  font-weight: 500;
+}
+.account-design .icon-trigger::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin: 0 6px 5px auto;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.account-design .icon-trigger > span { min-width: 0; overflow-wrap: anywhere; }
+.account-design .icon-trigger::after { flex: none; }
+.account-preview { container-type: inline-size; }
+.account-preview h3 { margin: 0 0 12px; font-size: 1.125rem; }
+.account-preview .tile { display: flex; padding: 15px; gap: 13px; }
+.account-preview .pic {
+  --light-icon: var(--muted);
+  --dark-icon: var(--muted);
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+}
+.account-preview .pic:has(path[d=""]) svg { display: none; }
+.account-preview .pic:has(path[d=""])::after { content: "?"; color: white; font: 800 24px var(--font-ui); }
+.account-preview .identity h4 { font-size: 18px; gap: 4px 8px; }
+.account-preview .identity p { font-size: 13px; }
+.preview-balance {
+  display: flex;
+  flex: none;
+  max-width: 48%;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  margin-left: auto;
+  font-weight: 800;
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+.preview-balance > span { min-width: 0; max-width: 100%; }
+.preview-balance svg { width: 21px; height: 21px; color: var(--muted); }
+@container (width < 460px) {
+  .account-preview .tile {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr) 22px;
+    gap: 7px 10px;
+    padding: 13px;
+  }
+  .account-preview .pic { width: 46px; height: 46px; border-radius: 14px; }
+  .account-preview .pic svg { width: 25px; height: 25px; }
+  .account-preview .identity h4 { font-size: 16px; }
+  .account-preview .arrow { grid-area: 1 / 3; }
+  .preview-balance {
+    grid-column: 2 / -1;
+    max-width: 100%;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0;
+    font-size: clamp(17px, 5.3vw, 21px);
+  }
+}
+@container (width < 325px) {
+  .preview-balance { grid-column: 1 / -1; }
+}
+#create-account .modal-footer { border-top: 1px solid var(--border); }
+#create-account .modal-footer .btn { flex: 0 1 124px; }
+#create-account .field:has(:required) > label::after, .design-label::after {
+  content: " *";
+  color: var(--primary);
+}
+#create-account .field:not(:has(:required)) > label::after {
+  content: " (необязательно)";
+  color: var(--muted);
+  font-weight: 500;
+}
+#create-account .opening-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr);
+  gap: 16px;
+}
+#create-account form[data-editing] [data-create-only],
+#create-account form:not([data-editing]) [data-edit-only] { display: none; }
+.current-account > p { font-size: .875rem; font-weight: 700; margin-bottom: 6px; }
+.current-account .btn { padding-inline: 8px; font-size: .9375rem; }
+.locked-balance {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 12px;
+  background: var(--page);
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.locked-balance svg { width: 18px; height: 18px; color: var(--muted); }
+.current-account [data-correction] {
+  min-height: 44px;
+  padding: 0;
+  font-size: .875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--muted);
+}
+#confirm-edit { width: min(96vw, 616px); }
+#confirm-edit .modal-header { border-bottom: 1px solid var(--border); }
+#confirm-edit h2 { font-size: clamp(20px, 5vw, 23px); }
+#confirm-edit .modal-body {
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  align-content: start;
+  min-height: 0;
+  padding-block: 20px;
+  overflow-wrap: anywhere;
+}
+#confirm-edit table {
+  border-spacing: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  font-size: .9375rem;
+  font-variant-numeric: tabular-nums;
+}
+#confirm-edit th, #confirm-edit td { text-align: right; padding: 8px 12px; }
+#confirm-edit th:first-child { text-align: left; }
+#confirm-edit thead { background: var(--page); color: var(--muted); }
+#confirm-edit thead th:last-child { color: var(--primary); }
+#confirm-edit tbody :is(td, th) { border-top: 1px solid var(--border); }
+#confirm-edit tbody th { font-weight: 500; }
+#confirm-edit td:last-child { font-weight: 800; }
+#confirm-edit .account-hint { color: var(--muted); font-size: .875rem; }
+#confirm-edit .modal-footer { border-top: 1px solid var(--border); }
+#confirm-edit .btn { flex: 0 1 136px; }
+@media (max-width: 520px) {
+  #create-account form.wide-opening-amount .opening-fields[data-create-only] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #confirm-edit tr:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #confirm-edit thead th:first-child { display: none; }
+  #confirm-edit tr > :nth-child(2) { text-align: left; }
+  #confirm-edit tbody th { grid-column: 1 / -1; padding-bottom: 0; }
+  #confirm-edit tbody td { border-top: 0; padding-top: 4px; }
+}
+#create-account textarea { display: block; resize: vertical; }
+#create-account .account-settings {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+#create-account .choice {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: .875rem;
+}
+#create-account .account-hint {
+  font-size: .875rem;
+  color: var(--muted);
+  margin-top: 6px;
+}
+#create-account .account-settings .account-hint { margin: 0 0 4px; }
+@media (max-width: 910px) {
+  #create-account { width: min(96vw, 580px); }
+  #create-account .modal-body { grid-template-columns: minmax(0, 1fr); }
+  .account-design { padding: 14px 0 0; border: 0; border-top: 1px solid var(--border); }
+}
+@media (max-width: 520px) {
+  #create-account, #confirm-edit { --space: 16px; }
+  #create-account .modal-header, #confirm-edit .modal-header { padding-block: 10px; }
+  #create-account .modal-footer, #confirm-edit .modal-footer { padding-block: 12px; }
+  #create-account .modal-body { padding-block: 16px; }
+  #create-account .opening-fields { gap: 8px; }
+  #create-account input[type=date] { padding-inline: 8px; }
+  .current-account .opening-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .current-account .btn { font-size: .875rem; gap: 4px; padding-inline: 6px; }
+  .locked-balance { padding-inline: 8px; }
+  .account-recovery .btn { flex: 1 1 135px; }
+}
+@media (max-width: 375px) {
+  #create-account .opening-fields { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-height: 520px) {
+  #create-account .modal-header, #confirm-edit .modal-header { padding-block: 6px; }
+  #create-account .modal-footer, #confirm-edit .modal-footer { padding-block: 8px; }
+}

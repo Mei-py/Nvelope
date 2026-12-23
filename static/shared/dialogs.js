@@ -18,6 +18,9 @@ const fieldSelector = "input:not([type=hidden]), textarea, select:not([data-pick
 
 function isEdited(field) {
   if (field.hasAttribute("data-initial-value")) {
+    if (field.type === "checkbox" || field.type === "radio") {
+      return String(field.checked) !== field.dataset.initialValue;
+    }
     return field.value !== field.dataset.initialValue;
   }
   if (field.type === "checkbox" || field.type === "radio") {
@@ -79,7 +82,7 @@ for (const form of document.querySelectorAll(".modal [data-save]")) {
   function clearErrors() {
     alert.hidden = true;
     alert.textContent = "";
-    submit.textContent = submitLabel;
+    if (!form.hasAttribute("data-custom-submit")) submit.textContent = submitLabel;
     for (const [field, error] of fieldErrors) {
       field.removeAttribute("aria-invalid");
       const ids = field.getAttribute("aria-describedby").split(" ").filter(id => id !== error.id);
@@ -118,12 +121,19 @@ for (const form of document.querySelectorAll(".modal [data-save]")) {
     return first;
   }
 
+  // Live validation uses the same accessible error markup without moving focus.
+  form.addEventListener("field-errors", ({ detail }) => {
+    clearErrors();
+    if (Object.keys(detail).length) showErrors(detail);
+  });
+
   dialog.addEventListener("close", () => {
     form.reset();
     clearErrors();
     form.querySelector(".modal-body").scrollTop = 0;
   });
 
+  if (form.hasAttribute("data-custom-submit")) continue;
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (submit.disabled) return;

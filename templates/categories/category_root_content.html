@@ -1,0 +1,9 @@
+<span class="catalogue-toggle" aria-hidden="true">
+  {% if group.children %}<svg><use href="#settings-chevron"/></svg>{% endif %}
+</span>
+{% include "categories/catalogue_icon.html" with icon_id=group.category.icon_id color_id=group.category.color_id only %}
+<span class="catalogue-identity">
+  <strong>{{ group.category.name }}</strong>
+  <span class="catalogue-spending-type">{{ group.category.get_spending_type_display }}</span>
+</span>
+<span class="catalogue-future">—</span>

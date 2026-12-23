@@ -1,0 +1,22 @@
+<details class="catalogue-archive-details" id="income-archive">
+  <summary class="catalogue-archive">
+    <svg aria-hidden="true"><use href="#settings-archive"/></svg>Архив ({{ income_archive_count }})<svg aria-hidden="true"><use href="#settings-chevron"/></svg>
+  </summary>
+  <div class="catalogue-archive-list">
+    {% for source in archived_income_sources %}
+      <div class="catalogue-archive-group catalogue-archive-row" data-archived-source-id="{{ source.pk }}">
+        <div class="catalogue-archive-identity">
+          {% include "categories/catalogue_icon.html" with icon_id=source.icon_id color_id=source.color_id only %}
+          <div class="catalogue-identity">
+            <strong>{{ source.name }}</strong><span class="catalogue-spending-type">Архивный источник</span>
+          </div>
+        </div>
+        <div class="catalogue-archive-actions">
+          <button type="button" class="btn btn-secondary" aria-label="Восстановить «{{ source.name }}»" data-catalogue-action="restore" data-action-record="source" data-action-url="{% url 'source_restore' source.pk %}">Восстановить</button>
+        </div>
+      </div>
+    {% empty %}
+      <p class="catalogue-archive-empty">Здесь будут храниться архивные источники доходов.</p>
+    {% endfor %}
+  </div>
+</details>

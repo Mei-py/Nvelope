@@ -1,12 +1,20 @@
 # Security and data handling
 
-The MVP uses Django admin for account creation. Users sign in with a username and password, can sign out and can change their password. Isolate each user's financial data from the first milestone. Public registration and email-based recovery are later features.
+The MVP uses Django admin for user creation. Users sign in with a username and password, can sign out and can change their password. Isolate each user's financial data from the first milestone. Public registration and email-based recovery are later features.
 
 “Запомнить меня” sets a 30-day session lifetime. Otherwise use a browser-session cookie. Explicit sign-out ends the session in either mode.
 
 ## Approved MVP requirements (Q1044–Q1052)
 
-**Personal budgets (D256, planned).** Resolve ownership from the authenticated user on the server. Scope pages, fragments, form choices, bank suggestions, totals, previews and writes to that budget. Recheck all referenced records, including category parents and replacement defaults. Reject foreign identifiers without disclosing records. Keep financial models out of Django admin and protect budgets against cascading user deletion. Do not provision financial data on GET or theme changes.
+**Personal budgets (D256).** Pass the authenticated user to [get_budget](../budgets/selectors.py). It denies anonymous and inactive users and fails closed if the budget is missing. As financial features ship, scope pages, fragments, form choices, bank suggestions, totals, previews and writes to that budget. Recheck all referenced records, including category parents and replacement defaults. Reject foreign identifiers without disclosing records. Keep financial models out of Django admin and protect budgets against cascading user deletion. Do not provision financial data on GET or theme changes.
+
+[Account creation](../accounts/services.py) takes the authenticated user and resolves the budget on the server. The [creation endpoint](../accounts/views.py) verifies a signed UUID, revision and first-account flag scoped to the owner and budget. Explicit replacement of an existing default requires a separate signature over the token and validated inputs. The first automatic default is derived under lock. A UUID or matching digest alone confers no authority. Keep movement queries scoped through the owning account and financial models out of Django admin.
+
+Account edits resolve active targets and replacement defaults inside the authenticated budget. Foreign and archived IDs return 404. The server signs the validated proposal, owner, budget, target, action, revision, financial day and relevant figures. Only the signature travels in the confirmation token. Rebuild it under lock and reject changes before writing. A new financial day requires a fresh preview even if the revision has not changed.
+
+Category draft reads and saves resolve the budget from the authenticated user. Expose only active top-level parent choices and valid owned active editing targets. Reject foreign and archived targets or parents and reject attempts to move a child or override inherited fields. POST requires CSRF and the draft budget revision. The existing catalogue service locks the budget and rechecks the revision and references before writing.
+
+Catalogue archive, restoration and deletion use separate CSRF-protected action endpoints and signed proposals scoped to the authenticated owner, target, action and budget revision. A conflict response contains only affected records from the current budget. The browser requests a new proposal after replacement-name changes and confirms that proposal before any mutation. Preserve drafts after stale or uncertain submissions and require review of current data before retrying.
 
 Local access checks are tracked in [Testing](TESTING.md). Financial ownership, backups and production controls require separate verification as those features ship.
 

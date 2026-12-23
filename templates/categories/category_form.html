@@ -1,0 +1,97 @@
+<dialog id="category-dialog" class="modal category-modal" aria-labelledby="category-dialog-title">
+  <form method="post" action="{% url 'category_create' %}" id="category-form" data-save data-custom-submit novalidate>
+    {% csrf_token %}
+    {{ form.kind }}
+    {{ form.revision }}
+    <div class="modal-header">
+      <h2 id="category-dialog-title">Создать категорию</h2>
+      <button type="button" class="modal-close" aria-label="Закрыть" data-close>×</button>
+    </div>
+    <div class="modal-body">
+      <div class="category-layout">
+        <div class="category-fields">
+          <div class="category-mode-wrap" data-create-mode>
+            <div class="category-mode" role="group" aria-label="Вид категории">
+              <button type="button" data-kind="root" aria-pressed="true">Категория</button>
+              <button type="button" data-kind="child" aria-pressed="false" aria-describedby="category-parent-hint">Подкатегория</button>
+            </div>
+            <p class="category-hint" id="category-parent-hint" hidden>Сначала создай родительскую категорию.</p>
+          </div>
+          <div class="field category-parent" data-parent-field hidden>
+            <label for="{{ form.parent_id.id_for_label }}">Родительская категория <span class="category-required" aria-hidden="true">*</span></label>
+            <div class="control">{{ form.parent_id }}</div>
+          </div>
+          <div class="field category-parent" data-locked-parent-field hidden>
+            <div class="category-label">Родительская категория</div>
+            <div class="category-locked-parent">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              <span data-locked-parent></span>
+            </div>
+          </div>
+          <div class="field category-name">
+            <label for="{{ form.name.id_for_label }}">Название <span class="category-required" aria-hidden="true">*</span></label>
+            <div class="control">{{ form.name }}</div>
+          </div>
+          <div class="category-spending" data-root-only>
+            <div class="field">
+              <label for="{{ form.spending_type.id_for_label }}">Тип расходов <span class="category-required" aria-hidden="true">*</span></label>
+              <div class="control">{{ form.spending_type }}</div>
+            </div>
+            <p class="category-hint">Цвет и тип расходов применяются ко всем подкатегориям.</p>
+          </div>
+          <div class="field category-envelope">
+            <label for="category-envelope">Конверт по умолчанию</label>
+            <div class="control"><select id="category-envelope" disabled><option>Не выбран</option></select></div>
+          </div>
+          <div class="category-preview" data-category-preview>
+            <h3>Предпросмотр</h3>
+            <div class="category-preview-row">
+              <span class="catalogue-branch" data-preview-branch aria-hidden="true" hidden></span>
+              <span class="catalogue-icon" data-preview-icon aria-hidden="true">
+                <b data-preview-placeholder>?</b>
+                <svg viewBox="0 0 24 24" hidden><path d=""/></svg>
+              </span>
+              <span class="catalogue-identity">
+                <strong data-preview-name>Название категории</strong>
+                <span class="catalogue-spending-type" data-preview-type hidden></span>
+              </span>
+            </div>
+          </div>
+          <div class="category-actions" data-edit-actions hidden>
+            <button type="button" class="btn btn-secondary" data-category-action="archive" data-catalogue-action="archive" data-action-record="category" disabled><svg aria-hidden="true"><use href="#settings-archive"/></svg>В архив</button>
+            <button type="button" class="btn btn-danger" data-category-action="delete" data-catalogue-action="delete" data-action-record="category" aria-describedby="category-delete-hint" disabled>
+              <svg aria-hidden="true"><use href="#settings-delete"/></svg>Удалить
+            </button>
+            <p class="category-hint category-delete-hint" id="category-delete-hint" data-delete-hint hidden>У категории есть активные или архивные подкатегории. Удаление недоступно, пока они существуют.</p>
+          </div>
+        </div>
+        <div class="category-style">
+          <div class="field category-icon-field">
+            <label for="{{ form.icon_id.id_for_label }}">Иконка <span class="category-required" aria-hidden="true">*</span></label>
+            <div class="control">{{ form.icon_id }}</div>
+          </div>
+          <fieldset class="category-color-field" data-root-only>
+            <legend>Цвет <span class="category-required" aria-hidden="true">*</span></legend>
+            <p class="category-palette-hint">Прокрути палитру · 80 цветов</p>
+            {{ form.color_id }}
+          </fieldset>
+          <div class="category-inherited" data-child-only hidden>
+            <dl class="category-inherited-style" data-inherited-style>
+              <div><dt>Тип расходов</dt><dd data-inherited-type>—</dd></div>
+              <div><dt>Цвет</dt><dd><span class="category-inherited-swatch" data-inherited-swatch aria-hidden="true" hidden></span><span data-inherited-color>—</span></dd></div>
+            </dl>
+            <p class="category-hint">Цвет и тип расходов наследуются от родительской категории.</p>
+          </div>
+        </div>
+      </div>
+      <div class="category-feedback feedback-warning" data-category-feedback hidden>
+        <p role="alert" hidden></p>
+        <button type="button" class="btn btn-secondary" data-category-refresh hidden>Обновить данные</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" type="button" data-close>Отмена</button>
+      <button class="btn" type="submit" disabled>Создать</button>
+    </div>
+  </form>
+</dialog>

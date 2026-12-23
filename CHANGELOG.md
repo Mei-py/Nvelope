@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-No version has been released yet. The following changes are available on main.
+No version has been released yet. The following changes are part of the upcoming 0.1.0 release.
 
 ### Foundation
 
@@ -16,7 +16,15 @@ No version has been released yet. The following changes are available on main.
 
 ### Shared interface
 
-- Added responsive navigation across eight protected sections and light and dark themes saved per user. Financial sections still contain placeholders.
+- Added responsive navigation across eight protected sections and light and dark themes saved per user.
 - Added shared form controls, dialogs, validation and feedback, plus [80 colors](docs/design/envelope-palette.md) and [482 icons in 15 groups](docs/UI_UX.md#icon-picker).
+
+### Accounts and catalogues
+
+- Provision one empty personal budget per user and isolate financial records by budget, with a Moscow time zone default and revision-based write protection.
+- Add account creation and editing, dated opening movements, independent headline and budget totals, one active default account, and confirmed opening balance corrections. Store rubles as exact decimals and share the budget lock across financial writes.
+- Add Settings with owner-scoped manual expense categories, subcategories and income sources, shared icons and colors, independent empty states and archive counts. Subcategories inherit their parent color and spending type.
+- Add confirmed category and source archiving and restoration, restore only the original category archive batch, resolve name conflicts atomically, and allow confirmed deletion of unused expense categories without cascading to children.
+- Provide both themes and responsive account and Settings layouts, accessible shared controls, and recovery from stale revisions and unsuccessful responses. See the [block 4 design](docs/BLOCK_4_DESIGN.md) and [development plan](docs/DEVELOPMENT_PLAN.md#block-4-stages).
 
 See the [development plan](docs/DEVELOPMENT_PLAN.md) for upcoming work and the [decision log](docs/DECISIONS.md) for design history.

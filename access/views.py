@@ -13,22 +13,7 @@ from django.views.decorators.http import require_POST, require_safe
 
 from .forms import LoginForm
 from .models import Theme, UserPreferences
-
-SECTIONS = {
-    "home": "Главная",
-    "accounts": "Счета",
-    "envelopes": "Конверты",
-    "transactions": "Операции",
-    "planning": "Планирование",
-    "savings": "Накопления",
-    "analytics": "Аналитика",
-    "settings": "Настройки",
-}
-
-
-def _saved_theme(request: HttpRequest) -> str:
-    preferences = getattr(request.user, "preferences", None)
-    return preferences.theme if preferences else Theme.LIGHT
+from .shell import saved_theme, shell_context
 
 
 class SignInView(LoginView):
@@ -64,7 +49,7 @@ class ChangePasswordView(PasswordChangeView):
 
     def get_context_data(self, **kwargs: object) -> dict[str, object]:
         context = super().get_context_data(**kwargs)
-        context["theme"] = _saved_theme(self.request)
+        context["theme"] = saved_theme(self.request)
         return context
 
 
@@ -76,10 +61,7 @@ def index(request: HttpRequest, section: str = "home") -> HttpResponse:
         request,
         "access/index.html",
         {
-            "section": section,
-            "title": SECTIONS[section],
-            "sections": SECTIONS,
-            "theme": _saved_theme(request),
+            **shell_context(request, section),
             "password_form": (
                 PasswordChangeForm(request.user) if section in {"home", "settings"} else None
             ),

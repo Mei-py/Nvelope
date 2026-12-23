@@ -1,0 +1,112 @@
+#opening-correction { width: min(96vw, 740px); }
+#confirm-opening { width: min(96vw, 616px); }
+.opening-dialog { --space: clamp(16px, 5vw, 32px); }
+.opening-dialog .modal-header {
+  padding-block: 17px;
+  border-bottom: 1px solid var(--border);
+}
+.opening-dialog h2 { font-size: clamp(20px, 5vw, 28px); }
+#confirm-opening h2 { font-size: clamp(20px, 5vw, 23px); }
+.opening-dialog .modal-body {
+  padding-block: 24px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  align-content: start;
+  min-height: 0;
+  gap: 20px;
+  overflow-wrap: anywhere;
+}
+.opening-account {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.opening-account .pic {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  --light-icon: var(--primary);
+  --dark-icon: var(--primary);
+}
+.opening-account .pic svg { width: 26px; height: 26px; }
+.opening-account .pic:has(path[d=""]) { display: none; }
+.opening-account .identity h4 { font-size: 18px; }
+.opening-current {
+  margin-left: auto;
+  min-width: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.opening-current span { display: block; font-size: .875rem; color: var(--muted); }
+.opening-current strong { font-size: 1.25rem; font-weight: 800; }
+.opening-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.opening-inputs .required-mark { color: var(--primary); }
+.opening-comparison {
+  border-spacing: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  font-size: .9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.opening-comparison th, .opening-comparison td { text-align: right; padding: 10px 16px; }
+.opening-comparison th:first-child { text-align: left; }
+.opening-comparison thead { background-color: var(--page); color: var(--muted); font-size: .875rem; }
+.opening-comparison thead th:last-child { color: var(--primary); }
+.opening-comparison tbody :is(td, th) { border-top: 1px solid var(--border); }
+.opening-comparison tbody th { font-weight: 600; }
+.opening-comparison tbody td:first-of-type { color: var(--muted); }
+.opening-comparison td:last-child { font-weight: 800; }
+.opening-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background-color: var(--nav);
+  font-size: .9375rem;
+}
+.opening-notice svg { color: var(--primary); width: 20px; height: 20px; flex-shrink: 0; }
+.opening-notice p { margin: 0; }
+.opening-hint { color: var(--muted); font-size: .875rem; }
+.opening-dialog .modal-footer { border-top: 1px solid var(--border); }
+.opening-dialog .modal-footer .btn { flex: 0 1 auto; padding-inline: 20px; }
+@media (max-width: 520px) {
+  #opening-correction form.wide-opening-amount .opening-inputs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .opening-dialog { --space: 16px; }
+  .opening-dialog .modal-header { padding-block: 10px; }
+  .opening-dialog .modal-footer { padding-block: 12px; }
+  .opening-dialog .modal-body { gap: 16px; padding-block: 16px; }
+  .opening-inputs { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .opening-account {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) minmax(0, 35%);
+    gap: 8px;
+  }
+  .opening-account .pic { width: 42px; height: 42px; border-radius: 12px; }
+  .opening-account .identity h4 { font-size: 16px; }
+  .opening-current { margin-left: 0; text-align: right; }
+  .opening-current strong { font-size: 1rem; }
+  .opening-current span { font-size: .75rem; }
+  .opening-comparison tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .opening-comparison thead th:first-child { display: none; }
+  .opening-comparison tr > :nth-child(2) { text-align: left; }
+  .opening-comparison tbody th { grid-column: 1 / -1; padding-bottom: 0; }
+  .opening-comparison tbody td { border-top: 0; padding-top: 4px; }
+  .opening-comparison :is(th, td) { padding-inline: 12px; }
+  .opening-dialog .modal-footer .btn { padding-inline: 12px; }
+}
+@media (max-width: 375px) {
+  .opening-account { grid-template-columns: 42px minmax(0, 1fr); }
+  .opening-current { grid-column: 2 / -1; }
+}
+@media (max-height: 520px) {
+  .opening-dialog .modal-header { padding-block: 6px; }
+  .opening-dialog .modal-footer { padding-block: 8px; }
+}
