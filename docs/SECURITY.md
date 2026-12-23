@@ -6,6 +6,8 @@ The MVP uses Django admin for account creation. Users sign in with a username an
 
 ## Approved MVP requirements (Q1044–Q1052)
 
+**Personal budgets (D256, planned).** Resolve ownership from the authenticated user on the server. Scope pages, fragments, form choices, bank suggestions, totals, previews and writes to that budget. Recheck all referenced records, including category parents and replacement defaults. Reject foreign identifiers without disclosing records. Keep financial models out of Django admin and protect budgets against cascading user deletion. Do not provision financial data on GET or theme changes.
+
 Local access checks are tracked in [Testing](TESTING.md). Financial ownership, backups and production controls require separate verification as those features ship.
 
 Both sign-in forms share a rolling counter per normalized username and client address (`REMOTE_ADDR`). A successful login clears that pair. The limit does not cover attempts spread across different names or addresses. Revisit broader rate limits and trusted proxy configuration before deployment. Remembered sessions expire 30 days from sign-in. Browser session restoration can preserve session cookies, so use explicit sign-out on shared devices.

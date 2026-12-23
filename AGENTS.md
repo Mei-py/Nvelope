@@ -4,6 +4,15 @@ Write project documentation in English. After each interview round, update the a
 
 Follow the [engineering requirements and coding conventions](docs/ENGINEERING.md) and the [development plan](docs/DEVELOPMENT_PLAN.md). Review each working feature block with the owner before starting the next one.
 
+## Where to look
+
+Start with the current stage in the development plan. Read the relevant sections for the task.
+
+- Scope and timing. Check [requirements](docs/PRD.md), [user stories](docs/USER_STORIES.md) and the [release boundaries](docs/ROADMAP.md#personal-mvp-scope-review).
+- Data and access. Follow [architecture](docs/ARCHITECTURE.md), [schema](docs/DATABASE.md) and [security](docs/SECURITY.md). For accounts and categories, start with the [block 4 design](docs/BLOCK_4_DESIGN.md).
+- Screens. Find current references in [interface requirements](docs/UI_UX.md). Check the release before using a preview.
+- Verification. Select scenarios from [Testing](docs/TESTING.md). Check [Decisions](docs/DECISIONS.md) for rationale or changes to earlier choices.
+
 ## Git workflow
 
 Use one branch and one pull request per feature block. Branch from `main` and keep fixes for the block on the same branch. Review the GitHub Actions results with the owner. Merge into `main` only after the owner reviews and approves the block.

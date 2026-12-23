@@ -1,5 +1,7 @@
 # User stories and acceptance criteria
 
+Across Nvelope, I can see which planned actions are unavailable. Their controls remain visible, appear disabled and show no tooltips (D246).
+
 These scenarios describe intended behavior. The [financial rules](BUSINESS_LOGIC.md) define calculations. Stories span releases. Follow the [scope review](ROADMAP.md#personal-mvp-scope-review) for release assignments.
 
 In the personal MVP I can use cards, search and favorites, enter purchases quickly, inspect prioritized warnings manually and review one month's category totals. After a break I can verify accounts individually and redistribute funds manually. I can track assigned savings and transfer them between accounts.
@@ -28,9 +30,9 @@ I can choose up to three savings goals for Home and open “Все накопл�
 
 ## Envelopes · Find and compare balances
 
-On my first visit I see cards grouped by type. I can collapse a group and still see its count and balance. I can compare the share of my monthly plan spent with my current envelope balance. I see the combined amount set aside in the banner and can select savings or reserves separately in the sidebar. If I switch to the list and return later, the list opens again with the same favorites.
+On my first visit I see cards grouped by type. I can collapse a group and still see its count and balance. I can compare the share of my monthly plan spent with my current envelope balance. I see the combined amount set aside in the banner and can select savings or reserves separately in the sidebar. In 1.0, if I switch to the list and return later, the list opens again with the same favorites.
 
-I can create an envelope from a group with its type preselected. I choose an icon and a color grouped by hue and see a live preview. I can add categories, tags, a description and a favorite flag. I can leave the balance at zero or continue to allocation without changing my plan. My choice stays recognizable across themes and remains available when new colors are added. I can use the same colors for accounts, envelopes, expense categories and income sources. Icons keep the same style across the palette. On desktop I can see all 80 colors at once and check a shade’s name by hovering or focusing it.
+I can create an envelope from a group with its type preselected. I choose an icon and a color grouped by hue and see a live preview. I can add categories, a description and a favorite flag. Version 1.0 adds tags. I can leave the balance at zero or continue to allocation without changing my plan. My choice stays recognizable across themes and remains available when new colors are added. I can use the same colors for accounts, envelopes, expense categories and income sources. Icons keep the same style across the palette. On desktop I can see all 80 colors at once and check a shade’s name by hovering or focusing it.
 
 I can reuse the same icon and color on two envelopes. The rectangular icon I see before saving matches the one on the overview. If I cancel initial funding, my new envelope remains at zero. I can scroll through 15 labeled sections of different sizes and use any icon in the library for an account, envelope, expense category or income source. I can scan each group without captions or numbers under the icons.
 
@@ -44,17 +46,17 @@ I can see the monthly total separately from one-time payments. A newly created p
 
 I am warned before a category switches its default envelope. I can review the impact of a type change and keep my earlier reports intact.
 
-I can switch groups without scrolling back up. When I switch between cards and list, my current group, search, filters and sorting stay in place. Cards have consistent dimensions across groups, including those with warnings or goal progress.
+I can switch groups without scrolling back up. In 1.0, when I switch between cards and list, my current group, search, filters and sorting stay in place. Cards have consistent dimensions across groups, including those with warnings or goal progress.
 
 I can read the entire balance even when a warning applies. I can hover over a truncated name or open the envelope to read it in full. I can hover over or tap a compact warning icon to read its explanation.
 
-When an envelope is both over plan and negative, its card highlights the deficit and its details show both conditions. When there are no warnings, I can see a brief tip about my budget. I can disable tips while keeping Baksik and important financial warnings visible.
+When an envelope is both over plan and negative, its card highlights the deficit and its details show both conditions. In 1.0, when there are no warnings, I can see a brief tip about my budget. I can disable tips while keeping Baksik and important financial warnings visible.
 
-When I return, groups I collapsed stay collapsed. In edit mode I can drag groups and reorder envelopes within their groups. I still see active envelopes with zero balances. If I try to add a seventh favorite, I can choose one of the six to replace or cancel without changing my favorites.
+In the MVP, groups stay in their standard order and reopen on my next visit. In 1.0, collapsed groups stay collapsed across visits and I can drag groups and reorder envelopes within them in edit mode. I still see active envelopes with zero balances. If I try to add a seventh favorite, I can choose one of the six to replace or cancel without changing my favorites.
 
-I can collapse or expand all five groups at once, use tags to group envelopes across types and create an envelope from an empty group showing a zero total. I see my balance and spending even without a plan. With a plan, I also see the planned amount and percentage spent.
+I can collapse or expand all five groups at once and create an envelope from an empty group showing a zero total. In 1.0 I can use tags to group envelopes across types. I see my balance and spending even without a plan. With a plan, I also see the planned amount and percentage spent.
 
-When one envelope is negative and another needs funding for an upcoming payment, Baksik shows the negative balance first. The payment shortfall appears after eight seconds. I can hover to pause or switch manually. With one warning I see no carousel controls.
+When one envelope is negative and another needs funding for an upcoming payment, Baksik shows the negative balance first. I can switch manually to the payment shortfall. In 1.0 it also appears automatically after eight seconds and I can hover to pause. With one warning I see no carousel controls.
 
 From Envelopes, I can open a centered dialog to edit or archive an envelope and review its full movement history.
 
@@ -87,6 +89,10 @@ When a move would create a payment shortfall, I must acknowledge the warning mys
 ## US-02a · Budget with variable earnings
 
 I can edit the time beside the date. Below the sources I see a checkbox for the nearest open payout only when one exists. I can uncheck an exact match. I choose whether to wait for the remainder or close the payout. Only waiting asks me for a date. I see any excess without another confirmation. Unchecking the link hides the comparison and lets me record a separate receipt while keeping the payout open. I can check my revised allowance after early payment. From Home I can confirm, move or skip an overdue payout without changing future dates. I can correct a receipt link later. When I delete a linked receipt, the amount still due reflects any other receipts. I see additional earnings in the usual comparison of actual and planned income.
+
+I can create an income source with just its name. I can change the suggested icon and color. My choices survive further typing and later renaming.
+
+I can select an existing source when I enter its name during income entry. I can reuse an archived name and rename the archived source on restoration if needed. Only receipts without a source appear under “Без источника”.
 
 I can choose a frequent or recently created source, create one by name or record income under “Без источника”. I see how the receipt affects the account and unallocated funds. I can plan a future payout, confirm a planned receipt with the actual amount or record an independent receipt. I see why income on an excluded account is unavailable for ordinary allocation.
 
@@ -152,6 +158,26 @@ I can reveal my password while signing in and choose whether to stay signed in f
 
 ## Settings · Manage preferences and budget data
 
+I can enter rubles with a decimal comma or point and group thousands with spaces. If I enter more than two fractional digits, I can correct the amount before saving.
+
+I can read a full name even when a card shortens it. I can enter a multiline account comment and correct overlong text without losing my input.
+
+When I create an account or a top-level expense category manually, I choose its type before saving. Preset categories already have a type.
+
+My budget starts on Moscow time. My financial day stays consistent across devices and while traveling. Changing the budget time zone preserves the dates I already recorded.
+
+If my connection drops while creating an account, I can retry without duplicating my account or opening balance.
+
+If another tab changes my budget, I can keep my draft open and choose whether to refresh. I review changed financial figures before confirming again.
+
+I start with one empty personal budget without creating it manually. Only my own financial records appear in lists, suggestions and totals. Changing my theme leaves my budget unchanged.
+
+I can identify each active expense category by name alone. As with account names, extra spaces or changes in case cannot create duplicates. If a name is taken anywhere in my category list, I must choose another one. I can change a subcategory icon independently. Changing the parent color updates the whole branch. I choose one spending type for a category and all its subcategories.
+
+In 1.0 I can reorder categories, merge them and move multiple transactions to another category at once.
+
+I can archive a single subcategory or review the names and count of active children before archiving a category. Restoring it brings back only the children archived with it. I can rename conflicting entries or cancel without changes. I can permanently delete an unused category or subcategory directly from either list after confirmation. Deleting a parent cannot remove its children.
+
 I can set a greeting name independently of my login, change my password and sign out. I can switch themes in any section and see my choice on another device. I can preview the effect of a budget setting before confirming it. I can expand expense categories, see their default envelopes and find the archive below the list. Before archiving an income source I can cancel or reassign future payouts while keeping earlier receipts. I can check today’s allowance and see the relevant dates in payday mode. I can edit categories and sources using the pencil on each row and expand either archive below its list after checking its count.
 
 ## Analytics · Review a month
@@ -170,15 +196,15 @@ I can change the chart period while keeping the same history month and vice vers
 
 I can see how much entered and left the account each day, including transfers. I can check the exact balance after each movement in the history.
 
-I can choose an account type, icon, color and inclusion settings. My opening funds appear in eligible totals without increasing monthly income. If my bank shows a different balance, I can add a missing transaction directly and see the updated difference or save a separate adjustment.
+I can choose debit, cash, savings or “Другой”, then select an icon, color and inclusion settings. I can open any account with zero or a positive amount. A negative amount blocks creation. I can correct the opening amount or date before any other movement on the account and review the new totals before confirming. My opening funds appear in eligible totals without increasing monthly income. If my bank shows a different balance, I can add a missing transaction directly and see the updated difference or save a separate adjustment.
 
 I can see the effect of my name, type, color, icon and settings in a live card preview, enter the observed opening date and reuse a bank name previously entered. My new savings account starts outside the budget. I can make another account the default, open a positive budget-eligible account and distribute its opening money now or later, and use a separate reconciliation action when editing its displayed balance.
 
-I can explicitly include a savings account in the budget if I choose, with or without a savings envelope link. I see feedback below a duplicate name and can create the account only with valid required entries and an opening date that is today or earlier. When active accounts exist, a default account is available for new expense entry and I can change it.
+I can explicitly include a savings account in the budget if I choose, with or without a savings envelope link. I see feedback below a duplicate name and can create the account only with valid required entries and an opening date that is today or earlier. When active accounts exist, a default account is available for new expense entry and I can change it. My account names keep their capitalization. Changing case or adding extra spaces cannot create a duplicate active account.
 
-My first account becomes the default automatically. If I deselect or archive it while another active account exists, I choose the replacement.
+My first account becomes the default automatically. I see the default first in its group and the other accounts in each group from newest to oldest. If I deselect or archive it while another active account exists, I choose the replacement.
 
-I can see the headline balance and the amount available to the budget, create an account, start a transfer and reconcile balances from Accounts. I see cards grouped by type with counts and balances. Version 1.0 adds a table. I see the account name, icon, optional bank, type, balance and default-account or budget-excluded marker when applicable. I can hide amounts visually and review balance history in an account's details.
+I can see the headline balance and the amount available to the budget, create an account, start a transfer and reconcile balances from Accounts. I see cards grouped by type with counts and balances. In 1.0 I can reorder accounts within a group and switch between cards and a table. My view choice persists across visits. I see the account name, icon, optional bank, type, balance and default-account or budget-excluded marker when applicable. I can hide amounts visually and review balance history in an account's details.
 
 I can confirm matching balances without retyping them, see when I last checked each account and investigate discrepancies without losing my observations. I can select funding sources for shortfalls, comment on adjustments and review each account before saving. Version 1.0 lets me review and save several checks together.
 

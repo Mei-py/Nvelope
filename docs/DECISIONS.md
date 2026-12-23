@@ -1,12 +1,25 @@
 # Decision log
 
-Accepted decisions from the product interview. Question numbers refer to the original rounds.
+Question numbers refer to the original interviews. Decision IDs stay stable. Follow the [roadmap](ROADMAP.md#personal-mvp-scope-review) for release timing and the [development plan](DEVELOPMENT_PLAN.md) for implementation status.
+
+- [D01 to D59](#budgeting-and-financial-rules) Budgeting and financial rules
+- [D60 to D105](#visual-design-and-envelope-workflows) Visual design and envelope workflows
+- [D106 to D123](#accounts-and-mvp-scope) Accounts and MVP scope
+- [D124 to D155](#history-and-reporting) History and reporting
+- [D156 to D188](#settings-planning-and-reviews) Settings, planning and reviews
+- [D189 to D215](#palette-icons-and-illustrations) Palette, icons and illustrations
+- [D216 to D226](#first-use-architecture-and-deployment) First use, architecture and deployment
+- [D227 to D240](#foundation-access-and-shared-interface) Foundation, access and shared interface
+- [D241 to D256](#block-4-product-decisions) Block 4 product decisions
+- [D257 to D271](#block-4-technical-design) Block 4 technical design
+
+## Budgeting and financial rules
 
 | ID | Questions | Decision and rationale |
 | --- | --- | --- |
 | D01 | Q1–Q6, Q39 | Start with a personal web budget and manual entry. Start fresh so the old workbook serves only as a design reference. A free public service for individuals is the longer-term goal. |
 | D02 | Q7–Q9, Q27–Q30 | Separate planning, envelope funding and monthly reporting. Expected income supports planning, while only received funds can be assigned. This keeps purchasing power distinct from spending variance. |
-| D03 | Q10–Q16 | Support configurable periods and carryover, one currency per user and negative envelope balances so real purchases can always be recorded. Track recurring debt payments first. |
+| D03 | Q10–Q16 | Support configurable periods and carryover, one currency per user and negative envelope balances so real purchases can always be recorded. Track recurring debt payments first. *D45 replaces the MVP carryover option.* |
 | D04 | Q17–Q23, Q37 | Show one dynamic daily allowance. Exclude required payments by default to avoid suggesting that reserved money is available for everyday spending. |
 | D05 | Q24–Q26, Q36 | Use configurable reminders and protected savings suggestions. The owner controls any reallocation. |
 | D06 | Q31–Q35 | Suggest funding only required envelopes. Let the owner choose actual savings amounts and vary planned contributions monthly. A goal needs a target and may have a deadline. |
@@ -30,7 +43,7 @@ Accepted decisions from the product interview. Question numbers refer to the ori
 | D24 | Q92–Q102 | Approve the [personal MVP](PRD.md) for a complete monthly workflow without a parallel spreadsheet. Include split purchases and defer advanced reporting. |
 | D25 | Q103–Q105 | Use eight sections and a dashboard with quick actions. Start with Russian labels, RUB and day-first dates. |
 | D26 | Q106–Q107 | Validate locally before moving to a server. Deliver eight working milestones from 0.1.0 through 0.8.0 with tests throughout. |
-| D27 | Q108–Q110, Q112–Q114 | Start the new month automatically. Allow deferred review, individual carryover rules and selective copying of plans so daily entry can continue. |
+| D27 | Q108–Q110, Q112–Q114 | Start the new month automatically. Allow deferred review, individual carryover rules and selective copying of plans so daily entry can continue. *See D45 for MVP carryover.* |
 | D28 | Q111 | Prompt immediately when an envelope runs short. See D31 for coverage and deferral. |
 | D29 | Q115–Q116 | Keep overdue funds reserved and attribute actual spending to payment date while retaining the original obligation. |
 | D30 | Q117–Q118 | Confirm edits to completed periods, preserve manual reallocations and support historical account and envelope balances. |
@@ -48,9 +61,9 @@ Accepted decisions from the product interview. Question numbers refer to the ori
 | D42 | Q157–Q162 | Allow optional income sources, undated monthly estimates and separate or aggregated daily receipts. Missing daily entries require no reminder. Users can backdate receipts. |
 | D43 | Q163–Q164 | Support manual variable income in the MVP. Add flexible schedules in version 1.0 and historical income suggestions later. |
 | D44 | Q165–Q171, Q173–Q174 | Recalculate affected balances and reports. Reverse purchase-specific coverage with a deleted expense and preserve independent movements. Keep income amounts editable. |
-| D47 | Q172, Q172.1 | For a budget-eligible account, permit deletion only when unallocated funds and the receiving account each cover the full receipt. See D138 for excluded accounts. |
 | D45 | Q175, Q175.1 | Supersede the MVP carryover settings in D03 and D27. Keep all positive balances in place, including settled bill surpluses. Reallocate manually. |
 | D46 | Q176–Q177 | Retain internal change history and preview consequential edits. A user-facing revision history can follow later. |
+| D47 | Q172, Q172.1 | For a budget-eligible account, permit deletion only when unallocated funds and the receiving account each cover the full receipt. See D138 for excluded accounts. |
 | D48 | Q178 | Base suggested funding on the monthly budget. Account for spending to date and money already available in the envelope. |
 | D49 | Q179–Q182 | Group plans by linked category and count actuals regardless of funding source. Preserve unlinked plans and allow manual funding of envelopes without a plan. |
 | D50 | Q183 | Compare monthly savings contributions with their own plan so existing savings do not mask an unmet monthly target. |
@@ -63,9 +76,14 @@ Accepted decisions from the product interview. Question numbers refer to the ori
 | D57 | Q200.1, Q205.1 | Reuse the standard balance adjustment label. Keep the existing single-account correction flow for active users and omit a separate voluntary full reset. |
 | D58 | Q206–Q207, Q209–Q214 | Include Baksik in everyday interactions and use a separate graphic wordmark. Offer manual light and dark themes, balanced density and envelope cards or list view. Review visual proposals as images. |
 | D59 | Q208 | Keep Baksik's size and placement and the folded envelope cards. Increase whitespace, explore alternative colors and logo marks, and keep large envelope collections from crowding the dashboard. |
+
+## Visual design and envelope workflows
+
+| ID | Questions | Decision and rationale |
+| --- | --- | --- |
 | D60 | Q208.1, Q215–Q218 | Exclude lavender. Choose colors before logo and layout studies. Let users select three to six favorites and review proportions on wide screens. |
 | D61 | Q208.5–Q208.7 | Keep the mint sidebar of variant B and soften the main background to off-white to reduce glare. Echo envelope colors in soft gradients. Derive the dark theme from the approved light palette. |
-| D62 | Q208.8 | Approve the [light palette](design/light-palette.png) with a cool off-white background. The dark palette, logo and layout remain open. |
+| D62 | Q208.8 | Approve the initial light palette with a cool off-white background. The dark palette, logo and layout remain open. |
 | D63 | Q208.9 | Keep the dark palette and reduce envelope brightness and saturation to improve the visibility of white balances. |
 | D64 | Q208.10–Q208.11 | Replace brown with muted raspberry for the dark Leisure example. Keep the white label and balance consistent with adjacent envelopes. |
 | D65 | Q208.12–Q208.14 | Use berry for expenses. Pair each envelope color with a pastel light shade and a deeper dark shade so switching themes preserves the selected color. |
@@ -86,10 +104,10 @@ Accepted decisions from the product interview. Question numbers refer to the ori
 | D80 | Q264–Q271 | Favor compact cards. Distinguish spending against a plan from progress toward a goal. Separate savings and reserves in the summary and retain group balances when collapsed. Use a distinct Baksik pose for tips. |
 | D81 | Q273–Q278 | Approve the grouped table and four status styles. Prioritize a deficit over overspending on cards and keep both visible in details. Use Baksik with a calculator. Disabling tips preserves the mascot and financial warnings. Q277 remains open. |
 | D82 | Q277, Q280–Q284 | Use optional budget tips when no warning applies. Persist collapsed groups and support manual group and item ordering in edit mode. Let users choose the favorite to replace at the six-item limit. Keep zero balances visible. |
-| D83 | Q285–Q291 | Pair intermediate spacing with compact spending text to keep plan comparisons readable. Omit comparisons without a plan. Keep five fixed types and allow tags for flexibility. Retain empty groups for creation and offer bulk collapse. Show the most urgent warning first, with access to all warnings. |
+| D83 | Q285–Q291 | Pair intermediate spacing with compact spending text to keep plan comparisons readable. Omit comparisons without a plan. Keep five fixed types and allow tags for flexibility. Retain empty groups for creation and offer bulk collapse. Show the most urgent warning first, with access to all warnings. *D84 revises warning navigation. D122 sets release timing.* |
 | D84 | Q291.1–Q291.3 | Replace the all-warnings link in D83 with automatic rotation to reduce clutter while keeping priority order. Use a soft gradient, uniform envelope icons and three cards per row in vertically stacked groups on wide screens. |
 | D85 | Q291.5–Q291.9 | Choose the sidebar to keep group totals visible while browsing. Combine savings and reserves only in the banner. Reuse Home spacing and gradient, keeping the banner height. Let users pause or navigate the eight-second warning rotation. |
-| D86 | Q291.14–Q291.19 | Reserve space for status or progress to align cards across groups. Retain group backgrounds and increase list row spacing. Keep the sidebar accessible during scrolling and preserve the user's selection and filters across views. |
+| D86 | Q291.14–Q291.19 | Reserve space for status or progress to align cards across groups. Retain group backgrounds and increase list row spacing. Keep the sidebar accessible during scrolling and preserve the user's selection and filters across views. *D87 removes the reserved strip.* |
 | D87 | Q291.21–Q291.24 | Supersede the reserved row in D86. Keep equal card dimensions without a blank strip on cards with no status. Approve roomier list rows and consistent dark-theme card outlines across pages. |
 | D88 | Q291.25–Q291.27 | Place warnings beside balances and progress beside targets to preserve equal card heights. Use shared 1 px outlines, theme-specific colors and shadows, and matching corner radii across pages. |
 | D89 | Q291.29–Q291.33 | Approve both overview themes. Prioritize exact amounts over inline warning text when space is limited. Cap names at two lines and keep full details accessible. Review responsive design across the app after the page and mascot reviews. |
@@ -109,9 +127,14 @@ Accepted decisions from the product interview. Question numbers refer to the ori
 | D103 | Q403–Q410 | Use an amber payment funding warning and a shared top-up modal with editable source proposals and partial funding. Assign shared envelope funds to unpaid payments in due-date order. Avoid double deduction in the daily allowance, offer optional links for unlinked bills, and show dated expected income as context only. |
 | D104 | Q412–Q415 | Approve both payment funding themes. List expected receipts compactly when present, omit the area when empty and show elapsed overdue days in red. |
 | D105 | Q416–Q420 | Account for unreserved deficits in allowance-excluded envelopes as available-fund usage until covered. Preserve the existing deduction when an underfunded required commitment becomes a confirmed expense. Forecast using completed recorded days with a three-day minimum and a rolling seven-day window. Advance the horizon after an unreceived payout date without adding expected funds. |
-| D106 | Q421–Q430 | Use two account totals, top-level create, transfer and reconciliation actions, cards and table modes, type or bank grouping, and optional visual balance concealment. Identify the default account. Remove account favorites and card digits. Keep current balances on the overview, historical balances in details and existing Baksik artwork temporarily. |
+
+## Accounts and MVP scope
+
+| ID | Questions | Decision and rationale |
+| --- | --- | --- |
+| D106 | Q421–Q430 | Use two account totals, top-level create, transfer and reconciliation actions, cards and table modes, type or bank grouping, and optional visual balance concealment. Identify the default account. Remove account favorites and card digits. Keep current balances on the overview, historical balances in details and existing Baksik artwork temporarily. *D107 fixes grouping by type.* |
 | D107 | Q431–Q437 | Choose concept B cards and concept C table composition. Supersede D106's grouping options with fixed account-type grouping in both modes. Show group counts and balance totals, one global eye beside the page title, and badges for default and budget-excluded accounts. |
-| D108 | Q438–Q444 | Approve both Accounts overview modes in light and dark themes. Default to cards, expand groups on each visit, omit empty type groups, show the archive count, and conceal every displayed monetary amount with the global eye control. |
+| D108 | Q438–Q444 | Approve both Accounts overview modes in light and dark themes. Default to cards, expand groups on each visit, omit empty type groups, show the archive count, and conceal every displayed monetary amount with the global eye control. *D122 defers the table to 1.0.* |
 | D109 | Q445–Q455 | Use two-column account forms and a live preview, unique active account names, optional reusable bank names, dated opening balances, manual palette and icon selection, and a single default account. Keep new savings accounts outside the budget by default. Offer allocation of eligible positive opening funds and keep balance reconciliation separate from editing. |
 | D110 | Q457–Q463 | Approve both account forms and allow explicit budget inclusion of savings accounts with optional envelope links. Accept opening dates today or in the past, show inline duplicate-name feedback and disable creation for invalid required inputs. Require a default account whenever active accounts exist. |
 | D111 | Q464–Q466, Q468–Q469 | Assign the first account as default and require replacement on deselection or archiving if another active account exists. On a transfer to an unlinked budget-excluded savings account, release unallocated funds first and allow selection of envelopes for the remainder. Reverse transfers create unallocated funds without income. Q467 remains open pending shared understanding of accounts, categories and envelopes. |
@@ -127,6 +150,11 @@ Accepted decisions from the product interview. Question numbers refer to the ori
 | D121 | Q517–Q519 | Include signed ordinary overdrafts in selected account totals. Enforce the opening date as the earliest posting date. Keep balance concealment temporary and local to the overview. |
 | D122 | Q499, Q520–Q525, Q527–Q530 | Confirm the [signed reconciliation difference](BUSINESS_LOGIC.md#voluntary-reconciliation). Prioritize one complete monthly workflow over bulk actions, alternative layouts, personalization and extended reporting. Accept the [release assignments and trade-offs](ROADMAP.md#personal-mvp-scope-review). Preserve the account chart and actual savings assignments in the MVP. |
 | D123 | Q526 | Limit MVP autofill to required payments and fix the receipt prompt at 1,000 RUB. Defer cross-visit allocation drafts, other group fills and threshold settings to 1.0. Users re-enter interrupted allocations in exchange for simpler draft handling. |
+
+## History and reporting
+
+| ID | Questions | Decision and rationale |
+| --- | --- | --- |
 | D124 | Q531–Q537, Q539–Q540 | Keep allocations and reallocations in envelope histories so the Transactions list shows account activity. Retain envelope filtering for purchases. Load 50 entries at a time and calculate daily and period totals over all matching entries so scrolling does not change totals. |
 | D125 | Q538, Q538.1 | Keep corrections and confirmed deletion in the MVP so users can fix entry mistakes and duplicates. Open the prefilled entry form directly from an editable row. Defer a separate details dialog to 1.0. |
 | D126 | Q541–Q550 | Focus the numeric amount in a centered expense form. Keep six frequent categories, contextual defaults and live projections visible. Require explicit funding when no default or originating envelope applies. Defer arithmetic input to 1.0. |
@@ -159,6 +187,11 @@ Accepted decisions from the product interview. Question numbers refer to the ori
 | D153 | Q657–Q661 | Use one monthly Analytics page with an actuals summary, expense and income tables and savings performance. Keep the MVP focused on the selected month. |
 | D154 | Q662–Q664 | Open matching transactions from actual amounts. Hide plan comparisons for months without a plan. Retain both actual-only and plan-only categories so unexpected spending and unused budgets remain visible. |
 | D155 | Q665–Q666 | Open the selected month's envelope history from contributions and usage. Show signed reallocations when any internal savings or reserve movement occurred, even if the net amount is zero. This explains individual progress while keeping inactive months compact. |
+
+## Settings, planning and reviews
+
+| ID | Questions | Decision and rationale |
+| --- | --- | --- |
 | D156 | Q667–Q669, Q674 | Group Settings into profile, budget, expense categories and income sources. Keep the existing Home theme switch as the sole theme control, with a light default and a user preference shared across devices. Keep Russian and RUB fixed in the personal MVP. |
 | D157 | Q670–Q673 | Preserve receipts when archiving sources and resolve upcoming payouts first. Apply simple preferences immediately and confirm financial settings after previewing their impact. Defer self-service budget reset to 1.0. |
 | D158 | Q675–Q676 | Use a username and password sign-in page with Baksik and a password visibility control. Offer 30-day persistence by choice and a browser session otherwise. |
@@ -192,10 +225,15 @@ Accepted decisions from the product interview. Question numbers refer to the ori
 | D186 | Q788 | Restore the report month and scroll position after inspecting transactions so the user can resume the comparison. |
 | D187 | Q789–Q795 | Let Profile and Budget scroll away to make room for long lists. Keep Baksik in Profile. Show payout dates in Budget only for payday mode. Use indented children, edit pencils and counted inline archives. |
 | D188 | Q796–Q797 | Approve dark Settings and move from the main desktop layouts to the dedicated envelope palette review. Compare the same 40 choices in both themes before selecting individual shades. |
-| D189 | Q798–Q803 | Preserve all original 40 colors, saturation, grouping and automatic theme variants. Expand by addition so existing choices stay available. The final count remains open. |
-| D190 | Q804–Q808 | Keep shades 01–50 and expand the shared palette further. One icon treatment across all colors avoids visual differences caused by outlining only pale swatches. The exact style and final count are open. |
+
+## Palette, icons and illustrations
+
+| ID | Questions | Decision and rationale |
+| --- | --- | --- |
+| D189 | Q798–Q803 | Preserve all original 40 colors, saturation, grouping and automatic theme variants. Expand by addition so existing choices stay available. The final count remains open. *D191 confirms the final count.* |
+| D190 | Q804–Q808 | Keep shades 01–50 and expand the shared palette further. One icon treatment across all colors avoids visual differences caused by outlining only pale swatches. The exact style and final count are open. *D191 settles both questions.* |
 | D191 | Q809–Q813 | Use all 80 colors in one 10-column desktop grid so users can compare shades without paging. Keep labels off the grid and reveal names on demand. Use the same thin dark outline around white pictograms on every shade. |
-| D192 | Q814–Q817, Q819 | Use one library of 180 icons for all four object types. Scrolling by group avoids maintaining a keyword and synonym index in the MVP. Keep keyword and synonym search for a later release. |
+| D192 | Q814–Q817, Q819 | Use one library of 180 icons for all four object types. Scrolling by group avoids maintaining a keyword and synonym index in the MVP. Keep keyword and synonym search for a later release. *D193 reopens the count and D210 approves 482 icons.* |
 | D193 | Q820–Q823 | Expand the selection beyond 12 icons per group. Keep the approved line weight, scale and outline. Omit visible icon names and numbers. Revisit the grid after deciding the inventory. This reopens the total in D192. |
 | D194 | Q824–Q826 | Choose each group’s size based on its subject matter. Use names and numbers on review sheets so the owner can identify unclear symbols. Keep the picker free of visible icon captions and decide its layout after reviewing all 15 groups. |
 | D195 | Q827–Q829 | Approve Home and housing. Check the revised Food and drink silhouettes at envelope size without captions because the picker omits individual labels. Retain a labeled key for review. |
@@ -218,7 +256,12 @@ Accepted decisions from the product interview. Question numbers refer to the ori
 | D212 | Q926–Q930 | Keep the forehead markings consistent while allowing small differences in body spots. Use neutral brows for the turnaround and move the tail aside to show the back. Retain the mint stripe and test darker markings. |
 | D213 | Q931–Q934 | Keep the darker tone, neutral face and side-curved tail. Vary body markings while preserving the recognizable forehead pair. Review the coat before expressions. |
 | D214 | Q944–Q946 | Use the [tenth turnaround](design/baksik-turnaround-v10.png) as the approved character reference. Soft contours separate the forelimbs from the torso while keeping the shoulder continuous in profile. |
-| D215 | Q972 | Limit MVP artwork to the [selected placements](ROADMAP.md#dedicated-interview-round--baksik-illustrations). One neutral placeholder covers all events and reactions to reduce illustration work while keeping specific messages and actions. |
+| D215 | Q972 | Limit MVP artwork to the [selected placements](ROADMAP.md#baksik-illustrations). One neutral placeholder covers all events and reactions to reduce illustration work while keeping specific messages and actions. |
+
+## First use, architecture and deployment
+
+| ID | Questions | Decision and rationale |
+| --- | --- | --- |
 | D216 | Q992–Q996 | Combine first use with the empty budget and review dialogs and notifications as shared patterns. Move responsive reviews into development so implementation can start after the monthly walkthrough and technical decisions. |
 | D217 | Q998–Q1002, Q1004 | Let users skip steps or finish early without losing completed setup data. Preserve the Home layout while hiding the allowance amount and progress until an account exists to avoid implying a zero allowance. |
 | D218 | Q1003, Q1006–Q1010 | Keep income entry accessible on empty Home. Create the required first account in context and resume income entry to avoid a second navigation step. Reuse the existing forms during setup. |
@@ -230,10 +273,15 @@ Accepted decisions from the product interview. Question numbers refer to the ori
 | D224 | Q1053–Q1056 | Use pytest for server and financial rules, Playwright for browser workflows and GitHub Actions on push. Verify money calculations independently of browser rendering. |
 | D225 | Q1057–Q1060 | Use scheduled Django management commands to keep operations simple. Validate locally, then use Docker Compose, Gunicorn and Caddy on a private Linux VPS. Back up before every update and plan rollback. |
 | D226 | Q1061–Q1062 | Close discovery with a documentation review and versioned development plan. Review each working feature block with the owner before starting the next one. |
+
+## Foundation, access and shared interface
+
+| ID | Questions | Decision and rationale |
+| --- | --- | --- |
 | D227 | Block 0.1.0.1 review | Use one branch and one pull request per feature block. The extra review step lets the owner inspect changes and CI results before approving a merge into `main`. |
 | D228 | Block 0.1.0.2 planning | Keep the built-in Django `User` model for the MVP. Username-based access fits the existing schema and avoids replacing the user model after initial migrations. |
 | D229 | Block 0.1.0.2 planning | Limit further sign-in attempts for 15 minutes after five failures within 15 minutes. Apply the rule to application and admin sign-in. |
-| D230 | Block 0.1.0.2 planning | Use a temporary protected landing page to verify access before the shared interface is ready. Refine the existing Baksik sign-in preview before final design approval. |
+| D230 | Block 0.1.0.2 planning | Use a temporary protected landing page to verify access before the shared interface is ready. Refine the existing Baksik sign-in preview before final design approval. *Block 3 replaced the temporary page with the shared interface.* |
 | D231 | Block 0.1.0.3 typography review | Use Manrope provisionally for the interface after comparing four typefaces. Reassess it on working screens. Keep Fredoka 700 for the wordmark. |
 | D232 | Block 0.1.0.3 palette review | Retain both light and dark palettes for the first in-app review. Reassess the colors in context once the shared interface is in place. |
 | D233 | Block 0.1.0.3 desktop review | Approve the [desktop shell](design/desktop-shell-v1.png) with eight top-level links and a separate page header. Mobile navigation remains open. |
@@ -244,3 +292,44 @@ Accepted decisions from the product interview. Question numbers refer to the ori
 | D238 | Stage 3.6 visual review | Approve the revised [dialogs](design/shared-dialogs-berry.png) and [feedback](design/shared-feedback-berry.png). Use berry accents for errors and deletion to match D237. Keep the existing navigation and the feedback behavior in D219. |
 | D239 | 0.1.0 planning | Plan a move from CSV to grouped JSON for the icon catalogue. JSON is more verbose but stores groups directly and supports optional metadata such as search keywords. |
 | D240 | 0.1.0 planning | Migrate the palette after the icon catalogue. CSV makes it easier to compare colors row by row. Nested JSON matches the theme structure the loader currently builds and keeps both catalogues in the same format. |
+
+## Block 4 product decisions
+
+| ID | Questions | Decision and rationale |
+| --- | --- | --- |
+| D241 | Block 4 interview, question 1 | Require a nonnegative opening balance for every new account. This prevents sign errors but excludes existing overdrafts at setup. Later confirmed overdrafts still follow D121. |
+| D242 | Block 4 interview, question 2 | Allow opening amount and date corrections before the first subsequent movement. This fixes entry errors in 0.1.0 while deferring historical recalculation to 0.2.0. |
+| D243 | Block 4 interview, question 3 | Normalize account name spacing and ignore case for uniqueness. Preserve display case and distinguish Е from Ё. This prevents accidental duplicates while retaining spelling. |
+| D244 | Block 4 interview, question 4 | Use a fixed fourth type, “Другой”, in the MVP. A single shared group keeps setup simple at the cost of custom grouping. |
+| D245 | Block 4 interview, question 5 | In each MVP account group, show the default first if present, then the remaining accounts by creation time, newest first. New accounts appear near the top while balance changes and renames leave the order stable. |
+| D246 | Block 4 interview, question 6 | Across Nvelope, keep controls for unimplemented features visible and disabled without tooltips. This preserves the intended layout while showing actions that are not yet available. |
+| D247 | Block 4 interview, question 7 | Require unique names across all active expense categories and subcategories per owner. This avoids ambiguous labels but requires distinct names even under different parents. |
+| D248 | Block 4 interview, question 8 | Subcategories always share the parent color and have individually editable icons. One color per branch keeps future charts consistent. Chart design and drill-down behavior remain open. |
+| D249 | Block 4 interview, question 9 | Give each parent category and its subcategories one spending type. This keeps the branch in one planning group but rules out mixed types within it. Historical reporting after a type change remains open. |
+| D250 | Block 4 interview, question 10 | Archive a category and its active children together after confirmation. Track which children were archived with the parent so restoration preserves earlier individual archive choices. See [archiving](BUSINESS_LOGIC.md#archiving). |
+| D251 | Block 4 interview, question 11 | Allow confirmed deletion of unused active or archived expense categories and subcategories. Never cascade deletion. This allows cleanup while protecting history and dependent records. See [deletion rules](BUSINESS_LOGIC.md#archiving). |
+| D252 | Block 4 interview, question 12 | Prepare the full expense category preset catalogue in stage 4.9.1 so the category rules can be tested before first-use integration. Keep the selection interface in block 5. |
+| D253 | Block 4 interview, question 13 | Use a name-based income source style catalogue (stage 4.9.2) with a standard fallback. This supports name-only entry while ensuring every source has an icon and color. Preserve manual choices and saved styles on rename. |
+| D254 | Block 4 interview, question 14 | Require unique active income source names per owner under D243 normalization. Reserve “Без источника” for receipts without a source. Distinct names keep reports readable without icons. |
+| D255 | Block 4 interview, question 15 | For the MVP, a single Django service maintains a stored current balance alongside authoritative movements. Faster reads require disciplined writes and read-only verification via `verify_balances`. Revisit the synchronization mechanism in later releases if needed. |
+| D256 | Block 4 interview, question 16 | Give each MVP user one automatically created empty personal Budget. Scope financial records, settings, uniqueness and shared locks to it. The extra relationship separates finance from identity and allows later sharing without changing every financial foreign key. Protect budgets from user deletion. See [ownership](ARCHITECTURE.md#personal-budget-ownership). |
+
+## Block 4 technical design
+
+| ID | Questions | Decision and rationale |
+| --- | --- | --- |
+| D257 | Stage 4.1.1.1 | Use BigAutoField (PostgreSQL bigint) for all five new primary keys. This keeps joins compact and follows the project default. Reserve UUIDs for submission keys and archive batches. Sequence values never confer access. |
+| D258 | Stage 4.1.1.2 | Store RUB in numeric(12,2) across financial modules. Ten integral digits suffice for the personal budget. Reject overflow before posting. See [money rules](BUSINESS_LOGIC.md#monetary-amounts). |
+| D259 | Stage 4.1.1.3 | Use varchar(100) for account, category, subcategory and income source names, varchar(150) for bank names and text with a 1,000-character check for multiline account comments. Enforce [text rules](UI_UX.md#block-4-text-fields) without silent truncation. |
+| D260 | Stage 4.1.1.4 | Use empty strings for optional ordinary text and SQL NULL for meaningful absence or inheritance. Preserve explicit financial zeros. See [missing values](DATABASE.md#missing-values). |
+| D261 | Stage 4.1.1.5 | Store fixed account, expense and movement types as readable varchar(32) codes. Use Django TextChoices and matching PostgreSQL checks. Require explicit manual type selection. See [codes](DATABASE.md#fixed-types). |
+| D262 | Stage 4.1.1.6 | Store stable icon and color IDs referencing the existing JSON catalogues. This avoids copying artwork. Django verifies membership and PostgreSQL checks [ID formats](DATABASE.md#style-identifiers). |
+| D263 | Stage 4.1.1.7 | Keep calendar dates independent of technical timestamps. Use DATE for opening balances and TIMESTAMPTZ for audit fields. See [field rules](DATABASE.md#dates-and-times). D266 defines the budget time zone. |
+| D264 | Stage 4.1.1.8 | Approve the [five-table schema](BLOCK_4_DESIGN.md#physical-schema) and types, subject to the four provisional fields. Share one abstract TimestampedModel for identical audit fields. Keep other fields local to avoid multiple inheritance. *D267 through D269 confirm the provisional fields.* |
+| D265 | Stage 4.1.2 | Use synchronous Django post_save with an outer transaction covering user and budget creation. Keeping provisioning in Django requires explicit transaction coverage for each supported entry point. See [integration details](BLOCK_4_DESIGN.md#provisioning-decision-for-42). |
+| D266 | Stage 4.1.3 | Use a validated IANA zone per budget, initially Europe/Moscow. This keeps the financial calendar stable across devices and travel. See [calendar rules](BUSINESS_LOGIC.md#budget-calendar). |
+| D267 | Stage 4.1.4 | One Budget.revision protects linked writes at the cost of occasional unrelated conflicts. Keep stale forms open and preserve input until the user decides. Reassess for shared budgets or frequent false conflicts. See [revision rules](BLOCK_4_DESIGN.md#budget-revision). |
+| D268 | Stage 4.1.5 | Protect account creation with a per-budget UUIDv4 key and SHA-256 digest on Account plus a disabled submit button while pending. This preserves five tables but ties retry records to account lifetime. Reconsider a separate Submission table in 0.2.0. |
+| D269 | Stage 4.1.6 | Use one fresh UUIDv4 per category archive action. This identifies the exact group to restore without a history table. Preserve earlier batches and clear both archive fields on restoration. |
+| D270 | Stage 4.1.7 | Reuse D243 name normalization for expense categories and subcategories on creation, rename and restoration. Share normalization across accounts, categories and income sources while keeping uniqueness separate per catalogue and budget (D247, D254). |
+| D271 | Stage 4.1.8 | Serialize MVP financial writes per budget. Lock Budget first, then affected rows in ascending ID order within each table. This simplifies revision and balance consistency at the cost of parallel writes within one budget. Revisit for shared budgets. Keep verification read-only. |

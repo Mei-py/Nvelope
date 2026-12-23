@@ -2,6 +2,12 @@
 
 | Term | Meaning |
 | --- | --- |
+| Budget | The boundary for one owner's accounts, categories and income sources in the MVP. |
+| Budget time zone | The time zone used to determine [today](BUSINESS_LOGIC.md#budget-calendar), initially Europe/Moscow. |
+| Budget revision | A counter that advances once per committed budget change. It helps detect [stale submissions](BLOCK_4_DESIGN.md#budget-revision). |
+| Account movement | A dated entry in an account's balance history, including its opening entry. |
+| Account creation key | A unique identifier for one creation request, reused when retrying that request to avoid duplicate accounts. |
+| Category archive batch | The categories archived together by one action. Restoration leaves previously archived children untouched. |
 | Account | A place where actual money is held, such as a bank account or cash wallet. |
 | Total funds in accounts | Money held in accounts selected for the headline balance. Envelope balances describe the same funds by purpose. |
 | Opening balance | The starting amount recorded when an account is created. |

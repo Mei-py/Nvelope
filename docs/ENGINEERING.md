@@ -22,6 +22,10 @@ These apply to planned implementation. See [repository instructions](../AGENTS.m
 - Apply SOLID where it clarifies responsibilities and dependencies. Keep designs simple (KISS), avoid duplicating business rules (DRY) and implement only current needs (YAGNI).
 - Use Ruff for formatting, imports, common Python and Django mistakes and selected annotation checks. The [configuration](../pyproject.toml) targets Python 3.13 with a 100-character formatting target. Tests are exempt from annotation checks. Generated migrations are excluded from formatting and selected lint rules. Review migrations manually.
 
+Specify nullability for every field using the [missing-value rules](DATABASE.md#missing-values) (D260).
+
+For [fixed types](DATABASE.md#fixed-types) use stable English lowercase snake_case codes and Russian display labels. Use TextChoices and derive PostgreSQL checks from the same values. Avoid separate lookup tables. Review existing data and migrations before changing codes (D261).
+
 ## Choosing data formats
 
 Choose the format based on who maintains the data, how it is structured and how the application uses it.
