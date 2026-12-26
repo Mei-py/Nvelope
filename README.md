@@ -10,7 +10,7 @@ The first user will start with a clean budget and enter transactions manually. T
 
 ## Project status
 
-The [approved architecture](docs/ARCHITECTURE.md) uses Django, PostgreSQL, Django templates, HTMX, JavaScript and custom CSS. Blocks 1 through 3 of 0.1.0 are merged. The local app supports sign-in, password changes, sign-out and a shared interface with responsive navigation and two themes. Block 4 is implemented, locally verified and accepted by the owner. It adds personal budgets, account management and opening balance corrections, and Settings with manual expense categories, subcategories and income sources, including archiving, restoration and eligible category deletion. CI and merge are pending.
+Version 0.1.0 is complete. Blocks 1–4 are merged into main. Users can sign in, change passwords, switch themes, manage accounts and correct opening balances. Each user has a separate personal budget. Settings supports manual expense categories, subcategories and income sources, including archiving, restoration and deletion of eligible categories. See the [verification results](docs/TESTING.md#version-010-verification) and [architecture](docs/ARCHITECTURE.md).
 
 Start with the [development plan](docs/DEVELOPMENT_PLAN.md), [engineering rules](docs/ENGINEERING.md) and [block 4 technical design](docs/BLOCK_4_DESIGN.md).
 

@@ -10,7 +10,7 @@ Use PostgreSQL locally and in deployment. Store RUB amounts in numeric(12,2) acr
 | --- | --- |
 | User preferences | Optional display name separate from login, theme shared across devices (light by default) |
 | Personal budget | Exactly one per user in the MVP (D256). Unique required owner reference with protected deletion. Financial settings include RUB, calendar months and allowance mode as features ship. |
-| First use | Preserve completion state for optional setup in block 5. |
+| First use | Preserve completion state for optional setup in 0.8.0 (D275). |
 | Income source | User-defined name, required icon and color IDs (D273), PostgreSQL uniqueness on normalized active names per budget (D254), optional payment frequency, optional schedule and optional estimate per budget month |
 | Income schedule | Income source, recurrence, effective dates and inclusion in the allowance calculation |
 | Expected payout | Original scheduled date, optional amount, revised date specific to this occurrence, linked confirmed receipts and outstanding or closed status |
