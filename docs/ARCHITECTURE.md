@@ -42,6 +42,14 @@ For every MVP financial write, use a short transaction.atomic() block and select
 
 These responsibilities span releases. Follow the [MVP scope](PRD.md#approved-personal-mvp) when choosing what to build.
 
+**Expense entry in 0.2.0.** The [Operations page](../transactions/page.py) hosts a native dialog. Its [HTTP handlers](../transactions/views.py) require authentication and disable caching. GET `/transactions/expense/` returns the local date and time, active choices, revision and separate UUIDs for the expense and missing income. POST to `/transactions/expense/preview/` for a read-only projection, including before category selection. POST to `/transactions/expense/` with a category to save. A 409 response carries refreshed choices for a stale revision or a confirmation for a negative projection. A 201 response includes fresh draft keys. Retry an uncertain save with its original payload.
+
+The [inline editors](../static/transactions/inline.js) reuse account and catalogue creation. A successful creation refreshes choices without reloading the page. POST `/transactions/expense/income/` commits income independently, with the expense account and date preselected and a manually entered time. The user must still submit the purchase.
+
+**Cash posting in 0.2.0.** The [posting service](../transactions/services.py) accepts a UUIDv4 per draft. Under the owner’s budget lock, it checks the key and normalized operation digest before checking the revision. An exact retry returns the saved movement even after later writes. A changed operation or missing result fails without posting again. New writes lock the active account and compare the signed journal with its stored balance. An inconsistent balance or invalid date range blocks posting.
+
+`preview_expense` returns the current and projected balances. A negative projection requires a signed confirmation bound to the draft, budget, revision, local day and both balances. Posting recomputes the projection under lock. A separately saved income advances the revision and survives cancellation of the expense. Refresh the expense draft revision and preview after saving income.
+
 All linked financial changes must commit in a single database transaction. Recheck current balances on the server as part of the write. When concurrent activity creates a shortfall, return the updated balance and offer coverage before proceeding. Identify each submission independently of its values. A retry must recover the previous result or execute once if the original failed. Two intentional submissions with identical values remain distinct.
 
 ### Accounts

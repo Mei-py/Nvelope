@@ -140,5 +140,6 @@ def account_create(request: HttpRequest) -> JsonResponse:
         return JsonResponse({"errors": form.errors.get_json_data()}, status=422)
 
     message = "Счёт создан."
-    messages.success(request, message)
+    if request.headers.get("X-Inline-Create") != "1":
+        messages.success(request, message)
     return JsonResponse({"message": message, "account_id": account.pk})

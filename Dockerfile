@@ -9,6 +9,7 @@ COPY access/ access/
 COPY budgets/ budgets/
 COPY accounts/ accounts/
 COPY categories/ categories/
+COPY transactions/ transactions/
 COPY shared/ shared/
 COPY templates/ templates/
 COPY static/ static/

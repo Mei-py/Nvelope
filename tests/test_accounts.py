@@ -54,7 +54,7 @@ def test_new_budgets_are_empty_and_models_are_private(budget):
     assert not admin.site.is_registered(Account)
     assert not admin.site.is_registered(AccountMovement)
     assert set(AccountType.values) == {"debit", "cash", "savings", "other"}
-    assert MovementType.values == ["opening"]
+    assert MovementType.values == ["opening", "income", "expense"]
 
 
 @pytest.mark.parametrize("kind", ["debit", "cash", "savings", "other"])
@@ -78,6 +78,8 @@ def test_account_and_dated_zero_opening_round_trip(budget, kind):
     assert saved.creation_digest == parent.creation_digest
     assert saved.current_balance == posted.amount == Decimal("0.00")
     assert posted.effective_date == date(2026, 1, 31)
+    assert posted.effective_time is None and posted.income_source_id is None
+    assert posted.comment == ""
     with pytest.raises(ProtectedError):
         budget.delete()
     with pytest.raises(ProtectedError):
@@ -260,7 +262,7 @@ def test_postgres_rejects_numeric_nan_even_without_django_validation(budget):
 @pytest.mark.parametrize(
     "changes",
     [
-        {"movement_type": "income"},
+        {"movement_type": "unknown"},
         {"amount": Decimal("-0.01")},
         {"amount": None},
         {"effective_date": None},

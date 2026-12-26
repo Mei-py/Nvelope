@@ -67,8 +67,9 @@ class CategoryForm(CatalogueStyleForm):
         *,
         budget: Budget | None = None,
         category: ExpenseCategory | None = None,
+        auto_id: str | bool = "id_%s",
     ) -> None:
-        super().__init__(data, budget=budget)
+        super().__init__(data, budget=budget, auto_id=auto_id)
         self.category = category
 
     def clean_name(self) -> str:

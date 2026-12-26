@@ -1,0 +1,6 @@
+.receipt-date { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; }
+#receipt-amount { font-size: 1.5rem; font-weight: 800; color: var(--income); }
+#opening-hint { grid-column: 1 / -1; }
+#missing-income h2 { margin: 0; font-size: 1.25rem; }
+#missing-income [role=alert] { margin: 0; }
+#missing-income .control input { min-width: 0; }

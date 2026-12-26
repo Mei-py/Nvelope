@@ -2,8 +2,10 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 from django.contrib.auth.models import AnonymousUser, User
+from django.db.models import Exists, OuterRef
 
 from budgets.selectors import get_budget
+from transactions.models import ExpenseLine
 
 from .models import ExpenseCategory, IncomeSource
 
@@ -37,7 +39,12 @@ class CatalogueOverview:
 def catalogue_overview(user: User | AnonymousUser) -> CatalogueOverview:
     budget = get_budget(user)
     # Keep each list and its archive count on the same statement snapshot.
-    categories = list(budget.expense_categories.order_by("created_at", "pk"))
+    categories = list(
+        budget.expense_categories.annotate(
+            can_delete=~Exists(ExpenseLine.objects.filter(category_id=OuterRef("pk")))
+            & ~Exists(ExpenseCategory.objects.filter(parent_id=OuterRef("pk")))
+        ).order_by("created_at", "pk")
+    )
     sources = list(budget.income_sources.order_by("created_at", "pk"))
     active_categories = [category for category in categories if category.archived_at is None]
     archived_categories = [category for category in categories if category.archived_at is not None]
@@ -47,7 +54,6 @@ def catalogue_overview(user: User | AnonymousUser) -> CatalogueOverview:
     archived_roots = {
         category.pk: category for category in archived_categories if category.parent_id is None
     }
-    parent_ids = {category.parent_id for category in categories}
     children = defaultdict(list)
     # Group only direct children of active roots already loaded from this budget.
     for category in active_categories:
@@ -62,13 +68,13 @@ def catalogue_overview(user: User | AnonymousUser) -> CatalogueOverview:
         elif category.parent_id in active_roots:
             individual.append(
                 ArchivedIndividualCategory(
-                    category, active_roots[category.parent_id], category.pk not in parent_ids
+                    category, active_roots[category.parent_id], category.can_delete
                 )
             )
 
     return CatalogueOverview(
         category_groups=tuple(
-            CategoryGroup(category, tuple(children[category.pk]), category.pk not in parent_ids)
+            CategoryGroup(category, tuple(children[category.pk]), category.can_delete)
             for category in roots
         ),
         income_sources=tuple(source for source in sources if source.archived_at is None),
@@ -76,9 +82,7 @@ def catalogue_overview(user: User | AnonymousUser) -> CatalogueOverview:
         income_archive_count=len(archived_sources),
         catalogue_revision=str(budget.revision),
         archived_category_groups=tuple(
-            CategoryGroup(
-                category, tuple(archived_children[category.pk]), category.pk not in parent_ids
-            )
+            CategoryGroup(category, tuple(archived_children[category.pk]), category.can_delete)
             for category in archived_roots.values()
         ),
         archived_individual_categories=tuple(individual),

@@ -9,6 +9,26 @@
   const creationTitle = title.textContent;
   const first = fields.is_default.disabled;
   let editing = null;
+  const inline = form.hasAttribute("data-inline");
+  let purchase;
+  if (inline) {
+    const hint = form.querySelector("#opening-hint");
+    fields.opening_amount.setAttribute("aria-describedby", hint.id);
+    function explainOpening() {
+      hint.textContent = fields.opening_date.value === purchase.date
+        ? "Сколько денег было на счёте до этой операции?" : "Сколько денег было на счёте на дату открытия счёта?";
+    }
+    fields.opening_date.addEventListener("input", explainOpening);
+    dialog.addEventListener("create-inline", ({ detail }) => {
+      purchase = detail;
+      form.dataset.revision = detail.revision;
+      fields.opening_date.max = fields.opening_date.defaultValue = fields.opening_date.value = detail.date;
+      explainOpening();
+      dialog.showModal();
+      fields.namedItem("name").focus();
+      renewToken();
+    });
+  }
   let loading;
   const hints = {
     "": "Выбери тип счёта.",
@@ -355,7 +375,7 @@
       fields.icon_id.value = "";
       fields.icon_id.dispatchEvent(new Event("change"));
       setMode(null);
-    } else {
+    } else if (!inline) {
       renewToken();
     }
     touched.clear();
@@ -385,10 +405,18 @@
     let status;
     try {
       const response = await fetch(editing?.url ?? form.action, {
-        method: "POST", body, redirect: "error", signal: AbortSignal.timeout(15000),
+        method: "POST", body, headers: inline ? {"X-Inline-Create": "1"} : {}, redirect: "error", signal: AbortSignal.timeout(15000),
       });
       status = response.status;
       result = await response.json();
+      if (status === 200 && result.message && inline) {
+        form.removeAttribute("aria-busy");
+        for (const control of enabled) control.disabled = false;
+        submit.textContent = "Создать";
+        dialog.close();
+        purchase.done(String(result.account_id));
+        return;
+      }
       if (status === 200 && result.message) {
         window.location.reload();
         return;
@@ -455,7 +483,10 @@
       if (refreshDialog.open) return;
       refreshDialog.returnValue = "";
       refreshDialog.addEventListener("close", () => {
-        if (refreshDialog.returnValue === "confirm") window.location.reload();
+        if (refreshDialog.returnValue !== "confirm") return;
+        if (!inline) return window.location.reload();
+        dialog.close();
+        purchase.done();
       }, { once: true });
       refreshDialog.showModal();
     });

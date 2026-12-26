@@ -2,7 +2,7 @@ from decimal import Decimal
 from typing import Any
 
 from django.core.exceptions import ValidationError
-from django.core.validators import MaxLengthValidator, MinValueValidator, RegexValidator
+from django.core.validators import MaxLengthValidator, RegexValidator
 from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Length
@@ -23,6 +23,8 @@ class AccountType(models.TextChoices):
 
 class MovementType(models.TextChoices):
     OPENING = "opening", "Начальный остаток"
+    INCOME = "income", "Доход"
+    EXPENSE = "expense", "Расход"
 
 
 MAX_MONEY = Decimal("9999999999.99")
@@ -119,8 +121,19 @@ class Account(TimestampedModel):
 class AccountMovement(TimestampedModel):
     account = models.ForeignKey(Account, on_delete=models.PROTECT, related_name="movements")
     movement_type = models.CharField(max_length=32, choices=MovementType)
-    amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(0)])
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
     effective_date = models.DateField()
+    effective_time = models.TimeField(null=True, blank=True)
+    income_source = models.ForeignKey(
+        "categories.IncomeSource",
+        on_delete=models.PROTECT,
+        related_name="movements",
+        null=True,
+        blank=True,
+    )
+    comment = models.TextField(
+        max_length=1000, validators=[MaxLengthValidator(1000)], blank=True, default=""
+    )
 
     class Meta:
         constraints = [
@@ -128,7 +141,25 @@ class AccountMovement(TimestampedModel):
                 condition=Q(movement_type__in=MovementType.values), name="movement_valid_type"
             ),
             models.CheckConstraint(
-                condition=Q(amount__gte=0, amount__lte=MAX_MONEY), name="movement_valid_amount"
+                condition=Q(amount__lte=MAX_MONEY)
+                & (
+                    Q(movement_type=MovementType.OPENING, amount__gte=0)
+                    | Q(movement_type=MovementType.INCOME, amount__gt=0)
+                    | Q(movement_type=MovementType.EXPENSE, amount__lt=0)
+                ),
+                name="movement_valid_amount",
+            ),
+            models.CheckConstraint(
+                condition=Q(movement_type=MovementType.OPENING, effective_time__isnull=True)
+                | (~Q(movement_type=MovementType.OPENING) & Q(effective_time__isnull=False)),
+                name="movement_valid_time",
+            ),
+            models.CheckConstraint(
+                condition=Q(movement_type=MovementType.INCOME) | Q(income_source__isnull=True),
+                name="movement_valid_source",
+            ),
+            models.CheckConstraint(
+                condition=LessThanOrEqual(Length("comment"), 1000), name="movement_comment_limit"
             ),
             models.UniqueConstraint(
                 fields=["account"],
@@ -144,9 +175,58 @@ class AccountMovement(TimestampedModel):
         if not exclude or "amount" not in exclude:
             try:
                 self.amount = parse_money(self.amount)
+                if self.movement_type == MovementType.OPENING and self.amount < 0:
+                    raise ValidationError("Начальный остаток не может быть отрицательным.")
+                if self.movement_type == MovementType.INCOME and self.amount <= 0:
+                    raise ValidationError("Доход должен быть больше нуля.")
+                if self.movement_type == MovementType.EXPENSE and self.amount >= 0:
+                    raise ValidationError("Списание должно быть отрицательным.")
             except ValidationError as error:
                 raise ValidationError({"amount": error}) from error
         super().clean_fields(exclude=exclude)
+
+    def clean(self) -> None:
+        if self.movement_type == MovementType.OPENING:
+            if self.effective_time is not None:
+                raise ValidationError(
+                    {"effective_time": "Для начального остатка время не требуется."}
+                )
+        elif self.effective_time is None:
+            raise ValidationError({"effective_time": "Укажите время операции."})
+
+        if self.pk is not None:
+            target_budget = Account.objects.filter(pk=self.account_id).values("budget_id")
+            if (
+                AccountMovement.objects.filter(pk=self.pk)
+                .exclude(account__budget_id__in=target_budget)
+                .exists()
+            ):
+                raise ValidationError({"account": "Нельзя перенести операцию в другой бюджет."})
+
+        if self.income_source_id is None:
+            return
+        if self.movement_type != MovementType.INCOME:
+            raise ValidationError({"income_source": "Источник можно указать только для дохода."})
+        # A cached related object can predate an archive or ownership change.
+        try:
+            archived_at = (
+                Account.objects.filter(
+                    pk=self.account_id, budget__income_sources__pk=self.income_source_id
+                )
+                .values_list("budget__income_sources__archived_at", flat=True)
+                .get()
+            )
+        except Account.DoesNotExist as error:
+            raise ValidationError(
+                {"income_source": "Источник должен принадлежать бюджету счёта."}
+            ) from error
+        if archived_at is not None and (
+            self._state.adding
+            or not AccountMovement.objects.filter(
+                pk=self.pk, income_source_id=self.income_source_id
+            ).exists()
+        ):
+            raise ValidationError({"income_source": "Выберите активный источник дохода."})
 
     def save(self, *args: Any, **kwargs: Any) -> None:
         self.full_clean(validate_unique=False, validate_constraints=False)

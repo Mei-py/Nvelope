@@ -1,0 +1,171 @@
+from datetime import timedelta
+from zoneinfo import ZoneInfo
+
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.db.models import Count, DateTimeField, ExpressionWrapper, F, Max, Min, Q
+from django.http import HttpRequest, JsonResponse
+from django.utils import timezone
+from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
+from django.views.decorators.http import require_http_methods, require_POST
+
+from accounts.models import MovementType
+from budgets.selectors import get_budget
+
+from .forms import ExpenseForm, ExpensePreviewForm, IncomeForm, MovementForm
+from .services import new_submission_key, post_expense, post_income, preview_expense
+
+
+@sensitive_variables()
+def _draft(request: HttpRequest) -> dict[str, object]:
+    budget = get_budget(request.user)
+    now = timezone.localtime(timezone=ZoneInfo(budget.timezone))
+    accounts = (
+        budget.accounts.filter(archived_at__isnull=True)
+        .annotate(
+            opening_date=Min(
+                "movements__effective_date", filter=Q(movements__movement_type=MovementType.OPENING)
+            )
+        )
+        .order_by("-is_default", "created_at", "pk")
+    )
+    recent = Q(
+        expense_lines__movement__account__budget=budget,
+        expense_lines__movement__movement_type=MovementType.EXPENSE,
+        expense_lines__movement__effective_date__range=(
+            now.date() - timedelta(days=89),
+            now.date(),
+        ),
+    )
+    purchase_time = ExpressionWrapper(
+        F("expense_lines__movement__effective_date") + F("expense_lines__movement__effective_time"),
+        output_field=DateTimeField(),
+    )
+    categories = (
+        budget.expense_categories.filter(
+            Q(parent__isnull=True) | Q(parent__budget=budget, parent__parent__isnull=True),
+            archived_at__isnull=True,
+            parent__archived_at__isnull=True,
+        )
+        .select_related("parent")
+        .alias(
+            frequency=Count("expense_lines", filter=recent),
+            last_use=Max(purchase_time, filter=recent),
+        )
+        .order_by("-frequency", "-last_use", "-created_at", "-pk")
+    )
+    sources = budget.income_sources.filter(archived_at__isnull=True).order_by("created_at", "pk")
+    return {
+        "revision": str(budget.revision),
+        "submission_key": new_submission_key(),
+        "income_key": new_submission_key(),
+        "effective_date": now.date(),
+        "effective_time": now.strftime("%H:%M"),
+        "accounts": [
+            {
+                "id": str(account.pk),
+                "name": account.name,
+                "balance": account.current_balance,
+                "opening_date": account.opening_date,
+                "is_default": account.is_default,
+                "icon_id": account.icon_id,
+                "color_id": account.color_id,
+            }
+            for account in accounts
+        ],
+        "categories": [
+            {
+                "id": str(category.pk),
+                "name": category.name,
+                "parent_id": str(category.parent_id) if category.parent else None,
+                "parent_name": category.parent.name if category.parent else None,
+                "color_id": (category.parent or category).color_id,
+                "icon_id": category.icon_id,
+            }
+            for category in categories
+        ],
+        "sources": [
+            {
+                "id": str(source.pk),
+                "name": source.name,
+                "color_id": source.color_id,
+                "icon_id": source.icon_id,
+            }
+            for source in sources
+        ],
+    }
+
+
+def _errors(request: HttpRequest, form: MovementForm, error: ValidationError) -> JsonResponse:
+    if hasattr(error, "error_dict"):
+        for field, errors in error.error_dict.items():
+            form.add_error(field if field in form.fields else None, errors)
+    else:
+        form.add_error(None, error)
+    data = {"errors": form.errors.get_json_data()}
+    if "revision" in form.errors:
+        return JsonResponse({**data, "draft": _draft(request)}, status=409)
+    return JsonResponse(data, status=422)
+
+
+@sensitive_variables()
+def _preview(request: HttpRequest, form: MovementForm, *, confirm: bool) -> JsonResponse:
+    try:
+        preview = preview_expense(request.user, **form.cleaned_data)
+    except ValidationError as error:
+        return _errors(request, form, error)
+    data = {
+        "current_balance": preview.current_balance,
+        "projected_balance": preview.projected_balance,
+    }
+    if confirm:
+        return JsonResponse({**data, "confirmation": preview.confirmation}, status=409)
+    return JsonResponse(data)
+
+
+@sensitive_variables()
+def _submit(request: HttpRequest, form: ExpenseForm | IncomeForm) -> JsonResponse:
+    if not form.is_valid():
+        return JsonResponse({"errors": form.errors.get_json_data()}, status=422)
+    confirmation = form.cleaned_data.pop("confirmation", None)
+    try:
+        if isinstance(form, ExpenseForm):
+            # Try posting first so retries recover committed expenses before revision checks.
+            movement = post_expense(request.user, confirmation=confirmation, **form.cleaned_data)
+        else:
+            movement = post_income(request.user, **form.cleaned_data)
+    except ValidationError as error:
+        if "confirmation" in getattr(error, "error_dict", {}) and not confirmation:
+            return _preview(request, form, confirm=True)
+        return _errors(request, form, error)
+    return JsonResponse({"id": str(movement.pk), "draft": _draft(request)}, status=201)
+
+
+@never_cache
+@login_required
+@sensitive_post_parameters()
+@require_http_methods(["GET", "POST"])
+def expense(request: HttpRequest) -> JsonResponse:
+    if request.method == "GET":
+        return JsonResponse(_draft(request))
+    return _submit(request, ExpenseForm(request.POST))
+
+
+@never_cache
+@login_required
+@sensitive_post_parameters()
+@require_POST
+def expense_preview(request: HttpRequest) -> JsonResponse:
+    form = ExpensePreviewForm(request.POST)
+    if not form.is_valid():
+        return JsonResponse({"errors": form.errors.get_json_data()}, status=422)
+    return _preview(request, form, confirm=False)
+
+
+@never_cache
+@login_required
+@sensitive_post_parameters()
+@require_POST
+def expense_income(request: HttpRequest) -> JsonResponse:
+    return _submit(request, IncomeForm(request.POST))

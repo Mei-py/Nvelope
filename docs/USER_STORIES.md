@@ -94,15 +94,25 @@ I can create an income source by entering a name and choosing its icon and color
 
 I can select an existing source when I enter its name during income entry. I can reuse an archived name and rename the archived source on restoration if needed. Only receipts without a source appear under “Без источника”.
 
+I can save income without a source. If I create a source while entering income, I return to my draft with the new source selected and all other entries intact. If I cancel the income entry, the saved source stays in Settings. If my search finds no source, I can use the search text as the new source name and edit it before saving.
+
 I can choose a frequent or recently created source, create one with a name, icon and color or record income under “Без источника”. I see how the receipt affects the account and unallocated funds. I can plan a future payout, confirm a planned receipt with the actual amount or record an independent receipt. I see why income on an excluded account is unavailable for ordinary allocation.
 
 I can start from savings with no income schedule or plan a monthly amount for freelance work. I can enter individual payments or one daily total. If I forget a payment, I can record it tomorrow with yesterday's date. Days without entries require no action.
 
 ## US-03 · Record a purchase
 
+If a purchase would take my account below zero, I can switch accounts, add missing income and return to my filled expense form, or explicitly confirm the negative balance. I see the updated projection before saving. If I cancel the purchase after saving the income, the income stays on my account. When I add missing income from a purchase, the account and date are already filled in. I enter the receipt time myself.
+
+When I open a new income or expense form directly, I see the current date and time. If I change the date, the time stays as shown until I change it myself. I can choose a time later today for either transaction. My balance changes as soon as I save, and the time I chose appears in my history.
+
 Before I create envelopes, I can select a category and spend unallocated money. If it falls short, I choose envelopes for the difference. When spending from an empty envelope, I can confirm coverage from unallocated money. When bills exhaust today's funds, I see zero available and any payment gap separately. After archiving my last account I can still plan and read history. I can restore or create an account to record transactions.
 
-I see my newest categories until frequent categories fill all six shortcuts in one row. The selected tile has a mint outline and tint. I can keep a manually selected envelope when changing categories and schedule future payments. I can type the amount immediately, pick a frequent category or search by name, and save with a parent category. I see the paying account, funding source, date and optional comment. When I start from an envelope, its linked categories appear first. I can change the time beside the date and compare balances and today's allowance side by side before saving. For consecutive expenses I can keep the account and date and enter fresh purchase details.
+I see my newest categories until frequent categories fill all six shortcuts in one row. The selected tile has a mint outline and tint. I can keep a manually selected envelope when changing categories and schedule future payments. I can type the amount immediately, pick a frequent category or search by name, and save with a parent category. I see the paying account, funding source, date and optional comment. When I start from an envelope, its linked categories appear first. I can change the time beside the date and compare balances and today's allowance side by side before saving. For consecutive expenses I can keep the account and date and enter fresh purchase details. When I save and add another expense, I see the current time for today or the previous purchase time for a past date. I can edit the time in either case.
+
+I can create my first category while entering a purchase. When I save the category, it is already selected and everything else I entered is still there. If I cancel the expense, I can still use the saved category next time. If the name already belongs to an active category or subcategory, I can select it right there and keep my draft. If my search finds no category, I can edit the suggested name copied from my search. I can switch to a subcategory just as in Settings and keep the name I typed or edited.
+
+If I have no account, I can create my first one while entering an expense. When I return, the new account is selected and I can finish the purchase with all my previous entries intact. When I create my first account from income or expense entry, the opening date matches the transaction date. I can move the opening date earlier without changing the transaction date. The hint tells me whether to enter the balance before the transaction or the balance on the earlier opening date.
 
 I can record one expense and split it across categories. For each line I can accept a suggested envelope, select another or use unallocated funds. I can enter line amounts first, fund the same category from different envelopes and check the calculated total against my receipt. The total and save controls stay visible as I scroll through the items. I see linked rows for each line in Transactions and one account debit. I can edit or remove the selected line, check the revised total and balances, or choose to delete the whole purchase in the same dialog. I can return to simple entry after a warning and keep the total and first funding choice. If an envelope goes negative, I immediately see the amount needed and options to cover it. I see one projected balance for each envelope even if several lines use it.
 
@@ -198,7 +208,7 @@ I can compare periods by income source, spending category and savings activity. 
 
 I can change the chart period while keeping the same history month and vice versa. I see seven days of balances and the current month's history by default. Blue transfer amounts show the direction with a plus or minus sign.
 
-I can see how much entered and left the account each day, including transfers. I can check the exact balance after each movement in the history.
+I can see how much entered and left the account each day, including transfers. I see today’s balance by default and can request the balance on a specific date.
 
 I can choose debit, cash, savings or “Другой”, then select an icon, color and inclusion settings. I can open any account with zero or a positive amount. A negative amount blocks creation. I can correct the opening amount or date before any other movement on the account and review the new totals before confirming. My opening funds appear in eligible totals without increasing monthly income. If my bank shows a different balance, I can add a missing transaction directly and see the updated difference or save a separate adjustment.
 
@@ -212,7 +222,7 @@ I can see the headline balance and the amount available to the budget, create an
 
 I can confirm matching balances without retyping them, see when I last checked each account and investigate discrepancies without losing my observations. I can select funding sources for shortfalls, comment on adjustments and review each account before saving. Version 1.0 lets me review and save several checks together.
 
-I can open an account to see its balance chart, search movements, inspect the balance after each entry and start an operation with that account selected. Hiding balances on the overview is temporary. Details open with visible amounts. Selected overdrafts reduce my displayed total. If a transaction predates opening, I can review the opening date first.
+I can open an account to see its balance chart, search movements, request the balance on a specific date and start an operation with that account selected. Hiding balances on the overview is temporary. Details open with visible amounts. Selected overdrafts reduce my displayed total. If a transaction predates opening, I can review the opening date first.
 
 The first visit opens cards. I can collapse a nonempty group while browsing, and all groups expand when I return. I can find the archive link with its count, and one visibility control hides every monetary amount on the page, including the group and overview totals.
 
@@ -312,4 +322,4 @@ After spending from a reached goal, I can mark the purpose fulfilled or keep sav
 
 ## US-24 · Retry a save
 
-If the connection drops, I can retry with the values I entered. The same submission posts once. I can still record two intentional purchases for identical amounts.
+If the connection drops, I can retry with the values I entered. The same submission posts once. I can enter identical income or expenses separately without a duplicate warning.
