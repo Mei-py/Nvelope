@@ -1,6 +1,6 @@
 # Nvelope development plan
 
-The MVP interview closed at Q1062. Blocks 1-3 of 0.1.0 were merged in PRs #1-#3. The block 4 interview closed with [D241-D256](DECISIONS.md). Stage 4.1 is approved (D257-D271). Block 4 is implemented, locally verified and accepted by the owner. CI and merge are pending. An approved mockup describes a design. Verify working behavior separately. See the [agreed milestones](ROADMAP.md#approved-personal-mvp).
+Version 0.1.0 is complete. Blocks 1–4 merged in PRs #1–#5. See the [verification results](TESTING.md#version-010-verification). The next milestone is 0.2.0. The optional first-use walkthrough moves to 0.8.0 ([D275](DECISIONS.md)). An approved mockup describes a design. Verify working behavior separately.
 
 ## How to deliver a block
 
@@ -8,7 +8,7 @@ Work through each numbered block in dependency order. A block ends with working 
 
 Use [engineering rules](ENGINEERING.md) throughout. The [verification scenarios](TESTING.md) cover multiple releases. Select cases by release and add a regression test when a defect is fixed.
 
-## 0.1.0 · Foundation and first use
+## 0.1.0 · Foundation, accounts and catalogues
 
 1. **Project skeleton.** Create the Django project, local PostgreSQL service, Docker Compose configuration, environment example without credentials, migration path and health check. Set up pytest and Playwright smoke tests and GitHub Actions on push. Verify startup from a fresh checkout, database persistence across restarts and the test workflow. Record the commands actually run.
 2. **Access.** Implement [sign-in](UI_UX.md#sign-in-and-first-use), sign-out, password changes, admin-managed users and reset, session choices and temporary throttling. Test two users, protected URLs, form submissions and fragments. Verify no finance models appear in admin. Block 3 replaced the temporary protected page (D230) with the shared interface.
@@ -16,7 +16,8 @@ Use [engineering rules](ENGINEERING.md) throughout. The [verification scenarios]
    - **Stage 3.9 (D239).** The [icon catalogue](../shared/icons.json) now stores 482 icons in 15 ordered groups. The [loader](../shared/icons.py) reads these groups directly. IDs, names, SVG paths and display order match the previous CSV catalogue.
    - **Stage 3.10 (D240).** The [palette](../shared/palette.json) stores all 80 colors in display order with nested light and dark shades. Keep IDs as two-digit strings so saved selections retain leading zeros.
 4. **Accounts and categories.** Follow the [stage plan](#block-4-stages) for personal budgets, accounts, dated opening movements, expense categories, income sources and both catalogues.
-5. **First use.** Connect the optional four steps, saved progress when moving back, partial completion and [empty Home](UI_UX.md#sign-in-and-first-use). Verify skipping, first-account creation and the transition to the regular banner. Complete cross-page actions as their destinations ship.
+
+**Open question.** When should the first Home screen ship? The full dashboard and reports are scheduled for 0.7.0. An earlier Home with account creation and recent movements in 0.2.0 is a proposal for owner review.
 
 ### Block 4 stages
 
@@ -72,9 +73,9 @@ Django modules: `budgets` (Budget), `accounts` (Account, AccountMovement) and `c
 | 4.11.3 | **Accepted.** Income source creation and editing forms in both themes. |
 | 4.11.4 | **Accepted.** Archive, restoration, eligible category deletion, signed confirmations, restoration conflict handling and error recovery. |
 | 4.11.5 | **Accepted.** Final mobile integration and interaction checks in both themes. |
-| 4.12 | **Accepted.** Local quality, regression, migration, persistence, balance and independent review checks completed. See [final verification](TESTING.md#block-4-final-verification). CI and merge are pending. |
+| 4.12 | **Accepted.** Local quality, regression, migration, persistence, balance and independent review checks completed. See [final verification](TESTING.md#block-4-final-verification). CI passed and the owner merged PR #5. |
 
-**Release boundaries.** Block 5 connects optional setup and manual category creation. Expense presets remain outside the personal MVP (D272). Version 0.2.0 adds actual receipts, expenses, transfers, reconciliation, account archive and movement history. Envelope links and allocation follow in 0.3.0. Account tables and manual ordering remain in 1.0.
+**Release boundaries.** Users can create categories and income sources in Settings. Expense presets remain outside the personal MVP (D272). Version 0.2.0 adds actual receipts, expenses, transfers, reconciliation, account archive and movement history. Envelope links and allocation follow in 0.3.0. Account tables and manual ordering remain in 1.0.
 
 **Open details.** D247 defines the scope of category uniqueness. Chart drill-down and historical reporting after spending type changes remain deferred.
 
@@ -112,9 +113,10 @@ Django modules: `budgets` (Budget), `accounts` (Account, AccountMovement) and `c
 
 ## 0.8.0 · Personal MVP verification and private release
 
-1. Run the [April walkthrough](TESTING.md#april-budget-walkthrough) through May with Playwright and verify accounting results in pytest. Include a second user, a stale submission, an edited prior transaction and an unresolved deficit. Check both themes and representative desktop, laptop and phone widths.
-2. Fix failures and rerun affected checks. Record known limitations. Review the working monthly workflow with the owner before private deployment.
-3. Prepare the [private deployment](DEPLOYMENT.md), verify HTTPS, scheduled jobs and encrypted off-server backups, rehearse restoration and rollback, then verify the deployed application from a phone and computer.
+1. Connect the [optional four-step walkthrough](UI_UX.md#sign-in-and-first-use) before the monthly verification. Reuse account, category and income source forms. Verify back navigation, skipping, early completion, both allowance modes and the transition from empty Home to the regular banner.
+2. Run the [April walkthrough](TESTING.md#april-budget-walkthrough) through May with Playwright and verify accounting results in pytest. Include a second user, a stale submission, an edited prior transaction and an unresolved deficit. Check both themes and representative desktop, laptop and phone widths.
+3. Fix failures and rerun affected checks. Record known limitations. Review the working monthly workflow with the owner before private deployment.
+4. Prepare the [private deployment](DEPLOYMENT.md), verify HTTPS, scheduled jobs and encrypted off-server backups, rehearse restoration and rollback, then verify the deployed application from a phone and computer.
 
 ## Later releases
 

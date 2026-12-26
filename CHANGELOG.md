@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
 
-No version has been released yet. The following changes are part of the upcoming 0.1.0 release.
+Blocks 1–4 passed [final verification](docs/TESTING.md#version-010-verification) on main at `3f28836`.
 
 ### Foundation
 

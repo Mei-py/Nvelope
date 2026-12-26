@@ -154,6 +154,8 @@ I can ask an administrator to reset a forgotten password. If I fail to sign in f
 
 ## First use · Start a budget
 
+The optional walkthrough is scheduled for 0.8.0 ([D275](DECISIONS.md)).
+
 I can reveal my password while signing in and choose whether to stay signed in for 30 days. I can set a display name, create my first account, create my own expense categories or leave the list empty, and configure income and my allowance. I can see which of four steps I am on, go back without losing entries, skip steps or finish early with completed data saved. If I skip setup entirely, I start with an empty calendar-mode budget and setup does not reopen automatically. Home keeps its usual sections with prompts and actions. Until I have an account, the allowance amount and spending progress stay hidden. From Home I can create an account or envelope, record income or start a plan. Baksik invites me to create my first account. If I select “Добавить доход” before I have an account, I can create one and return automatically to income entry. After creation I see the regular Home banner while sections without data keep their prompts.
 
 ## Settings · Manage preferences and budget data

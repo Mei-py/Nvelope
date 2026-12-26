@@ -499,7 +499,7 @@ Offer optional commission entry. When a commission is present, let the user sele
 
 Show the Nvelope logo, Baksik, username, password with a visibility toggle, “Запомнить меня” and “Войти”. Apply the [session rules](SECURITY.md). Explain the 30-day session and explicit sign-out beside the checkbox. Browser autofill is independent of this setting.
 
-Offer an optional four-step setup on a dedicated page at first sign-in. Show progress as “Шаг 1 из 4”. Preserve entries when users go back. Allow skipping individual steps and finishing at any step with completed data saved. After skipping setup, leave further changes to the corresponding sections without automatically restarting setup.
+In 0.8.0 ([D275](DECISIONS.md)), offer an optional four-step setup on a dedicated page at first sign-in. Show progress as “Шаг 1 из 4”. Preserve entries when users go back. Allow skipping individual steps and finishing at any step with completed data saved. After skipping setup, leave further changes to the corresponding sections without automatically restarting setup.
 
 1. Welcome the user and offer an optional display name.
 2. Create the first account with its opening balance using the existing account form.

@@ -50,14 +50,14 @@ The [MVP scope](PRD.md) defines included features. Start locally and move to a s
 
 | Milestone | Working result to verify |
 | --- | --- |
-| 0.1.0 | Sign in, manage accounts and categories, and verify isolation between users. |
+| 0.1.0 | **Complete.** Sign in, manage accounts, expense categories and income sources, and verify isolation between users. |
 | 0.2.0 | Record income from multiple sources, including daily totals or irregular receipts, expenses and transfers. Check balances against history, reconcile accounts and verify the account balance chart. |
 | 0.3.0 | Allocate and reallocate funds, split purchases across envelopes and review movements. |
 | 0.4.0 | Plan a calendar month, compare actuals and copy the plan forward. |
 | 0.5.0 | Fund and withdraw from goals and check progress against the monthly plan. |
 | 0.6.0 | Choose calendar or payday mode, check the allowance across month boundaries and confirm upcoming payments. |
 | 0.7.0 | Use dashboard actions and verify monthly category totals, income, savings and plan versus actual. |
-| 0.8.0 | Run the complete monthly workflow through rollover, fix defects and verify MVP readiness. |
+| 0.8.0 | Connect optional first-use guidance, run the complete monthly workflow through rollover, fix defects and verify MVP readiness. |
 
 ## Personal MVP scope review
 

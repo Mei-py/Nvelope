@@ -91,7 +91,7 @@ Stage 4.4 adds [verify_balances](../accounts/management/commands/verify_balances
 
 **Approved (D269).** Generate a fresh UUIDv4 for archive_batch on each category archive action. Set archived_at and archive_batch together on every affected row. Clear both on restoration. Each operation is atomic. Stamp only the root and currently active children on a branch archive. Restore the root and children bearing that same batch. Previously archived children retain their separate batches. Recheck the previewed set and all replacement names together before clearing archive markers. Require an active parent for individual restoration. Enforce [D250–D251](BUSINESS_LOGIC.md#archiving), including confirmed single-row deletion and checks for archived children. Add dependency checks as each future module ships.
 
-Expense presets and automatic income source styling are deferred beyond the personal MVP (D272, D273). Block 5 handles optional manual category and source creation using the shared icon and palette controls.
+Expense presets and automatic income source styling are deferred beyond the personal MVP (D272, D273). Optional setup in 0.8.0 reuses the manual category and source forms from Settings (D275).
 
 ## Migration and recovery sequence
 

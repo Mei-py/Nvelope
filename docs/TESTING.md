@@ -4,6 +4,12 @@ On each screen, verify that controls for unimplemented features remain visible a
 
 Write tests alongside features at each [milestone](ROADMAP.md). At 0.1.0 verify that two users cannot access each other's financial records. At 0.8.0 verify the entire [personal MVP](PRD.md) workflow through the start of the next month, including carryover and reconciliation. Use pytest with PostgreSQL for server and financial tests. Cover every financial calculation, including rounding, boundary cases, overspending and rollover. Use Playwright for critical browser workflows. Run both suites in GitHub Actions on push. See [local checks](ENGINEERING.md#local-checks).
 
+## Version 0.1.0 verification
+
+A clean local copy of main at `3f28836` (PR #5) passed all 440 tests with Python 3.13, PostgreSQL 17 and Playwright in Edge. The suite covers access, shared controls, account balances, catalogues and isolation between owners. GitHub Actions also passed the Ruff and smoke jobs on the merged commit.
+
+Run the [local checks](ENGINEERING.md#local-checks) on a fresh database. For this run, use `python manage.py makemigrations --check --dry-run` to check model drift and `python -m pytest -q --browser-channel msedge` for the full suite. Dependency checks, Ruff lint and formatting, Django checks, fresh migrations and the pending migration check all passed. Verify the optional walkthrough in 0.8.0 (D275).
+
 ## Personal budgets (D256)
 
 Verified Europe/Moscow on Windows and Docker, including an upgrade from a restored pre-budget backup with zero missing budgets.
