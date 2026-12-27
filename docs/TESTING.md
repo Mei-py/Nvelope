@@ -68,7 +68,7 @@ Run `python -m pytest -q tests/test_reconciliation_services.py tests/test_postin
 
 Run `python -m pytest -q tests/test_reconciliation_views.py tests/test_reconciliation_browser.py tests/test_account_interactions.py --browser-channel msedge` with the [local settings](ENGINEERING.md#local-checks).
 
-- Exercise the [account review scenarios](#reconciliation-archive-and-account-details), including the account editor shortcut, a non-default account and all three missing transaction types. Check that unsaved account edits survive an attempted shortcut.
+- Exercise the [account review scenarios](#reconciliation-archive-and-account-history), including the account editor shortcut, a non-default account and all three missing transaction types. Check that unsaved account edits survive an attempted shortcut.
 - Lose the response to a successful adjustment and retry. In another tab, record income that eliminates a difference. Verify that the stale adjustment requires a fresh decision and leaves the income intact.
 - Compare both states with the [approved previews](UI_UX.md#account-reconciliation-archive-and-details) in both themes. Check that the action list starts collapsed and the comment and buttons fit at 320 px.
 
@@ -315,7 +315,7 @@ The isolated Compose image loaded both JSON catalogues (15 groups, 482 icons and
 
 - With 205,000 RUB in headline-included accounts, of which 165,000 RUB is allocation eligible, verify the overview shows these two independently calculated totals. Switch an account's visual balance visibility and verify neither total nor envelope allocations change.
 - Verify each active account appears on exactly one card in its type group and group counts and totals agree with the cards. Verify the default and budget-excluded indicators and that account forms and overview omit favorite controls and card-number digits.
-- In 0.2.0, open account details to inspect the requested historical date without changing the current overview balance.
+- Verify that changing the transaction period leaves the current overview balance unchanged (D279).
 - In 1.0, switch between cards and table and revisit Accounts. Verify the selected mode persists and both views show identical groups, accounts, counts and totals.
 - Open an account by mouse or keyboard. Verify saved values and the read-only balance. Change the type and check that inclusion flags stay unchanged. Replace the default and change budget participation together. Cancel the preview, verify the draft, then confirm. Check the displayed totals, unchanged movements and sole default. For a zero balance the confirmation must describe the switch direction even when the totals match.
 - Reject direct balance and opening changes, foreign or archived targets and replacements, mismatched edit tokens, altered confirmations and stale revisions. Reopen creation after discarding an edit and check that no edited values remain.
@@ -391,11 +391,11 @@ Check the limit and one character beyond it for each 100, 150 and 1,000 characte
 - Record a 20,000 RUB flight expense paid from a budget-excluded account using assigned Vacation savings. Verify both actual account and envelope balances decrease once, category spending rises once, and the allowance stays unchanged. Record spending from unassigned outside-budget funds and verify no envelope or ordinary unallocated balance changes. Reject any expense line without a category.
 - Enable budget inclusion on an excluded account containing 100,000 RUB, of which 70,000 RUB is already assigned to savings. Verify existing goal balances are preserved, the recorded outside-budget savings portion is released, and ordinary unallocated funds rise by 30,000 RUB. Disable inclusion with a confirmed purpose preview and verify allocations and actual balances remain consistent. Change account type and verify the user's inclusion switches are preserved. Transfer assigned savings between two excluded accounts and verify the recorded savings portion moves with the money without changing goal balances.
 
-## Reconciliation, archive and account details
+## Reconciliation, archive and account history
 
-- Start April 9 with 42,000 RUB. Receive 8,000 RUB and transfer 3,000 RUB to another account. Verify daily credits of 8,000 RUB, debits of 3,000 RUB, a 47,000 RUB closing balance and zero budget spending. On April 10 spend 500 and 1,500 RUB. Verify only the 2,000 RUB debit total appears and the account closes at 45,000 RUB. Check both themes and verify the MVP chart has no hover or tap tooltip.
+- Start April 9 with 42,000 RUB. Receive 8,000 RUB and transfer 3,000 RUB to another account. Verify daily credits of 8,000 RUB, debits of 3,000 RUB, a 47,000 RUB closing balance and zero budget spending. On April 10 spend 500 and 1,500 RUB. Verify only the 2,000 RUB debit total appears and the account closes at 45,000 RUB. Check daily totals in both themes with the single-account filter.
 
-- Open details on April 3. Verify the chart spans March 28 through April 3 and history starts April 1. Change each period separately and check the other stays selected. Verify a 3,000 RUB transfer appears in blue as −3,000 RUB for the sender and +3,000 RUB for the recipient.
+- Select a non-default account card on April 3. Verify Transactions opens for April with only that account selected. Change the period and check that the filter remains active. Clear the filter to see all accounts. Verify a 3,000 RUB transfer appears in blue as −3,000 RUB for the sender and +3,000 RUB for the recipient.
 
 - In the MVP check the initial “Баланс верный” action and absence of an inline transaction list. Enter 44,500 RUB against 45,000 RUB. In 0.2.0 verify a −500 RUB difference, optional comment and save action with no “После корректировки” section (D317). Open each option under “Добавить операцию” and verify the reconciled account is selected and the amount is blank (D318).
 - Save a missing 300 RUB expense. Verify the dialog returns to reconciliation with 44,500 RUB still entered and a −200 RUB difference. Save another 200 RUB expense. Verify the difference clears and “Баланс верный” confirms the match without an adjustment.
@@ -406,8 +406,14 @@ Check the limit and one character beyond it for each 100, 150 and 1,000 characte
 - Review a 2,000 RUB eligible increase and a separate decrease of 3,000 RUB with 1,000 RUB unallocated in independent checks. Verify the increase offers allocation and the decrease requires 2,000 RUB from selected envelopes. Verify comments, cancellation and atomic confirmation across accounts. Check income, spending and the approved plan stay unchanged.
 - Reconcile excluded savings of 50,000 RUB with 45,000 RUB assigned to an observed 40,000 RUB. Require a 5,000 RUB assignment reduction after using free funds. Verify comparison links alone cause no movement.
 - Test manual settlement, overdraft settlement and individual scheduled replacements. Test the embedded transfer and bulk replacement in version 1.0.
-- Verify newest-first archive order, no balance column or archive search field in the MVP and the empty archive message. Open a row and inspect the read-only chart and history. Verify restoration replaces financial actions. Test confirmation and cancellation from both entry points. Require a replacement name only on conflict. Restore with no other active account and check zero balance, settings and default status.
-- Open details from both modes after concealing balances. Verify visible amounts, preselected actions, today’s balance while filtering history, explicit balance lookup by date and all five chart ranges. Include 10,000 and −2,000 RUB in the headline total and expect 8,000 RUB. Reject a posting before opening and offer a warned date correction.
+- Run the [account lifecycle tests](../tests/test_account_lifecycle.py). Reject confirmation reuse across actions, owners, replacement accounts, names and revisions. Race removal against income and verify exactly one succeeds. Simulate a failed revision update and verify that account, opening and default changes roll back together.
+- Archive a non-default account at zero. Verify PostgreSQL rejects both +0.01 and −0.01 RUB on archive and on later updates to an archived account.
+- In the deletion flow, test an opening of 5,000 RUB with no later activity. Confirm the warning includes the amount. Cancellation preserves both records and confirmation removes both. A confirmed match without adjustment blocks deletion (D324).
+- Permanently delete a new zero-balance account with no transactions. On another account, record equal income and spending. Verify that deletion is blocked at zero and archiving preserves both entries (D323).
+- Run the [archive view tests](../tests/test_account_lifecycle_views.py) and [browser checks](../tests/test_account_lifecycle_browser.py). Check that unsaved account edits survive an attempted removal. With only archived accounts, restore one from each transaction form and verify that the draft amount survives and the account becomes selectable. Cancel the draft and verify Home shows the restored account total without recording a transaction.
+- Verify newest-first archive order, no balance column or archive search field in the MVP and the empty archive message. Open a row and inspect read-only Transactions filtered to that account. Test restoration confirmation and cancellation in the archive. Require a replacement name only on conflict. Restore with no other active account and check zero balance, settings and default status.
+- In Analytics, check all five balance chart ranges. On April 3 the default range spans March 28 through April 3. Verify explicit balance lookup by date.
+- Include 10,000 and −2,000 RUB in the headline total and expect 8,000 RUB. Reject a posting before opening and offer a warned date correction.
 
 ## Income entry
 
@@ -437,7 +443,7 @@ Check the limit and one character beyond it for each 100, 150 and 1,000 characte
 
 - Select a prior month and two filters. Verify active borders, a count of two and immediate row, daily and period updates. Collapse the panel and check the count. Scroll, edit a comment and verify the filters and position survive both save and cancel. Visit Home and return through navigation to verify the current month with cleared filters. Follow a link from Analytics and verify its requested month and filter.
 
-- Record a split purchase of 1,500 and 500 RUB, a separate 500 RUB fare, 8,000 RUB income and a 3,000 RUB transfer. Verify the bracket connects only the purchase lines. Check the unsigned blue transfer and account direction in general history and signed amounts in account details. Expect a 5,500 RUB difference. Expand filters below search, select expenses and the paying account, and verify three rows, 2,500 RUB spending, zero income and a −2,500 RUB difference. Reset the filters and verify the original totals.
+- Record a split purchase of 1,500 and 500 RUB, a separate 500 RUB fare, 8,000 RUB income and a 3,000 RUB transfer. Verify the bracket connects only the purchase lines. Check the unsigned blue transfer and account direction in general history and signed amounts when filtered to one account. Expect a 5,500 RUB difference. Expand filters below search, select expenses and the paying account, and verify three rows, 2,500 RUB spending, zero income and a −2,500 RUB difference. Reset the filters and verify the original totals.
 
 - Change a 2,000 RUB line in a 3,500 RUB purchase to 1,800 RUB. Verify both before-and-after amounts, a projected total of 3,300 RUB and updated balances. Change accounts and check the warning, reversal of the full original debit and a single 3,300 RUB debit on the new account. Verify a changed timestamp and purchase comment appear on every linked row.
 - From the revised line verify deletion choices of 1,800 and 3,300 RUB. Cancel each and verify no changes. In separate runs confirm each scope. Check the surviving total of 1,500 RUB or full reversal respectively. Reduce a split to one line and verify ordinary presentation with data preserved. Verify brief edit and deletion feedback without undo. Check that adding a missed line to a saved purchase is available in 1.0 only.
@@ -473,9 +479,9 @@ Check the limit and one character beyond it for each 100, 150 and 1,000 characte
 - On Home, show one recent transfer with the sender and recipient in order, the unsigned 10,000 RUB amount in blue and any fee below it (D313). Add five newer transactions in the month. The transfer leaves the list while the fee still counts in spending.
 - With both accounts in the headline total and only the sender in the budget, the fee example should leave 52,900 RUB in total, 34,900 RUB in the budget and 100 RUB in spending.
 
-### When account details and history ship
+### When filtered history ships
 
-Check that starting from account details selects the originating sender. History must show a single transfer with any fee directly below the principal (D312).
+History must show a single transfer with any fee directly below the principal (D312).
 
 ### Future savings and envelope scenarios
 

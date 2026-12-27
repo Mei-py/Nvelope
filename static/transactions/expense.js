@@ -25,6 +25,7 @@ function setupMovementForm(type) {
   let missing;
   let reviewAccount;
   let draft;
+  let restoreChannel;
   let timer;
   let generation = 0;
   let confirmation;
@@ -118,6 +119,9 @@ function setupMovementForm(type) {
   }
 
   function populate(data, accountId, choiceId) {
+    if (draft?.can_restore && data.accounts.length) {
+      document.dispatchEvent(new Event("account-available"));
+    }
     draft = data;
     for (const button of document.querySelectorAll("[data-open-transfer]")) {
       button.disabled = data.accounts.length < 2;
@@ -126,7 +130,10 @@ function setupMovementForm(type) {
     account.replaceChildren(...data.accounts.map(entry => new Option(entry.name, entry.id)));
     account.value = accountId || data.accounts[0]?.id || "";
     find(".expense-account").hidden = !data.accounts.length;
-    find("[data-create=account]").hidden = Boolean(data.accounts.length);
+    const createAccount = find("[data-create=account]");
+    createAccount.hidden = Boolean(data.accounts.length);
+    createAccount.textContent = data.can_restore ? "Создать счёт" : "Создать первый счёт";
+    find("[data-restore-account]").hidden = !data.can_restore;
     choice.value = data[list].some(item => item.id === choiceId) ? choiceId : "";
     if (income && choiceId) unavailableSource.hidden = Boolean(choice.value);
     showTiles();
@@ -331,6 +338,7 @@ function setupMovementForm(type) {
   });
   dialog.addEventListener("close", () => {
     reviewAccount = null;
+    restoreChannel?.close();
     invalidatePreview();
     // An inline source can commit even when the nested income is discarded.
     if (missing && draft?.revision !== missing.revision) missing.done();
@@ -366,6 +374,24 @@ function setupMovementForm(type) {
     clearFeedback();
     account.focus();
     account.showPicker?.();
+  });
+  // The archive opens separately so the amount, date and category remain in this draft.
+  find("[data-restore-account]").addEventListener("click", () => {
+    restoreChannel?.close();
+    const original = draft;
+    const afterRestore = () => {
+      if (dialog.open && draft === original && draft?.can_restore) refresh("account");
+    };
+    if (!("BroadcastChannel" in window)) {
+      window.addEventListener("focus", afterRestore, { once: true });
+      return;
+    }
+    const channel = new BroadcastChannel("nvelope-account-restored");
+    restoreChannel = channel;
+    channel.onmessage = () => {
+      channel.close();
+      afterRestore();
+    };
   });
   for (const trigger of form.querySelectorAll("[data-create]")) {
     trigger.addEventListener("click", () => {

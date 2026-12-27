@@ -22,7 +22,7 @@ def owner(client):
     return user
 
 
-def accounts(owner, count=2):
+def accounts(owner, count=2, second_balance=8000):
     return [
         create_account(
             owner,
@@ -36,7 +36,7 @@ def accounts(owner, count=2):
             revision=index,
         )
         for index, (name, amount) in enumerate(
-            [("Основной", 45000), ("Для покупок", 8000), ("Другой", 3000)][:count]
+            [("Основной", 45000), ("Для покупок", second_balance), ("Другой", 3000)][:count]
         )
     ]
 
@@ -79,7 +79,7 @@ def open_transfer(page, source):
 
 @pytest.mark.parametrize("count", [0, 1, 2])
 def test_fewer_than_two_active_accounts_disables_all_entry_points(owner, visit, live_server, count):
-    rows = accounts(owner, count)
+    rows = accounts(owner, count, second_balance=0)
     if count == 2:
         rows[1].archived_at = timezone.now()
         rows[1].save(update_fields=["archived_at"])

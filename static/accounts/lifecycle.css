@@ -1,0 +1,54 @@
+#create-account [data-remove-account] {
+  margin-right: auto;
+  color: var(--primary);
+}
+#create-account [data-remove-account][data-action="delete"] { color: var(--expense); }
+#account-lifecycle [hidden] { display: none; }
+#account-lifecycle { width: min(440px, 94vw); }
+#account-lifecycle::backdrop { backdrop-filter: blur(3px); }
+#account-lifecycle .modal-close { position: absolute; top: 6px; right: 6px; }
+#account-lifecycle .modal-body {
+  padding-top: var(--space);
+  text-align: center;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  overflow-wrap: anywhere;
+}
+#account-lifecycle :is(h2,p) { margin: 0; }
+#lifecycle-title { font-size: clamp(20px, 5vw, 25px); line-height: 1.25; }
+#lifecycle-description { text-wrap: balance; }
+.lifecycle-symbol { width: 44px; height: 44px; justify-self: center; color: var(--primary); }
+#lifecycle-account:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: center;
+  font-size: 1.15rem;
+}
+#lifecycle-account span {
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  background: var(--light-icon);
+  color: white;
+}
+[data-theme="dark"] #lifecycle-account span { background: var(--dark-icon); }
+#lifecycle-account svg { width: 29px; height: 29px; }
+#account-lifecycle .field { text-align: left; }
+#account-lifecycle .modal-footer { padding-bottom: var(--space); }
+#account-lifecycle .btn { flex: 1 1 0; border-radius: 22px; }
+#account-lifecycle [type=submit]:enabled { background: #27e5ad; color: #042f37; }
+#account-lifecycle[data-action="delete"] .lifecycle-symbol { color: #f04e50; }
+#account-lifecycle[data-action="delete"] [type=submit]:enabled { background: #c42f3c; color: white; }
+@media (max-width: 760px) {
+  #account-lifecycle .modal-footer { flex-direction: column-reverse; align-items: stretch; }
+  #account-lifecycle .btn { flex: none; }
+}
+@media (max-width: 500px) {
+  #create-account [data-editing] .modal-footer { flex-wrap: wrap; gap: 4px; }
+  #create-account [data-remove-account] { width: 100%; }
+  #create-account [data-editing] .modal-footer .btn { flex: 1; }
+}

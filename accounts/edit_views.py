@@ -12,8 +12,8 @@ from django.views.decorators.http import require_http_methods, require_POST
 from budgets.selectors import get_budget
 
 from .forms import AccountEditForm, AccountFields
-from .models import Account, MovementType
-from .selectors import AccountTotals
+from .models import Account
+from .selectors import AccountTotals, has_only_opening, lifecycle_action
 from .services import edit_account, preview_account_edit
 from .templatetags.account_display import rub
 
@@ -99,12 +99,13 @@ def account_edit(request: HttpRequest, account_id: int) -> JsonResponse:
     account = _target(request, account_id)
     if request.method == "POST":
         return _submit(request, account, validate_only=False)
-    movements = list(account.movements.values_list("movement_type", flat=True)[:2])
+    opening_only = has_only_opening(account)
     return JsonResponse(
         {
             "fields": {name: getattr(account, name) for name in AccountFields.base_fields},
             "balance": rub(account.current_balance),
-            "can_correct": movements == [MovementType.OPENING],
+            "can_correct": opening_only,
+            "lifecycle_action": lifecycle_action(account, opening_only=opening_only),
             "edit_token": _edit_token(account),
             "revision": str(account.budget.revision),
         }

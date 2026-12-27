@@ -9,12 +9,13 @@ from django.contrib.auth.models import AnonymousUser, User
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.signing import Signer
 from django.db import transaction
-from django.db.models import Max, Min, Q, Sum
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils.crypto import constant_time_compare
 
-from accounts.models import Account, AccountMovement, MovementType
+from accounts.models import Account, AccountMovement
+from accounts.services import check_account_journal
 from accounts.validators import parse_money
 from budgets.models import Budget
 from budgets.selectors import get_budget
@@ -118,20 +119,8 @@ def check_revision(budget: Budget, revision: int) -> None:
 def project_balance(
     account: Account, day: date, today: date, delta: Decimal, field: str = "account_id"
 ) -> BalancePreview:
-    history = account.movements.aggregate(
-        opening=Min("effective_date", filter=Q(movement_type=MovementType.OPENING)),
-        earliest=Min("effective_date"),
-        latest=Max("effective_date"),
-        balance=Sum("amount"),
-    )
-    if (
-        history["opening"] is None
-        or history["earliest"] != history["opening"]
-        or history["latest"] > today
-        or history["balance"] != account.current_balance
-    ):
-        raise ValidationError({field: "Проверьте историю и остаток счёта."})
-    if not history["opening"] <= day <= today:
+    opening = check_account_journal(account, today, field)
+    if not opening <= day <= today:
         raise ValidationError({"effective_date": "Укажите дату от открытия счёта до сегодня."})
     try:
         projected = parse_money(account.current_balance + delta)

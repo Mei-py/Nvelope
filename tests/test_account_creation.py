@@ -151,7 +151,7 @@ def test_opening_cutoff_is_budget_midnight(owner, monkeypatch):
 
 
 def test_retry_after_edit_and_archiving_is_read_only(owner, caplog):
-    data = proposal(comment="Тестовая заметка")
+    data = proposal(comment="Тестовая заметка", opening_amount="0,00")
     first = create_account(owner, **data)
     Account.objects.filter(pk=first.pk).update(
         name="Новое имя", archived_at=timezone.now(), is_default=False
@@ -161,7 +161,7 @@ def test_retry_after_edit_and_archiving_is_read_only(owner, caplog):
     assert fresh.is_default
     before = list(Account.objects.order_by("pk").values())
     movements = list(AccountMovement.objects.order_by("pk").values())
-    replay = create_account(owner, **(data | {"opening_amount": "1234.5", "name": "Моя Ёлка"}))
+    replay = create_account(owner, **(data | {"opening_amount": "0", "name": "Моя Ёлка"}))
     assert replay.pk == first.pk
     assert list(Account.objects.order_by("pk").values()) == before
     assert list(AccountMovement.objects.order_by("pk").values()) == movements

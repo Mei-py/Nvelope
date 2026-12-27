@@ -25,14 +25,14 @@ pytestmark = pytest.mark.django_db(transaction=True)
 OPENING = date(2020, 1, 1)
 
 
-def open_account(owner, name="Карта", revision=0):
+def open_account(owner, name="Карта", revision=0, amount=800):
     return create_account(
         owner,
         name=name,
         account_type="debit",
         icon_id="finance-card",
         color_id="01",
-        opening_amount=800,
+        opening_amount=amount,
         opening_date=OPENING,
         creation_key=new_creation_key(),
         revision=revision,
@@ -314,7 +314,9 @@ def test_foreign_references_cannot_be_used_or_previewed(owner, account, purchase
     assert_state(other)
 
 
-def test_archived_references_are_unavailable(owner, account, purchase):
+def test_archived_references_are_unavailable(owner):
+    account = open_account(owner, amount=0)
+    purchase = draft(account, category_id=groceries(account.budget).pk)
     source = salary(account.budget)
     IncomeSource.objects.filter(pk=source.pk).update(archived_at=timezone.now())
     ExpenseCategory.objects.filter(pk=purchase["category_id"]).update(
@@ -327,7 +329,7 @@ def test_archived_references_are_unavailable(owner, account, purchase):
     Account.objects.filter(pk=account.pk).update(archived_at=timezone.now(), is_default=False)
     with pytest.raises(Http404):
         post_income(owner, **draft(account))
-    assert_state(account)
+    assert_state(account, balance=0)
 
 
 def test_anonymous_and_deactivated_users_cannot_post_or_preview(owner, account, purchase):

@@ -23,14 +23,14 @@ def owner(client):
     return user
 
 
-def add_account(user, name, revision=0):
+def add_account(user, name, revision=0, amount=45000):
     return create_account(
         user,
         name=name,
         account_type="debit",
         icon_id="finance-card",
         color_id="18",
-        opening_amount=45000,
+        opening_amount=amount,
         opening_date=date(2020, 1, 1),
         creation_key=new_creation_key(),
         revision=revision,
@@ -71,7 +71,7 @@ def test_reconciliation_requires_login_and_csrf(client, owner, route):
 
 def test_only_active_owned_accounts_are_available(client, owner, card, data):
     foreign = add_account(create_user("other_review_example"), "Чужой")
-    archived = add_account(owner, "Архив", 1)
+    archived = add_account(owner, "Архив", revision=1, amount=0)
     archived.archived_at = timezone.now()
     archived.save(update_fields=["archived_at"])
     response = client.get(reverse("reconciliation"), {"user_id": foreign.budget.owner_id})

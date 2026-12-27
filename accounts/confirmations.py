@@ -41,6 +41,7 @@ def build_preview(
     today: date,
     *,
     proposal: dict[str, object],
+    action: str = "edit",
     old_date: date | None = None,
     new_date: date | None = None,
 ) -> AccountPreview:
@@ -51,7 +52,7 @@ def build_preview(
             budget.pk,
             budget.revision,
             account.pk,
-            "opening" if new_date else "edit",
+            "opening" if new_date else action,
             today,
             proposal,
             old_amount,

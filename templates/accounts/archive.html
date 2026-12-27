@@ -1,0 +1,69 @@
+{% extends "shared/shell.html" %}
+{% load static tz account_display %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{% static 'accounts/archive.css' %}">
+  <link rel="stylesheet" href="{% static 'accounts/lifecycle.css' %}">
+  <script defer src="{% static 'accounts/lifecycle.js' %}"></script>
+{% endblock %}
+
+{% block heading_actions %}
+  <a class="archive-back" href="{% url 'accounts' %}">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+    Все счета
+  </a>
+{% endblock %}
+
+{% block content %}
+  {% if archived_accounts %}
+    {% timezone budget.timezone %}
+    <table class="archive-list" aria-label="Архив счетов">
+      <thead>
+        <tr>
+          <th scope="col">Счёт</th>
+          <th scope="col">Банк</th>
+          <th scope="col">Тип</th>
+          <th scope="col" aria-sort="descending">
+            Дата архивации
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></svg>
+          </th>
+          <th scope="col" aria-label="Действия"></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for account in archived_accounts %}
+        <tr>
+          <th scope="row">
+            <div class="archive-account">
+              <span class="archive-icon" style="--light-icon: {{ account.color_id|account_color:'light' }}; --dark-icon: {{ account.color_id|account_color:'dark' }}">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="{{ account.icon_id|account_icon }}"/></svg>
+              </span>
+              <div>
+                <span id="archive-name-{{ account.pk }}">{{ account.name }}</span>
+                <span class="archive-meta">
+                  {% if account.bank_name %}{{ account.bank_name }} · {% endif %}{{ account.get_account_type_display }}
+                </span>
+              </div>
+            </div>
+          </th>
+          <td class="archive-detail">{{ account.bank_name|default:"—" }}</td>
+          <td class="archive-detail">{{ account.get_account_type_display }}</td>
+          <td><time datetime="{{ account.archived_at|date:'Y-m-d' }}">{{ account.archived_at|date:"d.m.Y" }}</time></td>
+          <td>
+            <button type="button" class="btn btn-secondary archive-restore" disabled
+                    data-lifecycle-url="{% url 'account_lifecycle' account.pk %}"
+                    aria-haspopup="dialog" aria-describedby="archive-name-{{ account.pk }}">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg>
+              Восстановить
+            </button>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endtimezone %}
+  {% else %}
+    <p class="card placeholder">Здесь будут храниться архивные счета</p>
+  {% endif %}
+  {% include "accounts/lifecycle.html" %}
+{% endblock %}

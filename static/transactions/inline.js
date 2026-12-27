@@ -17,6 +17,8 @@
         notifySuccess(saved === "income" ? "Доход сохранён" : "Расход сохранён");
       });
     }
+    // Restoration survives cancellation of the draft that opened the archive.
+    document.addEventListener("account-available", () => { changed = true; });
     let movement;
     document.addEventListener("movement-saved", ({detail}) => {
       changed = true;

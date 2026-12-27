@@ -94,6 +94,20 @@ def test_account_and_dated_zero_opening_round_trip(budget, kind):
         saved.delete()
 
 
+@pytest.mark.parametrize("balance", [Decimal("0.01"), Decimal("-0.01")])
+def test_database_requires_zero_balance_on_archive_and_while_archived(budget, balance):
+    row = account(budget, current_balance=balance)
+    row.save()
+    target = budget.accounts.filter(pk=row.pk)
+    with pytest.raises(IntegrityError, match="account_archived_zero_balance"), transaction.atomic():
+        target.update(archived_at=now())
+    target.update(current_balance=0, archived_at=now())
+    with pytest.raises(IntegrityError, match="account_archived_zero_balance"), transaction.atomic():
+        target.update(current_balance=balance)
+    row.refresh_from_db()
+    assert row.archived_at is not None and row.current_balance == 0
+
+
 def test_text_limits_allow_multiline_comments_and_preserve_case(budget):
     row = account(budget, name="Я" * 100, bank_name="Б" * 150, comment="А\n" + "Я" * 998)
     row.save()

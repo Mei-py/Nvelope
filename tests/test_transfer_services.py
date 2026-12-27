@@ -262,11 +262,15 @@ def test_unavailable_accounts_and_damaged_journal_block_both_actions(owner, draf
         with pytest.raises(Http404):
             action(owner, **(draft | {endpoint: foreign.pk}))
     target = Account.objects.filter(pk=draft[endpoint])
-    target.update(archived_at=timezone.now(), is_default=False)
+    opening = AccountMovement.objects.get(account_id=draft[endpoint])
+    AccountMovement.objects.filter(pk=opening.pk).update(amount=0)
+    target.update(archived_at=timezone.now(), is_default=False, current_balance=0)
     for action in (preview_transfer, post_transfer):
         with pytest.raises(Http404):
             action(owner, **draft)
-    target.update(archived_at=None)
+    target.update(
+        archived_at=None, current_balance=opening.amount, is_default=endpoint == "source_id"
+    )
     AccountMovement.objects.filter(account_id=draft[endpoint]).update(amount=10)
     for action in (preview_transfer, post_transfer):
         with pytest.raises(ValidationError):

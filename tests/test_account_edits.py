@@ -144,7 +144,7 @@ def test_ownership_checked_for_reads_writes_and_replacements(owner):
 
 def test_archived_target_and_replacement_are_unavailable(owner):
     row = add(owner)
-    archived = add(owner, "Архив")
+    archived = add(owner, "Архив", 0)
     Account.objects.filter(pk=archived.pk).update(archived_at=timezone.now())
     with pytest.raises(Http404):
         edit_account(owner, archived.pk, revision=2, name="Новое")

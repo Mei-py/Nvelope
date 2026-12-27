@@ -1,9 +1,13 @@
 from django.urls import path
 
-from . import edit_views, opening_views, views
+from . import edit_views, lifecycle_views, opening_views, views
 
 urlpatterns = [
     path("", views.overview, name="accounts"),
+    path("archive/", lifecycle_views.account_archive, name="account_archive"),
+    path(
+        "<int:account_id>/lifecycle/", lifecycle_views.account_lifecycle, name="account_lifecycle"
+    ),
     path("create/", views.account_create, name="account_create"),
     path("create/token/", views.account_creation_token, name="account_creation_token"),
     path("create/validate/", views.validate_account_create, name="validate_account_create"),

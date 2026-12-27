@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 from django.contrib.auth.models import AnonymousUser, User
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Value
+from django.db.models import Max, Min, Q, Sum, Value
 from django.http import Http404
 from django.utils import timezone
 
@@ -67,10 +67,29 @@ def _check_revision(budget: Budget, revision: int) -> None:
 
 
 def _finish_change(budget: Budget) -> None:
-    if budget.accounts.filter(archived_at__isnull=True, is_default=True).count() != 1:
+    active = budget.accounts.filter(archived_at__isnull=True)
+    if not active.filter(is_default=True).exists() and active.exists():
         raise ValidationError({"is_default": "Укажите один основной счёт."})
     budget.revision += 1
     budget.save(update_fields=["revision"])
+
+
+def check_account_journal(account: Account, today: date, field: str = "account") -> date:
+    """Check the stored balance and return the first financial day."""
+    history = account.movements.aggregate(
+        opening=Min("effective_date", filter=Q(movement_type=MovementType.OPENING)),
+        earliest=Min("effective_date"),
+        latest=Max("effective_date"),
+        balance=Sum("amount"),
+    )
+    if (
+        history["opening"] is None
+        or history["earliest"] != history["opening"]
+        or history["latest"] > today
+        or history["balance"] != account.current_balance
+    ):
+        raise ValidationError({field: "Проверьте историю и остаток счёта."})
+    return history["opening"]
 
 
 def _opening_amount(value: Decimal | str | int, day: date) -> Decimal:
@@ -90,14 +109,18 @@ def _check_day(day: date, today: date) -> None:
         raise ValidationError({"opening_date": "Дата не может быть в будущем."})
 
 
-def check_account_name(budget: Budget, name: str, *, exclude_pk: int | None = None) -> None:
-    if (
+def _name_taken(budget: Budget, name: str, *, exclude_pk: int | None = None) -> bool:
+    return (
         budget.accounts.filter(archived_at__isnull=True)
         .exclude(pk=exclude_pk)
         .alias(key=normalized_name("name"))
         .filter(key=normalized_name(Value(name)))
         .exists()
-    ):
+    )
+
+
+def check_account_name(budget: Budget, name: str, *, exclude_pk: int | None = None) -> None:
+    if _name_taken(budget, name, exclude_pk=exclude_pk):
         raise ValidationError({"name": _DUPLICATE_NAME})
 
 

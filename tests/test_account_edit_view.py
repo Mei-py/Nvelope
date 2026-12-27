@@ -51,7 +51,7 @@ def draft(client, card):
 
 def test_edit_requires_login_csrf_and_active_owned_targets(client, cards):
     main, second = cards
-    archived = add(main.budget.owner, "Старая")
+    archived = add(main.budget.owner, "Старая", 0)
     Account.objects.filter(pk=archived.pk).update(archived_at=timezone.now())
     url = edit_url(main)
     data = draft(client, main)

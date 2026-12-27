@@ -107,7 +107,7 @@ One salary date is sufficient. An advance is optional. By default, group salary 
 
 ## History and corrections
 
-For each day in account details, sum credits and debits separately for the selected account. Include incoming and outgoing transfers in their respective totals. Count each account movement once, including a single debit for a split purchase. Budget income and spending continue to exclude transfer principal.
+For each day in Transactions filtered to one account, sum credits and debits separately for the selected account. Include incoming and outgoing transfers in their respective totals. Count each account movement once, including a single debit for a split purchase. Budget income and spending continue to exclude transfer principal.
 
 The paying account, date, time and comment belong to the purchase. A change to any of these fields applies to all its lines. Apply the existing account and completed-period checks to the entire affected purchase. Move the full revised debit when changing accounts.
 
@@ -226,7 +226,7 @@ Allow the user to distribute a positive envelope balance across multiple active 
 
 Archiving an envelope clears favorites and category defaults and excludes it from new transactions. Preserve the name, style, tags, movements and previous analytics. Restore at zero with the saved appearance and tags. Require a new name if the original is in use. Leave favorites, category defaults and payment links unset.
 
-Delete only unused accounts, envelopes and categories. Archive items with history or approved plan references. Resolve active scheduled references by changing or canceling them first. Accounts and envelopes must have zero balance before archiving. Transfer remaining account funds, reallocate positive envelope balances to another envelope or unallocated funds, and cover deficits first. Allow cancellation and later restoration of archived items.
+Allow permanent account deletion only when the opening entry is the sole movement and there are no confirmed reconciliations, including matches (D323, D324). Warn that deletion is irreversible and show any nonzero opening amount that will be removed. Delete the opening and account together. A zero balance alone does not establish that an account is unused. Delete only unused envelopes and categories. Archive items with history or approved plan references. Resolve active scheduled references by changing or canceling them first. Accounts and envelopes must have zero balance before archiving. Transfer remaining account funds, reallocate positive envelope balances to another envelope or unallocated funds, and cover deficits first. Allow cancellation and later restoration of archived items.
 
 In the MVP, transfer the full positive balance before archiving. Version 1.0 adds a transfer within the archive flow. Require settlement of a negative balance. Allow individual replacement of scheduled account references. Version 1.0 adds bulk replacement. Restore at zero with history and settings preserved. Resolve active name conflicts before restoration. Make the restored account the default if it is the only active account, otherwise retain the current default.
 
