@@ -5,6 +5,8 @@ from .page import operations
 
 urlpatterns = [
     path("", operations, name="transactions"),
+    path("reconciliation/", views.reconciliation, name="reconciliation"),
+    path("reconciliation/preview/", views.reconciliation_preview, name="reconciliation_preview"),
     path("transfer/", views.transfer, name="transfer"),
     path("transfer/preview/", views.transfer_preview, name="transfer_preview"),
     path("income/", views.income, name="income"),

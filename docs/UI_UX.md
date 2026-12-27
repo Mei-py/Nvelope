@@ -377,11 +377,20 @@ When the last account is archived, keep planning and history accessible. Offer �
 
 ## Account reconciliation, archive and details
 
-**Q687–Q691 approved layout and behavior.** The approved [light](design/account-reconciliation-light-v2.png) and [dark](design/account-reconciliation-dark.png) previews show a 500 RUB shortfall and direct transaction entry.
+**Approved for 0.2.0 (D320)**
+
+| Balance | Laptop light | Laptop dark | Phone light | Phone dark |
+|---|---|---|---|---|
+| Match | [light](design/reconciliation-020-match-laptop-light.png) | [dark](design/reconciliation-020-match-laptop-dark.png) | [light](design/reconciliation-020-match-mobile-light.png) | [dark](design/reconciliation-020-match-mobile-dark.png) |
+| Difference | [light](design/reconciliation-020-difference-laptop-light.png) | [dark](design/reconciliation-020-difference-laptop-dark.png) | [light](design/reconciliation-020-difference-mobile-light.png) | [dark](design/reconciliation-020-difference-mobile-dark.png) |
+
+**Earlier Q687–Q691 references.** The original [light](design/account-reconciliation-light-v2.png) and [dark](design/account-reconciliation-dark.png) previews show a 500 RUB shortfall and direct transaction entry.
 
 In the MVP, “Сверить балансы” lets the user choose one account. Review and save that account individually. Settle the balance and replace scheduled references individually before archiving. Version 1.0 adds multi-account selection and review, the switch to all accounts, an embedded transfer and bulk replacement described below.
 
-Show the recorded balance, observed input and last check date or “Ещё не сверялся”. Initially offer “Баланс верный” without retyping the balance. Show the live signed difference after entry. For a discrepancy show “Добавить операцию” and an adjustment preview with an optional comment. Keep transaction history in account details. Return from entry with the observed value intact and recalculate after saving. When balances match, hide the adjustment block and offer “Баланс верный”.
+Show the recorded balance, observed input and last check date or “Ещё не сверялся”. Initially offer “Баланс верный” without retyping the balance. Show the live signed difference after entry. For a discrepancy show “Добавить операцию”, an optional comment and “Сохранить корректировку”. Defer “После корректировки” to 0.3.0 (D317). Keep transaction history in account details.
+
+“Добавить операцию” offers “Расход”, “Доход” and “Перевод” (D318). Open the corresponding form with the reconciled account preselected and the amount blank. After each save, return to reconciliation, keep the observed balance and recalculate the difference. When balances match, hide the adjustment controls and offer “Баланс верный”. Canceling closes the review without posting the adjustment or updating the last check date. Saved transactions remain visible (D319).
 
 If unallocated funds cannot cover a negative adjustment on a budget-eligible account, reuse the deficit coverage source picker. Require the full remaining amount before confirming under the [reconciliation rules](BUSINESS_LOGIC.md#voluntary-reconciliation).
 

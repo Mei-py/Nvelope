@@ -102,7 +102,8 @@ def test_revisit_accounts_from_main_navigation(account_page):
         expect(page.get_by_role("button", name="Карточки")).to_have_attribute(
             "aria-pressed", "true"
         )
-        for name in ("Перевод", "Сверить балансы", "Список", "Архив (0)"):
+        expect(page.get_by_role("button", name="Сверить балансы")).to_be_enabled()
+        for name in ("Перевод", "Список", "Архив (0)"):
             control = page.get_by_role("button", name=name, exact=True)
             expect(control).to_be_visible()
             expect(control).to_be_disabled()
@@ -230,3 +231,24 @@ def test_zero_balance_edit_and_return_to_creation(account_page):
     expect(dialog.locator("[name=color_id]:checked")).to_have_count(0)
     expect(dialog.locator("[name=opening_amount]")).to_be_enabled()
     expect(dialog.locator("[name=is_default]")).to_be_enabled()
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize(
+    "account_page", [[("debit", "Основная", 120), ("cash", "Кошелёк", 230)]], indirect=True
+)
+def test_reconcile_from_editor_preserves_unsaved_edits_and_selects_account(account_page):
+    page = account_page
+    page.get_by_role("button", name="Редактировать счёт «Кошелёк»").click()
+    editor = page.locator("#create-account")
+    name = editor.locator("[name=name]")
+    name.fill("Другой кошелёк")
+    editor.locator("[data-reconcile-edit]").click()
+    expect(editor).to_be_visible()
+    expect(name).to_have_value("Другой кошелёк")
+    name.fill("Кошелёк")
+    editor.locator("[data-reconcile-edit]").click()
+    review = page.locator("#reconciliation-dialog")
+    expect(review.locator("option:checked")).to_have_text("Кошелёк")
+    expect(review.locator("[data-reconciliation-balance]")).to_contain_text("230")
+    expect(editor).to_be_hidden()

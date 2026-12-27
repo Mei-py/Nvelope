@@ -71,7 +71,11 @@ def test_transfer_upgrade_preserves_cash_history_and_blocks_unsafe_reversal():
         fee.delete()
 
         # A partial deployment can have new journal types without the link table.
-        partial = MigrationExecutor(connection).migrate([("transactions", "0001_initial")])
+        # Pin both apps so the historical model has no links from later migrations.
+        targets = [("accounts", "0003_transfer_movements"), ("transactions", "0001_initial")]
+        executor = MigrationExecutor(connection)
+        executor.migrate(targets)
+        partial = executor.loader.project_state(targets)
         movement = partial.apps.get_model("accounts", "AccountMovement")
         fee = movement.objects.create(
             account_id=sender.pk, movement_type="transfer_fee", amount=-1, **stamp

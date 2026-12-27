@@ -1,0 +1,105 @@
+.reconciliation {
+  width: min(790px, 96vw);
+  --space: 30px;
+  --border: #a7b3df;
+  background: linear-gradient(140deg, #fff, #f3f5ff);
+}
+[data-theme="dark"] .reconciliation {
+  --border: #83aaba;
+  --surface: #06242c;
+  background: linear-gradient(140deg, var(--surface), #031a24);
+}
+.reconciliation h2 { font-size: 34px; }
+.reconciliation .modal-body { gap: 20px; }
+.reconciliation .expense-account .expense-field { margin: 0; height: 54px; }
+.reconciliation .expense-account select { font-size: 20px; }
+.reconciliation .expense-account .expense-icon { height: 36px; width: 42px; }
+.reconciliation [data-reconciliation-last] { color: var(--muted); margin: 5px 0 0 3px; font-size: 16px; }
+.reconciliation :is(.expense-pair, .expense-pair label, .reconciliation-delta) {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -.025em;
+  line-height: 1.35;
+}
+.reconciliation strong, .reconciliation .expense-pair .expense-field {
+  font-size: 30px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.reconciliation [data-reconciliation-balance] {
+  display: block;
+  margin-top: 7px;
+  font-size: 36px;
+}
+.reconciliation .expense-pair input {
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: text;
+  field-sizing: content;
+  width: auto;
+  min-width: 1ch;
+}
+.reconciliation .expense-pair input:focus-visible { outline: none; }
+.reconciliation .expense-pair .expense-field { cursor: text; height: 54px; gap: .25em; }
+.reconciliation .expense-pair b { font-weight: inherit; }
+.reconciliation-delta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.reconciliation-delta strong { color: var(--income); }
+.reconciliation-delta strong.negative { color: var(--expense); }
+.reconciliation-actions { margin-top: -14px; }
+[data-reconciliation-add] { font-size: 19px; color: var(--primary); padding-inline: 3px; }
+#reconciliation-actions:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+#reconciliation-actions button { background: var(--selected); color: var(--primary); flex: 1; }
+#reconciliation-actions button:disabled { opacity: .55; }
+.reconciliation input.expense-comment { height: 48px; margin-top: 13px; }
+.reconciliation .errorlist { color: var(--expense); margin-top: 6px; }
+.reconciliation .modal-footer { grid-template-columns: 1fr 1.4fr; padding-top: 19px; }
+.reconciliation .modal-footer .btn { min-height: 50px; font-size: 19px; }
+.reconciliation .btn-secondary { background: transparent; }
+.reconciliation [type=submit] svg { stroke-width: 3; }
+.reconciliation [type=submit]:disabled { opacity: .6; }
+.reconciliation:has(.reconciliation-actions[hidden]) .modal-footer {
+  border-top: 1px solid var(--border);
+  margin: 10px var(--space) 0;
+  padding-inline: 0;
+}
+
+@media (max-width: 760px) {
+  .reconciliation [data-reconciliation-balance] { font-size: 29px; }
+  .reconciliation .expense-pair .expense-field { font-size: 24px; }
+  .reconciliation .modal-footer .btn { font-size: 16px; }
+}
+@media (max-width: 620px) {
+  .reconciliation { --space: 17px; }
+  .reconciliation h2 { font-size: clamp(22px, 6.5vw, 26px); }
+  .reconciliation .modal-body { gap: 14px; }
+  .reconciliation .expense-account .expense-field { height: 46px; }
+  .reconciliation .expense-account select { font-size: 17px; }
+  .reconciliation .expense-account .expense-icon { height: 28px; width: 34px; }
+  .reconciliation [data-reconciliation-last] { font-size: 14px; margin-left: 1px; }
+  .reconciliation :is(.expense-pair, .expense-pair label, .reconciliation-delta),
+  [data-reconciliation-add] { font-size: 17px; }
+  .reconciliation strong { font-size: 23px; }
+  .reconciliation .expense-pair .expense-field { height: 46px; }
+  .reconciliation [data-reconciliation-balance] { margin-top: 3px; }
+  .reconciliation input.expense-comment { height: 44px; margin-top: 8px; }
+  .reconciliation .modal-footer { grid-template-columns: 1fr; padding-top: 8px; }
+  .reconciliation .modal-footer .btn { min-height: 44px; }
+  .reconciliation .modal-footer [type=submit] { grid-row: 1; }
+  .reconciliation:has(.reconciliation-actions[hidden]) .modal-footer { border: none; margin-top: 0; }
+}
+@media (max-width: 360px) {
+  .reconciliation { --space: 12px; }
+  .reconciliation .expense-pair .expense-field { font-size: 21px; }
+  .reconciliation [data-reconciliation-balance] { font-size: 25px; }
+  .reconciliation .modal-body { gap: 9px; }
+  .reconciliation .modal-header { padding-top: 6px; }
+  .reconciliation .expense-pair { gap: 8px; }
+  .reconciliation .modal-footer { padding-bottom: 12px; }
+}

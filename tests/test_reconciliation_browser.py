@@ -1,0 +1,309 @@
+import re
+from contextlib import contextmanager
+from datetime import date
+
+import pytest
+from django.urls import reverse
+from playwright.sync_api import expect, sync_playwright
+
+from access.models import UserPreferences
+from access.services import create_user
+from accounts.models import Reconciliation
+from accounts.services import create_account, new_creation_key
+from categories.models import SpendingType
+from transactions.models import ExpenseLine, Transfer
+
+pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.browser]
+
+
+@pytest.fixture
+def owner(client):
+    user = create_user("reconciliation_browser_example")
+    client.force_login(user)
+    return user
+
+
+def account(owner, *, second=False):
+    return create_account(
+        owner,
+        name="Запасной" if second else "Основной",
+        account_type="debit",
+        icon_id="finance-card",
+        color_id="18",
+        opening_amount=45000,
+        opening_date=date(2020, 1, 1),
+        creation_key=new_creation_key(),
+        revision=int(second),
+    )
+
+
+@pytest.fixture
+def visit(live_server, request, settings, owner, client):
+    @contextmanager
+    def open_page(*, mobile=False):
+        if mobile:
+            UserPreferences.objects.update_or_create(user=owner, defaults={"theme": "dark"})
+        cookie = settings.SESSION_COOKIE_NAME
+        width, height = (390, 844) if mobile else (1366, 768)
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(
+                channel=request.config.getoption("--browser-channel")
+            )
+            context = browser.new_context(viewport={"width": width, "height": height})
+            page = context.new_page()
+            page.set_default_timeout(8000)
+            page.context.add_cookies(
+                [{"name": cookie, "value": client.cookies[cookie].value, "url": live_server.url}]
+            )
+            try:
+                page.goto(live_server.url + reverse("accounts"))
+                yield page
+            finally:
+                browser.close()
+
+    return open_page
+
+
+def review(page, card, *, from_editor=False):
+    if from_editor:
+        page.locator(f".edit-account[data-account-id='{card.pk}']").click()
+        page.locator("#create-account [data-reconcile-edit]").click()
+    else:
+        page.locator("[data-open-reconciliation]").click()
+    dialog = page.locator("#reconciliation-dialog")
+    expect(dialog.locator("[name=account_id]")).to_have_value(str(card.pk))
+    expect(dialog.locator("[type=submit]")).to_be_enabled()
+    return dialog
+
+
+def difference(dialog, expected):
+    expect(dialog.locator("[data-reconciliation-difference]")).to_have_text(expected + " ₽")
+    expect(dialog.locator("[type=submit]")).to_be_enabled()
+
+
+def save(page, dialog):
+    dialog.locator("[type=submit]").click()
+    expect(page.locator(".toast [role=status]")).to_have_text("Баланс сверен")
+
+
+def test_no_active_accounts_disables_reconciliation(visit):
+    with visit() as page:
+        expect(page.locator("[data-open-reconciliation]")).to_be_disabled()
+
+
+def test_match_without_retyping_then_show_last_check(owner, visit):
+    card = account(owner)
+    with visit() as page:
+        dialog = review(page, card)
+        expect(dialog.locator("[data-reconciliation-last]")).to_have_text("Ещё не сверялся")
+        expect(dialog.locator("[name=observed_balance]")).to_have_value(re.compile(r"45\s000"))
+        difference(dialog, "0")
+        expect(dialog.locator("[name=comment]")).to_be_hidden()
+        expect(dialog.locator("[data-reconciliation-add]")).to_be_hidden()
+        expect(dialog.locator("[type=submit]")).to_have_text("Баланс верный")
+        save(page, dialog)
+        dialog = review(page, card)
+        last_check = dialog.locator("[data-reconciliation-last]").inner_text()
+    check = card.reconciliations.get()
+    day = card.budget.local_date(check.confirmed_at)
+    assert day.strftime("%d.%m.%Y") in last_check
+    assert check.adjustment_id is None
+    assert card.movements.count() == 1
+
+
+def test_cancel_switch_keeps_observed_balance_and_comment(owner, visit):
+    first = account(owner)
+    second = account(owner, second=True)
+    with visit() as page:
+        dialog = review(page, first)
+        observed = dialog.locator("[name=observed_balance]")
+        observed.fill("44500")
+        difference(dialog, "−500")
+        comment = dialog.locator("[name=comment]")
+        comment.fill("Проверить покупку")
+        select = dialog.locator("[name=account_id]")
+        select.select_option(str(second.pk))
+        prompt = page.locator("#discard-dialog")
+        prompt.locator("[value=cancel]").click()
+        expect(select).to_have_value(str(first.pk))
+        expect(observed).to_have_value(re.compile(r"44\s500"))
+        expect(comment).to_have_value("Проверить покупку")
+        select.select_option(str(second.pk))
+        prompt.locator("[value=confirm]").click()
+        expect(select).to_have_value(str(second.pk))
+        difference(dialog, "0")
+        expect(comment).to_have_value("")
+    assert not Reconciliation.objects.exists()
+
+
+def test_phone_adjustment_validation_and_uncertain_retry(owner, visit):
+    card = account(owner)
+    with visit(mobile=True) as page:
+        page.set_viewport_size({"width": 320, "height": 568})
+        dialog = review(page, card)
+        observed = dialog.locator("[name=observed_balance]")
+        observed.fill("44500,005")
+        expect(observed).to_have_attribute("aria-invalid", "true")
+        expect(dialog.locator("[type=submit]")).to_be_disabled()
+        observed.fill("44500")
+        difference(dialog, "−500")
+        expect(dialog.locator("[type=submit]")).to_have_text("Сохранить корректировку")
+        expect(dialog).not_to_contain_text("После корректировки")
+        expect(dialog.locator("#reconciliation-actions")).to_be_hidden()
+        dialog.locator("[data-reconciliation-add]").click()
+        expect(dialog.locator("[data-reconciliation-entry=transfer]")).to_be_disabled()
+        dialog.locator("[name=comment]").fill("Сверка с банком")
+        assert dialog.locator(".modal-body").evaluate("el => el.scrollWidth <= el.clientWidth")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+        def lose_response(route):
+            assert route.fetch().status == 201
+            route.abort()
+
+        page.route("**" + reverse("reconciliation"), lose_response, times=1)
+        dialog.locator("[type=submit]").click()
+        expect(dialog.locator("[data-retry]")).to_be_visible()
+        expect(observed).to_be_disabled()
+        dialog.locator("[data-retry]").click()
+        expect(page.locator(".toast [role=status]")).to_have_text("Баланс сверен")
+        expect(page.get_by_role("article")).to_contain_text("44 500 ₽")
+    check = card.reconciliations.get()
+    assert check.adjustment.amount == -500
+    assert check.adjustment.comment == "Сверка с банком"
+    assert card.movements.count() == 2
+
+
+def enter(page, dialog, card, kind, amount):
+    dialog.locator("[data-reconciliation-add]").click()
+    dialog.locator(f"[data-reconciliation-entry={kind}]").click()
+    entry = page.locator(f"#{kind}-dialog")
+    field = "source_id" if kind == "transfer" else "account_id"
+    expect(entry.locator(f"[name={field}]")).to_have_value(str(card.pk))
+    expect(entry.locator("[name=amount]")).to_have_value("")
+    entry.locator("[name=amount]").fill(str(amount))
+    if kind == "expense":
+        entry.get_by_role("button", name="Продукты", exact=True).click()
+    entry.locator("[type=submit]").first.click()
+    expect(entry).to_be_hidden()
+    expect(dialog).to_be_visible()
+
+
+def test_review_keeps_nested_income_after_discarding_purchase(owner, visit):
+    card = account(owner)
+    card.budget.expense_categories.create(
+        name="Продукты", icon_id="home-house", color_id="01", spending_type=SpendingType.EVERYDAY
+    )
+    with visit() as page:
+        dialog = review(page, card)
+        dialog.locator("[name=observed_balance]").fill("45500")
+        difference(dialog, "+500")
+        dialog.locator("[data-reconciliation-add]").click()
+        dialog.locator("[data-reconciliation-entry=expense]").click()
+        expense = page.locator("#expense-dialog")
+        expense.locator("[name=amount]").fill("45100")
+        expense.get_by_role("button", name="Продукты", exact=True).click()
+        expense.locator("[type=submit]").click()
+        expense.get_by_role("button", name="Добавить доход").click()
+        income = page.locator("#income-dialog")
+        income.locator("[name=effective_time]").fill("09:10")
+        income.locator("[name=amount]").fill("500")
+        income.locator("[type=submit]").click()
+        expect(income).to_be_hidden()
+        expense.get_by_role("button", name="Отмена").click()
+        page.locator("#discard-dialog [value=confirm]").click()
+        difference(dialog, "0")
+        save(page, dialog)
+    card.refresh_from_db()
+    assert card.current_balance == 45500
+    assert card.movements.get(movement_type="income").amount == 500
+    assert card.movements.count() == 2
+    assert card.reconciliations.get().adjustment_id is None
+
+
+def test_two_missing_purchases_return_to_review_without_double_debit(owner, visit):
+    account(owner)
+    card = account(owner, second=True)
+    card.budget.expense_categories.create(
+        name="Продукты", icon_id="home-house", color_id="01", spending_type=SpendingType.EVERYDAY
+    )
+    with visit(mobile=True) as page:
+        dialog = review(page, card, from_editor=True)
+        observed = dialog.locator("[name=observed_balance]")
+        observed.fill("44500")
+        difference(dialog, "−500")
+        dialog.locator("[name=comment]").fill("Проверить покупки")
+        enter(page, dialog, card, "expense", 300)
+        difference(dialog, "−200")
+        expect(observed).to_have_value(re.compile(r"44\s500"))
+        expect(dialog.locator("[data-reconciliation-balance]")).to_have_text("44 700 ₽")
+        expect(dialog.locator("[name=comment]")).to_have_value("Проверить покупки")
+        enter(page, dialog, card, "expense", 200)
+        difference(dialog, "0")
+        expect(dialog.locator("[name=comment]")).to_be_hidden()
+        expect(dialog.locator("[type=submit]")).to_have_text("Баланс верный")
+        save(page, dialog)
+    card.refresh_from_db()
+    assert card.current_balance == 44500
+    assert card.reconciliations.get().adjustment_id is None
+    assert card.movements.count() == 3
+    assert ExpenseLine.objects.count() == 2
+
+
+@pytest.mark.parametrize("kind", ["expense", "income", "transfer"])
+def test_cancel_review_preserves_saved_transaction_on_selected_account(owner, visit, kind):
+    other = account(owner)
+    card = account(owner, second=True)
+    if kind == "expense":
+        card.budget.expense_categories.create(
+            name="Продукты",
+            icon_id="home-house",
+            color_id="01",
+            spending_type=SpendingType.EVERYDAY,
+        )
+    income = kind == "income"
+    with visit() as page:
+        dialog = review(page, other)
+        dialog.locator("[name=account_id]").select_option(str(card.pk))
+        observed = dialog.locator("[name=observed_balance]")
+        observed.fill("45500" if income else "44500")
+        difference(dialog, "+500" if income else "−500")
+        enter(page, dialog, card, kind, 300)
+        difference(dialog, "+200" if income else "−200")
+        expect(observed).to_have_value(re.compile(r"45\s500" if income else r"44\s500"))
+        dialog.locator("[data-reconciliation-cancel]").click()
+        page.locator("#discard-dialog").get_by_role("button", name="Не сохранять").click()
+        tile = page.get_by_role("article").filter(has_text="Запасной")
+        expect(tile).to_contain_text("45 300 ₽" if income else "44 700 ₽")
+    card.refresh_from_db()
+    other.refresh_from_db()
+    assert card.current_balance == (45300 if income else 44700)
+    assert other.current_balance == (45300 if kind == "transfer" else 45000)
+    assert card.movements.count() == 2
+    assert not Reconciliation.objects.exists()
+    if kind == "transfer":
+        assert Transfer.objects.get().outgoing.account_id == card.pk
+
+
+def test_stale_confirmation_refreshes_observed_balance_and_requires_another_click(owner, visit):
+    card = account(owner)
+    with visit() as page:
+        dialog = review(page, card)
+        dialog.locator("[name=observed_balance]").fill("45500")
+        difference(dialog, "+500")
+        other = page.context.new_page()
+        other.goto(page.url.replace(reverse("accounts"), reverse("transactions")))
+        other.locator("[data-open-income]").click()
+        income = other.locator("#income-dialog")
+        income.locator("[name=amount]").fill("500")
+        income.locator("[type=submit]").click()
+        expect(income).to_be_hidden()
+        other.close()
+        page.bring_to_front()
+        dialog.locator("[type=submit]").click()
+        difference(dialog, "0")
+        expect(dialog.locator("[name=observed_balance]")).to_have_value(re.compile(r"45\s500"))
+        expect(dialog.locator("[type=submit]")).to_have_text("Баланс верный")
+        expect(dialog.locator("[role=alert]")).to_contain_text("Бюджет изменился")
+        save(page, dialog)
+    assert card.reconciliations.get().adjustment_id is None
+    assert card.movements.count() == 2

@@ -164,6 +164,7 @@ class SubmissionAction(models.TextChoices):
     INCOME = "income", "Доход"
     EXPENSE = "expense", "Расход"
     TRANSFER = "transfer", "Перевод"
+    RECONCILIATION = "reconciliation", "Сверка баланса"
 
 
 class Submission(models.Model):

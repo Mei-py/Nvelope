@@ -23,6 +23,7 @@ function setupMovementForm(type) {
   const createChoice = find("[data-create=" + itemType + "]");
   const unavailableSource = find("[data-source-unavailable]");
   let missing;
+  let reviewAccount;
   let draft;
   let timer;
   let generation = 0;
@@ -142,7 +143,7 @@ function setupMovementForm(type) {
     day.value = missing?.date ?? (keep ? previousDay : data.effective_date);
     hour.value = missing ? "" : (keep && previousDay !== data.effective_date ? previousTime : data.effective_time);
     toggleTime(Boolean(missing));
-    populate(data, missing?.accountId ?? (keep ? previousAccount : ""), "");
+    populate(data, missing?.accountId ?? (keep ? previousAccount : reviewAccount), "");
     for (const field of [day, hour, account]) field.dataset.initialValue = field.value;
     clearFeedback();
     if (keep) {
@@ -323,7 +324,13 @@ function setupMovementForm(type) {
       refresh();
     });
   }
+  dialog.addEventListener("open-for-reconciliation", ({detail}) => {
+    reviewAccount = detail.accountId;
+    dialog.showModal();
+    refresh();
+  });
   dialog.addEventListener("close", () => {
+    reviewAccount = null;
     invalidatePreview();
     // An inline source can commit even when the nested income is discarded.
     if (missing && draft?.revision !== missing.revision) missing.done();

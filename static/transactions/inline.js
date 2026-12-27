@@ -33,6 +33,20 @@
     }
   }
 
+  document.addEventListener("reconciliation-entry", ({detail}) => {
+    const entry = document.getElementById(detail.type + "-dialog");
+    if (!entry || entry.open) return;
+    let saved = false;
+    const markSaved = () => { saved = true; };
+    // Missing income inside an expense can commit even if the purchase is discarded.
+    document.addEventListener("movement-saved", markSaved);
+    entry.addEventListener("close", () => {
+      document.removeEventListener("movement-saved", markSaved);
+      document.dispatchEvent(new CustomEvent("reconciliation-return", {detail: {saved}}));
+    }, {once: true});
+    entry.dispatchEvent(new CustomEvent("open-for-reconciliation", {detail}));
+  });
+
   function report(dialog, message) {
     const error = dialog.querySelector("#income-error, #expense-error");
     error.textContent = message;

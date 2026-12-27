@@ -42,3 +42,19 @@ class ExpenseForm(MovementForm):
 
 class IncomeForm(MovementForm):
     income_source_id = forms.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
+
+
+class ReconciliationPreviewForm(forms.Form):
+    account_id = forms.IntegerField(min_value=1, max_value=2**63 - 1)
+    revision = forms.IntegerField(min_value=0, max_value=2**63 - 1)
+    observed_balance = forms.CharField(max_length=32)
+
+
+class ReconciliationForm(ReconciliationPreviewForm):
+    submission_key = forms.UUIDField()
+    # Only an explicit adjustment action may change the balance.
+    adjust = forms.TypedChoiceField(
+        choices=(("0", "Баланс верный"), ("1", "Сохранить корректировку")),
+        coerce=lambda value: value == "1",
+    )
+    comment = forms.CharField(max_length=1000, required=False, strip=False)

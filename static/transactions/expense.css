@@ -175,6 +175,7 @@
 .expense .modal-footer .btn { font-size: 15px; padding: 6px; min-height: 46px; }
 .expense .modal-footer .expense-save { font-size: 16px; }
 .expense .btn-secondary { color: var(--primary); border-color: var(--primary); }
+#expense-dialog .modal-footer:not(:has(.expense-again)) { grid-template-columns: 1fr 1.5fr; }
 .expense-again { grid-area: 1 / 2; }
 .expense [aria-busy=true] [type=submit]::before { content: none; }
 .expense [aria-busy=true] h2::after {

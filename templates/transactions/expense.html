@@ -82,7 +82,9 @@
     <div class="modal-footer">
       <button type="button" class="btn btn-secondary" data-close>Отмена</button>
       <button type="submit" class="btn expense-save" value="save">Сохранить</button>
-      <button type="submit" class="btn btn-secondary expense-again" value="again">Сохранить и добавить ещё</button>
+      {% if not from_accounts %}
+        <button type="submit" class="btn btn-secondary expense-again" value="again">Сохранить и добавить ещё</button>
+      {% endif %}
     </div>
   </form>
 </dialog>
