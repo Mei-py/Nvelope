@@ -192,7 +192,7 @@ Difference = observed account balance − current recorded account balance. Reco
 
 For a budget-eligible account, add a positive adjustment to unallocated funds and offer distribution. Cover a decrease from unallocated funds first. Require the user to select envelopes and amounts for the remainder. For an excluded savings account, reduce unassigned funds there first. If assigned savings exceed the remaining cash, require the user to select the affected savings assignments and reduce their envelope balances by the uncovered amount. Use actual assignments independently of comparison links.
 
-Review one account at a time in the MVP. Version 1.0 adds combined review of selected accounts. Apply the checks, adjustments and funding changes atomically after confirmation. Canceling the review discards pending changes.
+Review one account at a time in the MVP. Version 1.0 adds combined review of selected accounts. Apply the checks, adjustments and funding changes atomically after confirmation. Each expense, income or transfer saved during the review takes effect immediately. Canceling reconciliation retains those transactions, discards pending changes including any unsaved adjustment and leaves the last reconciliation date unchanged (D319).
 
 ### Changing account inclusion and type
 

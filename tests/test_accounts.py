@@ -61,6 +61,7 @@ def test_new_budgets_are_empty_and_models_are_private(budget):
         "transfer_out",
         "transfer_in",
         "transfer_fee",
+        "adjustment",
     ]
 
 

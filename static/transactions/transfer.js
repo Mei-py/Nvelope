@@ -23,6 +23,7 @@
   const colors = new Map([...document.querySelectorAll(".swatch input")]
     .map(input => [input.value, input.closest(".swatch")]));
   let draft;
+  let reviewing = false;
   let timer;
   let generation = 0;
   let confirmation;
@@ -259,6 +260,13 @@
       return retryAction("Не удалось подтвердить сохранение. Повторите отправку.", () => save(body));
     }
     if (code === 201) {
+      if (reviewing) {
+        lock(false);
+        document.dispatchEvent(new CustomEvent("movement-saved", {detail: "transfer"}));
+        dialog.close();
+        notifySuccess("Перевод сохранён");
+        return;
+      }
       history.replaceState({...history.state, transferSaved: true}, "");
       location.reload();
       return;
@@ -281,15 +289,20 @@
     } else if (data.errors) showErrors(data.errors);
   }
 
-  for (const trigger of document.querySelectorAll("[data-open-transfer]")) {
-    trigger.addEventListener("click", () => {
-      form.reset();
-      populate({accounts: [], effective_date: ""}, "", "");
-      for (const field of [source, destination, day, hour]) field.dataset.initialValue = "";
-      dialog.showModal();
-      load(trigger.dataset.sourceId);
-    });
+  function openTransfer(sourceId, fromReview = false) {
+    reviewing = fromReview;
+    form.reset();
+    populate({accounts: [], effective_date: ""}, "", "");
+    for (const field of [source, destination, day, hour]) field.dataset.initialValue = "";
+    dialog.showModal();
+    load(sourceId);
   }
+  for (const trigger of document.querySelectorAll("[data-open-transfer]")) {
+    trigger.addEventListener("click", () => openTransfer(trigger.dataset.sourceId));
+  }
+  dialog.addEventListener("open-for-reconciliation", ({detail}) => {
+    openTransfer(detail.accountId, true);
+  });
   dialog.addEventListener("close", event => {
     // A previous close event can arrive after reopening. Skip its shared form reset.
     if (dialog.open) return event.stopImmediatePropagation();

@@ -78,16 +78,24 @@ def _validate(user: User | AnonymousUser, draft: _Draft) -> None:
 def validate_posting(
     user: User | AnonymousUser, key: UUID, day: date, clock: time, comment: str, *ids: int
 ) -> None:
-    if not user.is_authenticated or not user.is_active:
-        raise PermissionDenied
-    if not isinstance(key, UUID) or key.version != 4:
-        raise ValidationError({"submission_key": "Неверный ключ операции."})
+    validate_submission(user, key, comment)
+    validate_reference_ids(*ids)
     if type(day) is not date:
         raise ValidationError({"effective_date": "Укажите дату операции."})
     if type(clock) is not time or clock.tzinfo is not None:
         raise ValidationError({"effective_time": "Укажите местное время операции."})
+
+
+def validate_submission(user: User | AnonymousUser, key: UUID, comment: str) -> None:
+    if not user.is_authenticated or not user.is_active:
+        raise PermissionDenied
+    if not isinstance(key, UUID) or key.version != 4:
+        raise ValidationError({"submission_key": "Неверный ключ операции."})
     if not isinstance(comment, str) or len(comment) > 1000 or "\x00" in comment:
         raise ValidationError({"comment": "Введите комментарий длиной до 1 000 символов."})
+
+
+def validate_reference_ids(*ids: int) -> None:
     if any(type(pk) is not int or not 0 < pk < 2**63 for pk in ids):
         raise Http404
 

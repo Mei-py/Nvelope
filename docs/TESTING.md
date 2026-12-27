@@ -46,6 +46,32 @@ With the [local settings](ENGINEERING.md#local-checks) loaded, inspect the SQL w
 
 Run `python -m pytest -q tests/test_cash_models.py tests/test_account_reporting.py tests/test_account_opening_view.py tests/test_catalogue_migrations.py` against disposable PostgreSQL. Check signed movements, source ownership, active parent scope, category protection, line amounts, duplicate submission keys and guarded rollback. The [migration test](../tests/test_cash_models.py) checks opening data across downgrade and upgrade. The local upgrade preserved five accounts and five opening movements with zero balance mismatches. Separate runs of `python -m pytest -q -m "not browser"` and `python -m pytest -q -m browser --browser-channel msedge` passed 405 server tests and 58 browser tests.
 
+## Reconciliation storage (3.2)
+
+Run `python -m pytest -q tests/test_reconciliation_models.py tests/test_reconciliation_migrations.py tests/test_transfer_migrations.py` on disposable PostgreSQL.
+
+- Post a missing 500 RUB grocery purchase against 45,000 RUB. Confirm a match at 44,500 RUB and verify the purchase is the only debit.
+- Check both adjustment signs at kopeck precision, unchanged income and spending, account ownership, archived accounts, timestamps and unique links. Confirm that `verify_balances` detects broken adjustment links even when journal totals still agree.
+- Exercise downgrade and upgrade with existing transfers. Reject rollback that would lose a confirmation, adjustment or retry key. Test partial upgrades separately.
+- For a local upgrade, compare financial table checksums before and after migration. Run `python manage.py migrate --check` and `python manage.py verify_balances`. The local upgrade preserved the existing records, created an empty reconciliation table and reported no balance mismatches.
+
+## Reconciliation service (3.2.2)
+
+Run `python -m pytest -q tests/test_reconciliation_services.py tests/test_posting.py` against disposable PostgreSQL.
+
+- Preview 44,500 RUB against 45,000 RUB. Save a 500 RUB grocery purchase in another session. Reject the old adjustment, refresh the preview and confirm a match at 44,500 RUB without another debit.
+- Repeat with a 300 RUB purchase. Adjust only the remaining 200 RUB. Verify that spending includes only the purchase and the confirmed check points to the adjustment.
+- Retry after a lost response and after a later posting. Verify an identical retry returns the original check. Reject changed input or a different action under the same key. Race two confirmations and race a confirmation against income.
+- Check signed amounts, a corrupt journal, stale previews, ownership and rollback after an interrupted write. Confirm a match never creates an adjustment, even if the account changes before saving.
+
+## Reconciliation dialog (3.2.3)
+
+Run `python -m pytest -q tests/test_reconciliation_views.py tests/test_reconciliation_browser.py tests/test_account_interactions.py --browser-channel msedge` with the [local settings](ENGINEERING.md#local-checks).
+
+- Exercise the [account review scenarios](#reconciliation-archive-and-account-details), including the account editor shortcut, a non-default account and all three missing transaction types. Check that unsaved account edits survive an attempted shortcut.
+- Lose the response to a successful adjustment and retry. In another tab, record income that eliminates a difference. Verify that the stale adjustment requires a fresh decision and leaves the income intact.
+- Compare both states with the [approved previews](UI_UX.md#account-reconciliation-archive-and-details) in both themes. Check that the action list starts collapsed and the comment and buttons fit at 320 px.
+
 ## Transfer storage (3.1)
 
 Review the [schema](DATABASE.md#transfer-storage-in-stage-31-d316) with `python manage.py sqlmigrate accounts 0003`, `python manage.py sqlmigrate transactions 0002` and `python manage.py migrate --plan`. Run `python -m pytest -q tests/test_transfer_models.py tests/test_transfer_migrations.py tests/test_account_reporting.py` on disposable PostgreSQL.
@@ -371,8 +397,10 @@ Check the limit and one character beyond it for each 100, 150 and 1,000 characte
 
 - Open details on April 3. Verify the chart spans March 28 through April 3 and history starts April 1. Change each period separately and check the other stays selected. Verify a 3,000 RUB transfer appears in blue as −3,000 RUB for the sender and +3,000 RUB for the recipient.
 
-- In the MVP check the initial “Баланс верный” action and absence of an inline transaction list. Enter 44,500 RUB against 45,000 RUB. Verify a −500 RUB adjustment preview. Add the missing 500 RUB expense via “Добавить операцию”. Verify the observed input persists, the difference clears and confirming creates no adjustment.
-- Repeat with 200 RUB unallocated. Choose adjustment instead of transaction entry. Verify the coverage picker requires 300 RUB from selected envelopes before confirmation.
+- In the MVP check the initial “Баланс верный” action and absence of an inline transaction list. Enter 44,500 RUB against 45,000 RUB. In 0.2.0 verify a −500 RUB difference, optional comment and save action with no “После корректировки” section (D317). Open each option under “Добавить операцию” and verify the reconciled account is selected and the amount is blank (D318).
+- Save a missing 300 RUB expense. Verify the dialog returns to reconciliation with 44,500 RUB still entered and a −200 RUB difference. Save another 200 RUB expense. Verify the difference clears and “Баланс верный” confirms the match without an adjustment.
+- Repeat from 45,000 RUB and cancel after saving only the 300 RUB expense. Verify the balance stays at 44,700 RUB, the expense remains recorded once, no −200 RUB adjustment exists and the last check date is unchanged. For a first review, verify “Ещё не сверялся” still appears. Repeat cancellation with saved income and a transfer, checking both transfer accounts (D319).
+- From 0.3.0 repeat with 200 RUB unallocated. Choose adjustment instead of transaction entry. Verify the coverage picker requires 300 RUB from selected envelopes before confirmation.
 
 - Check one account, switch to all and select a subset. Confirm a match without typing. Verify the last check date, no zero movement and untouched unselected accounts. Record a missing 500 RUB expense against a recorded 15,350 RUB and observed 14,850 RUB. Verify the observed input persists and the difference becomes zero.
 - Review a 2,000 RUB eligible increase and a separate decrease of 3,000 RUB with 1,000 RUB unallocated in independent checks. Verify the increase offers allocation and the decrease requires 2,000 RUB from selected envelopes. Verify comments, cancellation and atomic confirmation across accounts. Check income, spending and the approved plan stay unchanged.

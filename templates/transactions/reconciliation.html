@@ -1,0 +1,62 @@
+<dialog id="reconciliation-dialog" class="modal expense reconciliation" aria-labelledby="reconciliation-title">
+  <form method="post" action="{% url 'reconciliation' %}" data-preview="{% url 'reconciliation_preview' %}"
+        data-save data-custom-submit novalidate>
+    {% csrf_token %}
+    <div class="modal-header">
+      <h2 id="reconciliation-title">Сверить баланс</h2>
+      <button type="button" class="modal-close" aria-label="Закрыть" data-close>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="field expense-account">
+        <label class="expense-field">
+          <span class="expense-icon" aria-hidden="true" hidden></span>
+          <select id="reconciliation-account" name="account_id" aria-label="Счёт"
+                  aria-describedby="reconciliation-last" required></select>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </label>
+        <p id="reconciliation-last" data-reconciliation-last></p>
+      </div>
+      <div class="expense-pair">
+        <div>Баланс в Nvelope
+          <strong data-reconciliation-balance>—</strong>
+        </div>
+        <label class="field">Фактический баланс
+          <span class="expense-field">
+            <input id="reconciliation-observed" name="observed_balance" type="text" autocomplete="off"
+                   aria-label="Фактический баланс" required>
+            <b aria-hidden="true">₽</b>
+          </span>
+        </label>
+      </div>
+      <div class="reconciliation-delta" aria-live="polite" aria-atomic="true">
+        Разница <strong data-reconciliation-difference>—</strong>
+      </div>
+      <div class="reconciliation-actions" hidden>
+        <button type="button" data-reconciliation-add aria-controls="reconciliation-actions" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>
+          Добавить операцию
+        </button>
+        <div id="reconciliation-actions" hidden>
+          <button type="button" data-reconciliation-entry="expense">Расход</button>
+          <button type="button" data-reconciliation-entry="income">Доход</button>
+          <button type="button" data-reconciliation-entry="transfer">Перевод</button>
+        </div>
+        <div class="field">
+          <input id="reconciliation-comment" class="expense-comment" type="text" name="comment"
+                 autocomplete="off" aria-label="Комментарий" placeholder="Комментарий (необязательно)" maxlength="1000">
+        </div>
+      </div>
+      <p id="reconciliation-error" role="alert" tabindex="-1" hidden></p>
+      <button type="button" data-retry class="btn" hidden>Повторить</button>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" data-close data-reconciliation-cancel>Отмена</button>
+      <button type="submit" class="btn" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 12 6 6L21 6"/></svg>
+        <span>Баланс верный</span>
+      </button>
+    </div>
+  </form>
+</dialog>

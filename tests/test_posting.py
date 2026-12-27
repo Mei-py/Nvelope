@@ -16,6 +16,7 @@ from accounts.models import Account
 from accounts.services import create_account, new_creation_key
 from categories.models import ExpenseCategory, IncomeSource, SpendingType
 from transactions.models import ExpenseLine, Submission
+from transactions.reconciliation import post_reconciliation
 from transactions.services import new_submission_key, post_expense, post_income, preview_expense
 from transactions.transfers import post_transfer, preview_transfer
 
@@ -394,12 +395,7 @@ def test_same_submission_key_is_independent_across_budgets(owner):
     assert len(set(transfers)) == 2
 
 
-def test_income_and_transfer_racing_with_one_key_only_post_once(owner, account):
-    destination = open_account(owner, "Второй", revision=1)
-    income = draft(account, revision=2)
-    transfer = income.copy()
-    transfer["source_id"] = transfer.pop("account_id")
-    transfer["destination_id"] = destination.pk
+def race_income(owner, income, other_action, other_draft):
     start = Barrier(2, timeout=10)
 
     def submit(action, data):
@@ -414,17 +410,52 @@ def test_income_and_transfer_racing_with_one_key_only_post_once(owner, account):
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         receipt = pool.submit(submit, post_income, income)
-        sent = pool.submit(submit, post_transfer, transfer)
+        other = pool.submit(submit, other_action, other_draft)
+    return receipt.result(), other.result()
+
+
+def test_income_and_reconciliation_racing_with_one_key_only_post_once(owner, account):
+    income = draft(account)
+    review = dict(
+        account_id=account.pk,
+        observed_balance=300,
+        adjust=True,
+        submission_key=income["submission_key"],
+        revision=1,
+    )
+    results = race_income(owner, income, post_reconciliation, review)
+    account.refresh_from_db()
+    saved = account.budget.submissions.get()
+    assert account.budget.revision == 2
+    assert account.movements.count() == 2
+    if saved.action == "income":
+        assert results == (saved.result_id, None)
+        assert account.current_balance == 1300
+        assert not account.reconciliations.exists()
+    else:
+        assert saved.action == "reconciliation"
+        assert results == (None, saved.result_id)
+        assert account.current_balance == 300
+        assert account.reconciliations.get().adjustment.amount == -500
+
+
+def test_income_and_transfer_racing_with_one_key_only_post_once(owner, account):
+    destination = open_account(owner, "Второй", revision=1)
+    income = draft(account, revision=2)
+    transfer = income.copy()
+    transfer["source_id"] = transfer.pop("account_id")
+    transfer["destination_id"] = destination.pk
+    results = race_income(owner, income, post_transfer, transfer)
     account.refresh_from_db()
     destination.refresh_from_db()
     saved = account.budget.submissions.get()
     assert account.budget.revision == 3
     if saved.action == "income":
-        assert (receipt.result(), sent.result()) == (saved.result_id, None)
+        assert results == (saved.result_id, None)
         assert (account.current_balance, destination.current_balance) == (1300, 800)
     else:
         assert saved.action == "transfer"
-        assert (receipt.result(), sent.result()) == (None, saved.result_id)
+        assert results == (None, saved.result_id)
         assert (account.current_balance, destination.current_balance) == (300, 1300)
 
 

@@ -40,6 +40,27 @@ Use PostgreSQL locally and in deployment. Store RUB amounts in numeric(12,2) acr
 
 ## Cash movements in 0.2.0
 
+### Reconciliation storage in stage 3.2 (D321)
+
+The [reconciliation rules](BUSINESS_LOGIC.md#voluntary-reconciliation) distinguish a confirmed check from a cash adjustment. Each row in `accounts_reconciliation` captures the balances at confirmation, after any missing transactions have been saved.
+
+| Column | Meaning |
+| --- | --- |
+| `id` | Primary key of the confirmed check |
+| `account_id` | Protected account reference |
+| `confirmed_at` | Confirmation timestamp. The latest confirmation for the account supplies its last check date. |
+| `recorded_balance` | Signed journal balance before any adjustment |
+| `observed_balance` | Signed balance reported by the user |
+| `adjustment_id` | Unique protected movement reference, null exactly when the balances match |
+
+The journal stores a nonzero signed `adjustment` and its optional comment. It has no expense line or income source. For a recorded 44,700 RUB and observed 44,500 RUB, link a −200 RUB movement on the same account. If a missing purchase already explains the difference, confirm the match without another movement.
+
+The existing submission table accepts `action = reconciliation`. Its `result_id` identifies the check even when no adjustment exists. Independent transaction submissions retain their own keys.
+
+PostgreSQL enforces the presence and uniqueness of the link and disallows zero adjustments. Django validates the persisted movement type, account, amount and budget-local day at creation. Normal model saves cannot overwrite a confirmed check. Direct SQL, bulk updates or later changes to a movement can bypass cross-row validation. Run `verify_balances` to detect orphaned adjustments and mismatched types, accounts or amounts.
+
+The [account migration](../accounts/migrations/0004_reconciliation.py) creates no historical checks. It blocks reversal with existing checks or adjustments. The [submission migration](../transactions/migrations/0003_reconciliation.py) also protects saved reconciliation retry keys.
+
 ### Transfer storage in stage 3.1 (D316)
 
 The [transfer rules](BUSINESS_LOGIC.md#transfers-between-owned-accounts) use one event with two or three signed entries in the existing journal.

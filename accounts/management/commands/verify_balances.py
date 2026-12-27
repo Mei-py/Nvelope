@@ -33,7 +33,7 @@ _VERIFY = """
     )
     SELECT count(*), count(*) FILTER (
         WHERE openings <> 1 OR earliest_date < opening_date OR has_future
-           OR invalid_line OR invalid_transfer OR current_balance <> journal
+           OR invalid_line OR invalid_transfer OR invalid_adjustment OR current_balance <> journal
     )
     FROM (
         SELECT a.id, a.current_balance,
@@ -49,19 +49,24 @@ _VERIFY = """
                bool_or(CASE WHEN m.movement_type IN (%s, %s, %s)
                             THEN links.valid IS NOT TRUE
                             ELSE links.id IS NOT NULL END) AS invalid_transfer,
+               bool_or(CASE WHEN m.movement_type = %s
+                            THEN r.account_id IS DISTINCT FROM m.account_id
+                              OR r.observed_balance - r.recorded_balance IS DISTINCT FROM m.amount
+                            ELSE r.id IS NOT NULL END) AS invalid_adjustment,
                sum(m.amount) AS journal
         FROM accounts_account a
         JOIN budgets_budget b ON b.id = a.budget_id
         LEFT JOIN accounts_accountmovement m ON m.account_id = a.id
         LEFT JOIN transactions_expenseline el ON el.movement_id = m.id
         LEFT JOIN links ON links.id = m.id
+        LEFT JOIN accounts_reconciliation r ON r.adjustment_id = m.id
         GROUP BY a.id
     ) AS balances
 """
 
 
 class Command(BaseCommand):
-    help = "Check opening dates, expense lines, transfer links and balances without changing data."
+    help = "Check balances, opening dates, expense lines, transfer and adjustment links."
 
     def handle(self, *args: Any, **options: Any) -> str:
         try:
@@ -79,6 +84,7 @@ class Command(BaseCommand):
                         MovementType.OPENING,
                         MovementType.EXPENSE,
                         *roles,
+                        MovementType.ADJUSTMENT,
                     ],
                 )
                 checked, mismatches = cursor.fetchone()

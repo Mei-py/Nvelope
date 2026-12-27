@@ -1,12 +1,14 @@
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxLengthValidator, RegexValidator
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
 from django.db.models.functions import Length
 from django.db.models.lookups import LessThanOrEqual
+from django.utils import timezone
 
 from shared.models import TimestampedModel
 from shared.names import CANONICAL_NAME, normalize_name, normalized_name
@@ -28,6 +30,7 @@ class MovementType(models.TextChoices):
     TRANSFER_OUT = "transfer_out", "Исходящий перевод"
     TRANSFER_IN = "transfer_in", "Входящий перевод"
     TRANSFER_FEE = "transfer_fee", "Комиссия за перевод"
+    ADJUSTMENT = "adjustment", "Корректировка баланса"
 
 
 CREDIT_TYPES = (MovementType.INCOME, MovementType.TRANSFER_IN)
@@ -152,6 +155,7 @@ class AccountMovement(TimestampedModel):
                     Q(movement_type=MovementType.OPENING, amount__gte=0)
                     | Q(movement_type__in=CREDIT_TYPES, amount__gt=0)
                     | Q(movement_type__in=DEBIT_TYPES, amount__lt=0)
+                    | (Q(movement_type=MovementType.ADJUSTMENT) & ~Q(amount=0))
                 ),
                 name="movement_valid_amount",
             ),
@@ -191,6 +195,8 @@ class AccountMovement(TimestampedModel):
                     raise ValidationError("Зачисление должно быть больше нуля.")
                 if self.movement_type in DEBIT_TYPES and self.amount >= 0:
                     raise ValidationError("Списание должно быть отрицательным.")
+                if self.movement_type == MovementType.ADJUSTMENT and self.amount == 0:
+                    raise ValidationError("Корректировка не может быть нулевой.")
             except ValidationError as error:
                 raise ValidationError({"amount": error}) from error
         super().clean_fields(exclude=exclude)
@@ -243,3 +249,97 @@ class AccountMovement(TimestampedModel):
     def save(self, *args: Any, **kwargs: Any) -> None:
         self.full_clean(validate_unique=False, validate_constraints=False)
         super().save(*args, **kwargs)
+
+
+class Reconciliation(models.Model):
+    account = models.ForeignKey(Account, on_delete=models.PROTECT, related_name="reconciliations")
+    confirmed_at = models.DateTimeField(default=timezone.now)
+    recorded_balance = models.DecimalField(max_digits=12, decimal_places=2)
+    observed_balance = models.DecimalField(max_digits=12, decimal_places=2)
+    adjustment = models.OneToOneField(
+        AccountMovement,
+        on_delete=models.PROTECT,
+        related_name="reconciliation",
+        null=True,
+        blank=True,
+    )
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(recorded_balance__lte=MAX_MONEY, observed_balance__lte=MAX_MONEY),
+                name="reconciliation_finite_balances",
+            ),
+            models.CheckConstraint(
+                condition=Q(recorded_balance=F("observed_balance"), adjustment__isnull=True)
+                | (~Q(recorded_balance=F("observed_balance")) & Q(adjustment__isnull=False)),
+                name="reconciliation_adjustment_presence",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Reconciliation {self.pk}"
+
+    def save(self, **kwargs: Any) -> None:
+        # A confirmation is a snapshot. Later reviews create new rows.
+        if (
+            not self._state.adding
+            or kwargs.get("update_fields") is not None
+            or kwargs.get("force_update")
+        ):
+            raise ValidationError("Сохранённую сверку нельзя изменять.")
+        kwargs["force_insert"] = True
+        self.full_clean(validate_unique=False, validate_constraints=False)
+        super().save(**kwargs)
+
+    def clean_fields(self, exclude: set[str] | None = None) -> None:
+        for field in ("recorded_balance", "observed_balance"):
+            if exclude and field in exclude:
+                continue
+            try:
+                setattr(self, field, parse_money(getattr(self, field)))
+            except ValidationError as error:
+                raise ValidationError({field: error}) from error
+        super().clean_fields(exclude=exclude)
+
+    def clean(self) -> None:
+        if not isinstance(self.confirmed_at, datetime) or timezone.is_naive(self.confirmed_at):
+            raise ValidationError({"confirmed_at": "Укажите время сверки с часовым поясом."})
+        if not isinstance(self.account_id, int):
+            raise ValidationError({"account": "Укажите счёт."})
+        if self._state.adding:
+            account = (
+                Account.objects.select_related("budget")
+                .filter(pk=self.account_id, archived_at__isnull=True)
+                .first()
+            )
+            if account is None:
+                raise ValidationError({"account": "Выберите активный счёт."})
+
+        # Django also calls clean() after a field failed validation.
+        if not all(
+            isinstance(value, Decimal) and value.is_finite()
+            for value in (self.recorded_balance, self.observed_balance)
+        ):
+            return
+        difference = self.observed_balance - self.recorded_balance
+        if not difference:
+            if self.adjustment_id is not None:
+                raise ValidationError({"adjustment": "Балансы совпадают. Уберите корректировку."})
+            return
+        if not isinstance(self.adjustment_id, int):
+            raise ValidationError({"adjustment": "Укажите корректировку на сумму разницы."})
+        adjustments = AccountMovement.objects.filter(
+            pk=self.adjustment_id,
+            account_id=self.account_id,
+            movement_type=MovementType.ADJUSTMENT,
+            amount=difference,
+            expense_lines__isnull=True,
+        )
+        # Later time zone changes must not invalidate historical checks.
+        if self._state.adding:
+            adjustments = adjustments.filter(
+                effective_date=account.budget.local_date(self.confirmed_at)
+            )
+        if not adjustments.exists():
+            raise ValidationError({"adjustment": "Корректировка не соответствует сверке."})

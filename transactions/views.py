@@ -20,8 +20,11 @@ from .forms import (
     IncomeForm,
     MovementForm,
     PostingForm,
+    ReconciliationForm,
+    ReconciliationPreviewForm,
     TransferForm,
 )
+from .reconciliation import post_reconciliation, preview_reconciliation
 from .services import new_submission_key, post_expense, post_income, preview_expense, preview_income
 from .transfers import post_transfer, preview_transfer
 
@@ -127,7 +130,37 @@ def _draft(request: HttpRequest, *, transfer: bool = False) -> dict[str, object]
     }
 
 
-def _errors(request: HttpRequest, form: PostingForm, error: ValidationError) -> JsonResponse:
+@sensitive_variables()
+def _reconciliation_draft(request: HttpRequest) -> dict[str, object]:
+    budget = get_budget(request.user)
+    accounts = (
+        budget.accounts.filter(archived_at__isnull=True)
+        .annotate(last_check=Max("reconciliations__confirmed_at"))
+        .order_by("-is_default", "created_at", "pk")
+    )
+    return {
+        "revision": str(budget.revision),
+        "submission_key": new_submission_key(),
+        "accounts": [
+            {
+                "id": str(account.pk),
+                "name": account.name,
+                "balance": account.current_balance,
+                "is_default": account.is_default,
+                "icon_id": account.icon_id,
+                "color_id": account.color_id,
+                "last_reconciled_date": budget.local_date(account.last_check)
+                if account.last_check
+                else None,
+            }
+            for account in accounts
+        ],
+    }
+
+
+def _errors(
+    request: HttpRequest, form: PostingForm | ReconciliationPreviewForm, error: ValidationError
+) -> JsonResponse:
     if hasattr(error, "error_dict"):
         for field, errors in error.error_dict.items():
             form.add_error(field if field in form.fields else None, errors)
@@ -135,7 +168,10 @@ def _errors(request: HttpRequest, form: PostingForm, error: ValidationError) -> 
         form.add_error(None, error)
     data = {"errors": form.errors.get_json_data()}
     if "revision" in form.errors:
-        draft = _draft(request, transfer=isinstance(form, TransferForm))
+        if isinstance(form, ReconciliationPreviewForm):
+            draft = _reconciliation_draft(request)
+        else:
+            draft = _draft(request, transfer=isinstance(form, TransferForm))
         return JsonResponse({**data, "draft": draft}, status=409)
     return JsonResponse(data, status=422)
 
@@ -278,3 +314,37 @@ def transfer(request: HttpRequest) -> JsonResponse:
 @require_POST
 def transfer_preview(request: HttpRequest) -> JsonResponse:
     return _transfer_response(request, save=False)
+
+
+@never_cache
+@login_required
+@sensitive_post_parameters()
+@require_http_methods(["GET", "POST"])
+@sensitive_variables()
+def reconciliation(request: HttpRequest) -> JsonResponse:
+    if request.method == "GET":
+        return JsonResponse(_reconciliation_draft(request))
+    form = ReconciliationForm(request.POST)
+    if not form.is_valid():
+        return JsonResponse({"errors": form.errors.get_json_data()}, status=422)
+    try:
+        check = post_reconciliation(request.user, **form.cleaned_data)
+    except ValidationError as error:
+        return _errors(request, form, error)
+    return JsonResponse({"id": str(check.pk)}, status=201)
+
+
+@never_cache
+@login_required
+@sensitive_post_parameters()
+@require_POST
+@sensitive_variables()
+def reconciliation_preview(request: HttpRequest) -> JsonResponse:
+    form = ReconciliationPreviewForm(request.POST)
+    if not form.is_valid():
+        return JsonResponse({"errors": form.errors.get_json_data()}, status=422)
+    try:
+        preview = preview_reconciliation(request.user, **form.cleaned_data)
+    except ValidationError as error:
+        return _errors(request, form, error)
+    return JsonResponse(asdict(preview))

@@ -116,7 +116,7 @@
   function freezeDraft(body) {
     if (retryBody) return;
     retryBody = body;
-    frozenControls = [...form.querySelectorAll(fieldSelector + ", [data-correction]")].filter(
+    frozenControls = [...form.querySelectorAll(fieldSelector + ", [data-correction], [data-reconcile-edit]")].filter(
       control => !control.disabled
     );
     frozenControls.forEach(control => { control.disabled = true; });
@@ -207,7 +207,7 @@
         error.hidden = false;
         return;
       }
-      showEdit({ ...record, url: button.dataset.editUrl, validate: button.dataset.validateUrl,
+      showEdit({ ...record, accountId: button.dataset.accountId, url: button.dataset.editUrl, validate: button.dataset.validateUrl,
         openingUrl: button.dataset.openingUrl }, button);
     } catch {
       if (request.signal.aborted) return;
@@ -464,6 +464,16 @@
     trigger.disabled = false;
     trigger.addEventListener("click", () => loadEdit(trigger));
   }
+  form.querySelector("[data-reconcile-edit]").addEventListener("click", () => {
+    if (!editing || form.matches("[aria-busy=true]")) return;
+    if ([...form.querySelectorAll(fieldSelector)].some(isEdited)) {
+      report("Сначала сохрани изменения счёта или отмени редактирование.");
+      return;
+    }
+    const accountId = editing.accountId;
+    dialog.close();
+    document.dispatchEvent(new CustomEvent("reconcile-account", {detail: {accountId}}));
+  });
   form.querySelector("[data-correction]").addEventListener("click", () => {
     if (!editing?.can_correct) return;
     if ([...form.querySelectorAll(fieldSelector)].some(isEdited)) {
