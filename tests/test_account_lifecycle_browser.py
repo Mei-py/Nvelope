@@ -98,6 +98,11 @@ def test_archive_last_and_restore_after_cancel(owner, visit, live_server, width,
         dialog.get_by_role("button", name="В архив", exact=True).click()
         page.get_by_role("link", name="Архив (1)").click()
         expect(page).to_have_url(live_server.url + reverse("account_archive"))
+        page.wait_for_load_state("load")
+        expect(page.locator(".archive-list tbody tr")).to_have_css(
+            "display", "grid" if width <= 900 else "table-row"
+        )
+        page.evaluate("document.fonts.ready")
         expect(page.get_by_role("heading", name="Архив счетов")).to_be_visible()
         expect(page.locator("html")).to_have_attribute("data-theme", theme)
         expect(page.locator("tbody")).to_contain_text(row.name)

@@ -93,10 +93,6 @@ main.wrap { width: min(94%, 1512px); }
   }
   .archive-restore svg { width: 20px; height: 20px; }
 }
-@media (max-width: 360px) {
-  .archive-list tbody tr { grid-template-columns: minmax(0, 1fr); }
-  .archive-restore { width: 100%; }
-}
 @media (min-width: 390px) and (max-width: 900px) {
   .archive-list time { margin-left: 58px; }
 }
