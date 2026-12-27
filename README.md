@@ -27,6 +27,23 @@ docker compose up --build --wait
 curl --fail http://127.0.0.1:8000/health/
 ```
 
+After the first successful build, opening Docker Desktop starts both services under the [unless-stopped policy](https://docs.docker.com/engine/containers/start-containers-automatically/). A manual stop persists across restarts. Run `docker compose up -d --wait` to resume both services after a manual stop or `docker compose down`. The test command ending in `db` only starts PostgreSQL. Web checks database connectivity before migrations even when Docker Engine starts both services simultaneously.
+
+### Local diagnostics
+
+Check current container state and recent events from the project directory.
+
+```sh
+docker compose ps -a
+docker compose logs --timestamps --tail 100 web db
+docker compose exec -T web tail -50 /var/log/nvelope/events.log
+docker compose exec -T db tail -50 /var/log/nvelope/events.log
+```
+
+The last two commands read UTC events from separate [named volumes](https://docs.docker.com/engine/storage/volumes/) (`web_logs` and `db_logs`). Each keeps one active file and three older files of about 1 MiB each, newest archive first (`events.log.1` through `events.log.3`). These volumes survive container recreation and ordinary `docker compose down`. Never use `down -v` to troubleshoot a local installation. It also deletes the budget database volume.
+
+If a service is stopped, open its log volume in Docker Desktop or inspect its state with `docker inspect --format '{{json .State}}' nvelope-web-1`. Docker's per-container logs rotate separately and disappear on recreation. The [startup script](service-log.sh) records fixed event names to avoid copying SQL, request URLs, secrets or financial data into diagnostics. Abrupt termination can lose the last events. If no new `starting` event appears, check Docker Desktop itself. On Windows, look for start and stop requests in `%LOCALAPPDATA%\Docker\log\vm\init.log`. Treat engine logs as private.
+
 For local Python commands and pgAdmin, connect to `127.0.0.1:25438`. The web container connects to `db:5432` on the Compose network. For an existing installation, set `POSTGRES_PORT=25438` in the local `.env`, rerun the startup command above and update any saved pgAdmin connection. Keep the existing credentials and database volume.
 
 The development server applies migrations at startup. Expect HTTP 200 and `{"status":"ok"}` when PostgreSQL responds. A database failure returns HTTP 503. Compose keeps the database volume across shutdowns. Rebuild after source changes. See [local checks](docs/ENGINEERING.md#local-checks) for tests and [latest verification](docs/TESTING.md#block-4-final-verification).

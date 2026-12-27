@@ -1,0 +1,10 @@
+.income .expense-amount .expense-field { color: var(--income); }
+.income .modal-footer { grid-template-columns: 1fr 1.4fr; }
+.income .income-excluded { color: var(--muted); }
+.income [data-without-source] { margin-top: 8px; width: 100%; }
+.income .expense-category-heading { gap: 6px; flex-wrap: wrap; }
+@media (max-width: 620px) {
+  .income .modal-footer { grid-template-columns: 1fr 1.5fr; }
+  .income .expense-category-heading h3 { font-size: 15px; }
+  .income .expense-category-heading h3 span { color: var(--muted); font-weight: 500; }
+}

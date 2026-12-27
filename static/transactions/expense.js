@@ -1,15 +1,18 @@
-(() => {
-  const dialog = document.querySelector("#expense-dialog");
+function setupMovementForm(type) {
+  const income = type === "income";
+  const itemType = income ? "source" : "category";
+  const list = income ? "sources" : "categories";
+  const dialog = document.getElementById(type + "-dialog");
   const form = dialog.querySelector("form");
   const find = selector => form.querySelector(selector);
-  const { amount, account_id: account, category_id: category,
+  const { amount, account_id: account, [income ? "income_source_id" : "category_id"]: choice,
     effective_date: day, effective_time: hour, comment } = form.elements;
   const tiles = find(".expense-tiles");
   const all = find(".expense-all");
-  const picker = find("#expense-picker");
+  const picker = find("#" + type + "-picker");
   const search = find("[type=search]");
   const clock = find(".expense-clock");
-  const error = find("#expense-error");
+  const error = find("#" + type + "-error");
   const status = find("[role=status]");
   const warning = find(".expense-warning");
   const retry = find("[data-retry]");
@@ -17,6 +20,9 @@
     .map(button => [button.dataset.icon, button.querySelector("svg")]));
   const colors = new Map([...document.querySelectorAll(".swatch input")]
     .map(input => [input.value, input.closest(".swatch")]));
+  const createChoice = find("[data-create=" + itemType + "]");
+  const unavailableSource = find("[data-source-unavailable]");
+  let missing;
   let draft;
   let timer;
   let generation = 0;
@@ -44,6 +50,7 @@
     const icon = find(".expense-account .expense-icon");
     icon.hidden = !entry;
     if (entry) setIcon(icon, entry);
+    if (income) find(".income-excluded").hidden = entry?.include_in_budget !== false;
     day.min = entry?.opening_date || "";
     money(find(".expense-account strong"), entry?.balance);
     money(find("[data-current]"), entry?.balance);
@@ -51,8 +58,8 @@
   }
 
   function showTiles() {
-    const selected = draft.categories.find(item => item.id === category.value);
-    const choices = draft.categories.slice(0, 6);
+    const selected = draft[list].find(item => item.id === choice.value);
+    const choices = draft[list].slice(0, 6);
     if (selected && !choices.includes(selected)) choices[5] = selected;
     tiles.hidden = !choices.length;
     tiles.replaceChildren(...choices.map(item => {
@@ -63,30 +70,31 @@
       icon.className = "expense-icon";
       setIcon(icon, item);
       button.append(icon, item.name);
-      button.addEventListener("click", () => selectCategory(item.id));
+      button.addEventListener("click", () => selectChoice(income && selected === item ? "" : item.id));
       return button;
     }));
-    all.value = category.value;
+    all.value = choice.value;
   }
 
-  function selectCategory(id) {
-    category.value = id;
+  function selectChoice(id) {
+    if (income) unavailableSource.hidden = true;
+    choice.value = id;
     showTiles();
     togglePicker(false);
-    tiles.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
+    (tiles.querySelector('[aria-pressed=true]') || all).focus({ preventScroll: true });
     changed();
   }
 
-  function filterCategories() {
+  function filterChoices() {
     const query = search.value.trim().toLocaleLowerCase("ru");
     const results = [];
-    for (const item of draft.categories) {
+    for (const item of draft[list]) {
       const name = item.parent_name ? item.parent_name + " / " + item.name : item.name;
       if (!name.toLocaleLowerCase("ru").includes(query)) continue;
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = name;
-      button.addEventListener("click", () => selectCategory(item.id));
+      button.addEventListener("click", () => selectChoice(item.id));
       results.push(button);
     }
     find(".expense-results").replaceChildren(...results);
@@ -95,9 +103,9 @@
   function togglePicker(open) {
     picker.hidden = !open;
     all.setAttribute("aria-expanded", String(open));
-    find('[data-create=category]').hidden = !open && draft.categories.length > 0;
+    createChoice.hidden = !open && draft[list].length > 0;
     if (open) {
-      filterCategories();
+      filterChoices();
       search.focus();
     } else search.value = "";
   }
@@ -108,16 +116,17 @@
     if (open) hour.focus();
   }
 
-  function populate(data, accountId, categoryId) {
+  function populate(data, accountId, choiceId) {
     draft = data;
     day.max = data.effective_date;
     account.replaceChildren(...data.accounts.map(entry => new Option(entry.name, entry.id)));
     account.value = accountId || data.accounts[0]?.id || "";
     find(".expense-account").hidden = !data.accounts.length;
     find("[data-create=account]").hidden = Boolean(data.accounts.length);
-    category.value = data.categories.some(item => item.id === categoryId) ? categoryId : "";
+    choice.value = data[list].some(item => item.id === choiceId) ? choiceId : "";
+    if (income && choiceId) unavailableSource.hidden = Boolean(choice.value);
     showTiles();
-    togglePicker(false);
+    togglePicker(income && !unavailableSource.hidden);
     renderAccount();
   }
 
@@ -126,10 +135,11 @@
     const previousTime = hour.value;
     const previousAccount = account.value;
     form.reset();
-    day.value = keep ? previousDay : data.effective_date;
-    hour.value = keep && previousDay !== data.effective_date ? previousTime : data.effective_time;
-    toggleTime(false);
-    populate(data, keep ? previousAccount : "", "");
+    if (income) unavailableSource.hidden = true;
+    day.value = missing?.date ?? (keep ? previousDay : data.effective_date);
+    hour.value = missing ? "" : (keep && previousDay !== data.effective_date ? previousTime : data.effective_time);
+    toggleTime(Boolean(missing));
+    populate(data, missing?.accountId ?? (keep ? previousAccount : ""), "");
     for (const field of [day, hour, account]) field.dataset.initialValue = field.value;
     clearFeedback();
     if (keep) {
@@ -141,7 +151,8 @@
   }
 
   function clearFeedback() {
-    error.hidden = warning.hidden = retry.hidden = status.hidden = true;
+    if (warning) warning.hidden = true;
+    error.hidden = retry.hidden = status.hidden = true;
     retry.before(error);
     confirmation = null;
     for (const field of form.querySelectorAll("[aria-invalid]")) {
@@ -182,7 +193,7 @@
 
   function payload() {
     const body = new FormData(form);
-    body.set("submission_key", draft.submission_key);
+    body.set("submission_key", missing ? draft.income_key : draft.submission_key);
     body.set("revision", draft.revision);
     return body;
   }
@@ -198,7 +209,7 @@
   }
 
   function stale(data) {
-    populate(data, account.value, category.value);
+    populate(data, account.value, choice.value);
     changed();
     report("Бюджет изменился. Проверьте обновлённые данные перед сохранением.");
   }
@@ -229,7 +240,7 @@
     retry.focus();
   }
 
-  async function refresh(kind, id) {
+  async function refresh(kind, id, message) {
     invalidatePreview();
     lock(true);
     clearFeedback();
@@ -241,13 +252,14 @@
         start(data);
         return;
       }
-      populate(data, kind === "account" ? String(id) : account.value,
-        kind === "category" ? String(id) : category.value);
+      populate(data, kind === "account" && id ? String(id) : account.value,
+        kind === itemType && id ? String(id) : choice.value);
       changed();
       const selected = tiles.querySelector('[aria-pressed=true]');
-      (kind === "category" && selected ? selected : account).focus();
+      if (message) report(message);
+      else (kind === itemType ? selected || all : account).focus();
     } catch {
-      retryAction("Не удалось загрузить данные. Проверьте соединение.", () => refresh(kind, id));
+      retryAction("Не удалось загрузить данные. Проверьте соединение.", () => refresh(kind, id, message));
     }
   }
 
@@ -257,7 +269,7 @@
     lock(true);
     let code, data;
     try {
-      [code, data] = await request(form.action, body);
+      [code, data] = await request(missing ? form.dataset.missing : form.action, body);
       if (![201, 403, 409, 422, 404].includes(code)) throw new Error();
     } catch {
       // The server might already have committed. Retry the exact same request.
@@ -270,12 +282,19 @@
       if (again) start(data.draft, true);
       else {
         dialog.close();
-        notifySuccess("Расход сохранён");
+        if (missing) {
+          missing.done(data.id);
+          missing = null;
+        }
+        else notifySuccess(income ? "Доход сохранён" : "Расход сохранён");
       }
     } else if (code === 403) {
       report("Доступ истёк. Войдите снова и проверьте данные.");
+    } else if (code === 404) {
+      const unavailable = income ? "Счёт или источник недоступны." : "Счёт или категория недоступны.";
+      refresh("stale", null, unavailable + " Проверьте обновлённый список.");
     } else if (data.draft) stale(data.draft);
-    else if (data.confirmation) {
+    else if (warning && data.confirmation) {
       confirmation = data.confirmation;
       showProjection(data);
       warning.hidden = false;
@@ -287,20 +306,23 @@
     } else if (data.errors) {
       const [name, errors] = Object.entries(data.errors)[0];
       if (name === "effective_time") toggleTime(true);
-      const fields = { account_id: account.value ? account : find("[data-create=account]"),
-        category_id: tiles.hidden ? find("[data-create=category]") : all,
+      const fields = { account_id: draft.accounts.length ? account : find("[data-create=account]"),
+        income_source_id: all, category_id: tiles.hidden ? createChoice : all,
         effective_date: day, effective_time: hour, amount, comment };
       report(errors[0].message, fields[name]);
-    } else report("Счёт или категория недоступны. Проверьте выбранные данные.");
+    } else report("Проверьте выбранные данные.");
   }
 
-  document.querySelector("[data-open-expense]").addEventListener("click", () => {
+  document.querySelector("[data-open-" + type + "]").addEventListener("click", () => {
     dialog.showModal();
     refresh();
   });
   dialog.addEventListener("close", () => {
     invalidatePreview();
+    // An inline source can commit even when the nested income is discarded.
+    if (missing && draft?.revision !== missing.revision) missing.done();
     draft = null;
+    missing = null;
     retry.onclick = null;
     lock(false);
     clearFeedback();
@@ -311,11 +333,11 @@
     day.showPicker?.();
   });
   clock.addEventListener("click", () => toggleTime(hour.hidden));
-  search.addEventListener("input", filterCategories);
+  search.addEventListener("input", filterChoices);
   search.addEventListener("keydown", event => {
     if (event.key === "Enter") {
       event.preventDefault();
-      (find(".expense-results button") || find("[data-create=category]")).click();
+      (find(".expense-results button") || createChoice).click();
     }
   });
   form.addEventListener("input", event => {
@@ -327,7 +349,7 @@
     account.focus();
     account.showPicker();
   });
-  find("[data-switch]").addEventListener("click", () => {
+  find("[data-switch]")?.addEventListener("click", () => {
     clearFeedback();
     account.focus();
     account.showPicker?.();
@@ -336,25 +358,44 @@
     trigger.addEventListener("click", () => {
       const kind = trigger.dataset.create;
       if (kind === "account" && (!day.value || day.value > day.max)) {
-        report("Проверьте дату расхода.", day);
+        report(income ? "Проверьте дату дохода." : "Проверьте дату расхода.", day);
         return;
       }
-      document.dispatchEvent(new CustomEvent("expense:create", { detail: {
+      document.dispatchEvent(new CustomEvent(type + ":create", { detail: {
         kind, search: search.value, date: day.value, accountId: account.value,
         revision: draft.revision, draft, done: id => refresh(kind, id),
+        setLoading(busy) {
+          if (busy) invalidatePreview();
+          lock(busy);
+          if (!busy) changed();
+        },
       } }));
     });
   }
   form.addEventListener("submit", event => {
     event.preventDefault();
     if (!draft || form.matches("[aria-busy=true]") || !retry.hidden) return;
+    if (income && !unavailableSource.hidden) {
+      togglePicker(true);
+      return;
+    }
     again = event.submitter?.value === "again";
     save(payload());
   });
-  find("[data-confirm]").addEventListener("click", () => {
+  find("[data-confirm]")?.addEventListener("click", () => {
     if (!confirmation) return;
     const body = payload();
     body.set("confirmation", confirmation);
     save(body);
   });
-})();
+  return {
+    clearChoice: () => selectChoice(""),
+    openMissing(detail) {
+      missing = detail;
+      dialog.showModal();
+      start(detail.draft);
+    },
+  };
+}
+
+setupMovementForm("expense");

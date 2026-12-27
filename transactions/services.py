@@ -23,9 +23,13 @@ from .models import ExpenseLine, Submission, SubmissionAction
 
 
 @dataclass(frozen=True)
-class ExpensePreview:
+class BalancePreview:
     current_balance: Decimal
     projected_balance: Decimal
+
+
+@dataclass(frozen=True)
+class ExpensePreview(BalancePreview):
     confirmation: str | None
 
 
@@ -240,6 +244,35 @@ def post_income(
         income_source_id=income_source_id,
     )
     return _post(user, draft)
+
+
+def preview_income(
+    user: User | AnonymousUser,
+    *,
+    account_id: int,
+    amount: Decimal | str | int,
+    effective_date: date,
+    effective_time: time,
+    submission_key: UUID,
+    revision: int,
+    income_source_id: int | None = None,
+    comment: str = "",
+) -> BalancePreview:
+    draft = _Draft(
+        SubmissionAction.INCOME,
+        account_id,
+        _positive_amount(amount),
+        effective_date,
+        effective_time,
+        submission_key,
+        revision,
+        comment,
+        income_source_id=income_source_id,
+    )
+    _validate(user, draft)
+    budget = get_budget(user)
+    account, projected = _project(budget, draft, budget.local_date(), lock=False)
+    return BalancePreview(account.current_balance, projected)
 
 
 def preview_expense(

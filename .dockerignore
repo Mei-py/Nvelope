@@ -1,6 +1,7 @@
 *
 !requirements.txt
 !manage.py
+!service-log.sh
 !config/
 !access/
 !budgets/

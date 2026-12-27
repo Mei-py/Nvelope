@@ -14,7 +14,7 @@ from accounts.models import MovementType
 from budgets.selectors import get_budget
 
 from .forms import ExpenseForm, ExpensePreviewForm, IncomeForm, MovementForm
-from .services import new_submission_key, post_expense, post_income, preview_expense
+from .services import new_submission_key, post_expense, post_income, preview_expense, preview_income
 
 
 @sensitive_variables()
@@ -30,13 +30,11 @@ def _draft(request: HttpRequest) -> dict[str, object]:
         )
         .order_by("-is_default", "created_at", "pk")
     )
+    window = (now.date() - timedelta(days=89), now.date())
     recent = Q(
         expense_lines__movement__account__budget=budget,
         expense_lines__movement__movement_type=MovementType.EXPENSE,
-        expense_lines__movement__effective_date__range=(
-            now.date() - timedelta(days=89),
-            now.date(),
-        ),
+        expense_lines__movement__effective_date__range=window,
     )
     purchase_time = ExpressionWrapper(
         F("expense_lines__movement__effective_date") + F("expense_lines__movement__effective_time"),
@@ -55,7 +53,23 @@ def _draft(request: HttpRequest) -> dict[str, object]:
         )
         .order_by("-frequency", "-last_use", "-created_at", "-pk")
     )
-    sources = budget.income_sources.filter(archived_at__isnull=True).order_by("created_at", "pk")
+    receipts = Q(
+        movements__account__budget=budget,
+        movements__movement_type=MovementType.INCOME,
+        movements__effective_date__range=window,
+    )
+    receipt_time = ExpressionWrapper(
+        F("movements__effective_date") + F("movements__effective_time"),
+        output_field=DateTimeField(),
+    )
+    sources = (
+        budget.income_sources.filter(archived_at__isnull=True)
+        .alias(
+            frequency=Count("movements", filter=receipts),
+            last_use=Max(receipt_time, filter=receipts),
+        )
+        .order_by("-frequency", "-last_use", "-created_at", "-pk")
+    )
     return {
         "revision": str(budget.revision),
         "submission_key": new_submission_key(),
@@ -69,6 +83,7 @@ def _draft(request: HttpRequest) -> dict[str, object]:
                 "balance": account.current_balance,
                 "opening_date": account.opening_date,
                 "is_default": account.is_default,
+                "include_in_budget": account.include_in_budget,
                 "icon_id": account.icon_id,
                 "color_id": account.color_id,
             }
@@ -169,3 +184,31 @@ def expense_preview(request: HttpRequest) -> JsonResponse:
 @require_POST
 def expense_income(request: HttpRequest) -> JsonResponse:
     return _submit(request, IncomeForm(request.POST))
+
+
+@never_cache
+@login_required
+@sensitive_post_parameters()
+@require_http_methods(["GET", "POST"])
+def income(request: HttpRequest) -> JsonResponse:
+    if request.method == "GET":
+        return JsonResponse(_draft(request))
+    return _submit(request, IncomeForm(request.POST))
+
+
+@never_cache
+@login_required
+@sensitive_post_parameters()
+@require_POST
+@sensitive_variables()
+def income_preview(request: HttpRequest) -> JsonResponse:
+    form = IncomeForm(request.POST)
+    if not form.is_valid():
+        return JsonResponse({"errors": form.errors.get_json_data()}, status=422)
+    try:
+        preview = preview_income(request.user, **form.cleaned_data)
+    except ValidationError as error:
+        return _errors(request, form, error)
+    return JsonResponse(
+        {"current_balance": preview.current_balance, "projected_balance": preview.projected_balance}
+    )

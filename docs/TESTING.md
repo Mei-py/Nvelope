@@ -56,6 +56,12 @@ Local stage 2.3 runs passed 448 server tests and 58 Edge browser tests. Browser 
 
 Run `python -m pytest -q tests/test_expense_form.py --browser-channel msedge` with the local settings loaded. The [suite](../tests/test_expense_form.py) covers ownership, CSRF, category ordering, decimal projections, revision conflicts, repeated entry, a lost response after commit, mobile overdraft confirmation, switching accounts, inline account and category creation, subcategory search and missing income with a new source. Verify that an unavailable reference leaves the income draft editable and that cancelling a purchase keeps saved income. Compare the [four screenshots](UI_UX.md#quick-expense-entry) at 1366 × 768 and 390 × 844.
 
+## Income entry (4)
+
+Run `python -m pytest -q tests/test_income_form.py tests/test_expense_form.py --browser-channel msedge`. Verify source ranking, optional sources, balance projections, ownership, CSRF, lost responses, a delayed editor request and cancellation after inline creation. Recheck missing income from an expense, including manual time entry. Compare both themes at 1366 × 768 and 390 × 844 and check scrolling at 320 × 640.
+
+The full local runs passed 478 server tests and 67 browser tests. Final review added a concurrent archive scenario. The subsequent combined form run passed 40 tests, including ten browser scenarios. If a selected income source becomes unavailable while a draft is open, require a replacement or an explicit choice of “Без источника” before posting.
+
 ## Catalogue models and migrations (4.8)
 
 Run `python -m pytest -q tests/test_catalogue_models.py tests/test_catalogue_migrations.py` against disposable PostgreSQL. Verify shared style validation, root and child inheritance, same-budget parent validation, SQL CHECK and foreign key enforcement, active name uniqueness across category levels, Cyrillic case handling with distinct Е and Ё, the reserved income source name and concurrent duplicate inserts. Verify a populated upgrade and empty catalogue reversal preserve the existing user, session, preferences, budget, account and opening movement. The [category service tests](#category-services-49014902) cover multi-row archival and restoration under the budget lock.

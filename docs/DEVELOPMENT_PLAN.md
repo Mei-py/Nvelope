@@ -87,7 +87,9 @@ Django modules: `budgets` (Budget), `accounts` (Account, AccountMovement) and `c
 
 **Stage 2.3.** Atomic posting, balance checks and updates, overdraft confirmation and retry handling are [locally verified](TESTING.md#cash-posting-23).
 
-**Stage 3.** Expense entry is available under Operations. It includes a balance preview, repeated entry, first-account and category creation, explicit overdraft confirmation and a separate missing-income save. See [verification](TESTING.md#expense-entry-3) and [screenshots](UI_UX.md#quick-expense-entry). The owner verified expense entry locally. Standalone income entry and the first Home screen remain open.
+**Stage 3.** Expense entry is available under Operations. It includes a balance preview, repeated entry, first-account and category creation, explicit overdraft confirmation and a separate missing-income save. See [verification](TESTING.md#expense-entry-3) and [screenshots](UI_UX.md#quick-expense-entry). The owner verified expense entry locally.
+
+**Stage 4.** Standalone income and missing income now share the [income dialog](UI_UX.md#income-entry). The owner can record income without a source, create an account or source inline and preview the resulting balance. [Local verification](TESTING.md#income-entry-4) is complete. The owner approved merging income and expenses after successful CI checks. The initial Home screen is next.
 
 1. **Income and expenses.** Build atomic writes, ownership checks, duplicate submission protection and balance reconstruction. Record income and single-line expenses. Test missing income entry from an expense draft and explicit overdraft confirmation (D277), retries and concurrent edits. Resume income or expense entry after first-account creation (D218, D292). Preserve the expense draft and select the new account.
 2. **Initial Home (D276).** Offer first-account creation, account balances, recent movements and quick income and expense entry. Refresh the affected amounts and list after saving.

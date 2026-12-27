@@ -493,6 +493,8 @@ Show the calculated total for manual comparison with the receipt. Omit the separ
 
 ### Income entry
 
+**Stage 4 implementation.** Open “Операции” → “Добавить доход”. The same dialog handles a missing receipt from an expense. Select a source again to clear it or choose “Без источника” in the picker. Edge screenshots with fictional data show the laptop in [light](design/income-020-light-1366.png) and [dark](design/income-020-dark-1366.png) themes and the phone in [light](design/income-020-light-390.png) and [dark](design/income-020-dark-390.png) themes. The preview in 0.2.0 covers the receiving account.
+
 **Approved for 0.2.0 (D296).** Laptop [light](design/income-entry-020-laptop-light.png) and [dark](design/income-entry-020-laptop-dark.png). Phone [light](design/income-entry-020-mobile-light.png) and [dark](design/income-entry-020-mobile-dark.png). Show up to six optional source shortcuts in one row on laptops and two rows of three on phones. Highlight the amount in green. Show the current and projected account balance above “Отмена” and “Сохранить”. The examples use fictional user-created sources.
 
 **Later MVP features.** Use the following references for payout matching and allocation as those features ship.
