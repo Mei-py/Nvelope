@@ -102,7 +102,11 @@ def test_archive_last_and_restore_after_cancel(owner, visit, live_server, width,
         expect(page.locator("html")).to_have_attribute("data-theme", theme)
         expect(page.locator("tbody")).to_contain_text(row.name)
         expect(page.locator("tbody")).to_contain_text("Банк Север")
-        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), page.evaluate(
+            """Array.from(document.querySelectorAll('body *'))
+              .filter(el => el.getBoundingClientRect().right > innerWidth)
+              .map(el => [el.tagName, el.className.toString(), el.getBoundingClientRect().right])"""
+        )
         restore = page.locator("tbody").get_by_role("button", name="Восстановить")
         restore.click()
         expect(dialog).to_be_visible()
@@ -222,3 +226,17 @@ def test_dirty_editor_keeps_changes_instead_of_opening_delete(owner, visit, live
         expect(editor.locator("[name=name]")).to_have_value("Черновик")
         expect(page.locator("#account-lifecycle")).to_be_hidden()
     assert Account.objects.get().name == row.name
+
+
+def test_narrow_archive_with_long_name_and_fallback_font(owner, visit, live_server):
+    row = add(owner, name="К" * 100, used=True)
+    token = preview_account_archive(owner, row.pk, revision=1).token
+    archive_account(owner, row.pk, revision=1, confirmation=token)
+    with visit() as page:
+        page.route("**/*.ttf", lambda route: route.abort())
+        page.goto(live_server.url + reverse("account_archive"))
+        for width in (320, 360, 361, 390):
+            page.set_viewport_size({"width": width, "height": 700})
+            expect(page.locator(".archive-restore")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            assert page.locator("tbody tr").evaluate("row => row.scrollWidth <= row.clientWidth")

@@ -64,7 +64,8 @@ main.wrap { width: min(94%, 1512px); }
     padding: 0;
   }
   .archive-list thead, .archive-detail { display: none; }
-  .archive-list tbody { display: grid; gap: 12px; }
+  .archive-list tbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .archive-list tbody :is(tr, th, td), .archive-account > div { min-width: 0; }
   .archive-list tbody tr {
     display: grid;
     background: var(--surface);
@@ -83,8 +84,18 @@ main.wrap { width: min(94%, 1512px); }
   .archive-icon svg { width: 28px; height: 28px; }
   .archive-meta { display: block; font-size: .875rem; font-weight: 600; color: var(--muted); }
   .archive-list time { font-size: .875rem; }
-  .archive-restore { font-size: .875rem; padding: 6px 12px; gap: 6px; }
+  .archive-restore {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    font-size: .875rem;
+    padding: 6px 12px;
+    gap: 6px;
+  }
   .archive-restore svg { width: 20px; height: 20px; }
+}
+@media (max-width: 360px) {
+  .archive-list tbody tr { grid-template-columns: minmax(0, 1fr); }
+  .archive-restore { width: 100%; }
 }
 @media (min-width: 390px) and (max-width: 900px) {
   .archive-list time { margin-left: 58px; }
