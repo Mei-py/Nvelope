@@ -17,7 +17,7 @@ Follow the [character references](UI_UX.md#visual-direction). The smaller forehe
 Keep the Q972 identifiers for the eight MVP page placements.
 
 - 01 Sign-in — [waving Baksik](design/sign-in-baksik-v1.png), provisional
-- 02 Home — [coin and envelope](design/home-baksik-v2.png), approved preview
+- 02 Home — [Baks with a piggy bank](../static/transactions/18-savings.png), approved for [initial Home](UI_UX.md#initial-home-in-020)
 - 03 Accounts — [bank card](design/accounts-baksik-v1.png), approved in stage 4.5.1
 - 04 Envelopes — [calculator](design/envelopes-baksik-v1.png), approved concept, artwork reference only. Use the combined total and sidebar in the [layout rules](UI_UX.md#envelopes)
 - 05 Income distribution — [three envelopes](design/allocation-baksik-v1.png), approved preview
@@ -51,7 +51,7 @@ The [MVP scope](PRD.md) defines included features. Start locally and move to a s
 | Milestone | Working result to verify |
 | --- | --- |
 | 0.1.0 | **Complete.** Sign in, manage accounts, expense categories and income sources, and verify isolation between users. |
-| 0.2.0 | Record income and expenses, then use the initial Home screen to create the first account, see balances and recent movements and add transactions. Verify transfers, reconciliation, history and the account balance chart. |
+| 0.2.0 | Record income and expenses, then use the initial Home screen to create the first account, see today’s account total, inspect recent transactions in a dialog and add transactions. Verify transfers, reconciliation, history and the account balance chart. |
 | 0.3.0 | Allocate and reallocate funds, split purchases across envelopes and review movements. |
 | 0.4.0 | Plan a calendar month, compare actuals and copy the plan forward. |
 | 0.5.0 | Fund and withdraw from goals and check progress against the monthly plan. |
@@ -88,7 +88,7 @@ The account details chart remains in the MVP per Q516. The guided return in Q527
 - Support arithmetic expressions in the expense amount field.
 - Add individual expense line comments and payment from multiple accounts for one purchase.
 
-- Add a dedicated transaction details dialog and user-visible transaction change history.
+- Add a dedicated transaction details dialog in Operations and user-visible transaction change history.
 
 - Add weekly, fortnightly, working-day and custom schedules and a user-selected allowance end date for irregular income.
 

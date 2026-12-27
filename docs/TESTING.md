@@ -56,6 +56,14 @@ Local stage 2.3 runs passed 448 server tests and 58 Edge browser tests. Browser 
 
 Run `python -m pytest -q tests/test_expense_form.py --browser-channel msedge` with the local settings loaded. The [suite](../tests/test_expense_form.py) covers ownership, CSRF, category ordering, decimal projections, revision conflicts, repeated entry, a lost response after commit, mobile overdraft confirmation, switching accounts, inline account and category creation, subcategory search and missing income with a new source. Verify that an unavailable reference leaves the income draft editable and that cancelling a purchase keeps saved income. Compare the [four screenshots](UI_UX.md#quick-expense-entry) at 1366 × 768 and 390 × 844.
 
+## Initial Home in 0.2.0
+
+Run `python -m pytest -q tests/test_home.py tests/test_shell.py --browser-channel msedge`. Verify first-account creation, both entry dialogs, the refreshed total and confirmation, read-only details and month navigation during a theme save. Check the three empty sections in both themes against the [approved layouts](UI_UX.md#initial-home-in-020).
+
+With an opening balance of 500 RUB, add 200 RUB of income and spend 125 RUB. Expect a current total of 575 RUB and a monthly difference of 75 RUB. Switch to an empty month. The total stays at 575 RUB while all summary rows become zero and recent activity clears. Check that the Operations URL carries the selected month. The history list is a later block.
+
+Local verification covered 487 non-browser tests and 72 Edge tests in separate runs. Both Docker services were healthy and `verify_balances` reported zero mismatches.
+
 ## Income entry (4)
 
 Run `python -m pytest -q tests/test_income_form.py tests/test_expense_form.py --browser-channel msedge`. Verify source ranking, optional sources, balance projections, ownership, CSRF, lost responses, a delayed editor request and cancellation after inline creation. Recheck missing income from an expense, including manual time entry. Compare both themes at 1366 × 768 and 390 × 844 and check scrolling at 320 × 640.

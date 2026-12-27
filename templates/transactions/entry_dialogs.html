@@ -1,0 +1,7 @@
+  {% include "transactions/expense.html" %}
+  {% include "transactions/income.html" %}
+  {% include "accounts/create.html" with form=create_form inline=True %}
+  {% include "categories/category_form.html" with form=category_form %}
+  {% include "categories/source_form.html" with form=source_form %}
+  {% include "shared/confirm.html" with dialog_id="discard-dialog" title="Отменить изменения?" description="Несохранённые изменения будут потеряны." submit="Не сохранять" %}
+  {% include "shared/confirm.html" with dialog_id="refresh-account-draft" title="Обновить данные?" description="Черновик счёта будет закрыт. Данные операции сохранятся." submit="Обновить" %}

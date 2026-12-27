@@ -1,0 +1,123 @@
+{% extends "shared/shell.html" %}
+{% load static account_display %}
+{% block styles %}
+  {% include "transactions/entry_assets.html" %}
+  <link rel="stylesheet" href="{% static 'transactions/home.css' %}">
+{% endblock %}
+{% block content %}
+  <div class="home-grid">
+    <section class="card home-banner">
+      <div class="home-balance">
+        {% if home.has_accounts %}
+          <h2>Всего на счетах</h2>
+          <strong data-home-total>{{ home.total|rub }}</strong>
+        {% else %}
+          <h2>Привет!</h2>
+          <p>Начни с первого счёта.</p>
+          <button type="button" class="btn" aria-haspopup="dialog" data-home-account>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg>
+            Создать первый счёт
+          </button>
+        {% endif %}
+        <img src="{% static 'transactions/18-savings.png' %}" width="500" height="500" alt="Бакс с копилкой">
+      </div>
+      <div class="home-actions">
+        <button type="button" class="btn" aria-haspopup="dialog" data-open-expense>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 3h3l3 12h11l3-9H6"/><circle cx="10" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>
+          Расход
+        </button>
+        <button type="button" class="btn" aria-haspopup="dialog" data-open-income>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg>
+          Доход
+        </button>
+      </div>
+    </section>
+
+    <section class="card home-summary">
+      <h2>Сводка за месяц</h2>
+      <dl>
+        <div>
+          <dt><svg class="home-credit" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v12m-5-5 5 5 5-5"/></svg>Доходы</dt>
+          <dd class="home-credit" data-home-income>{% if home.income %}+{% endif %}{{ home.income|rub }}</dd>
+        </div>
+        <div>
+          <dt><svg class="home-debit" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 18V6m-5 5 5-5 5 5"/></svg>Расходы</dt>
+          <dd class="home-debit" data-home-spending>{% if home.spending %}-{% endif %}{{ home.spending|rub }}</dd>
+        </div>
+        <div>
+          <dt><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7 10h10M7 14h10"/></svg>Разница</dt>
+          <dd data-home-difference>{% if home.difference > 0 %}+{% endif %}{{ home.difference|rub }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="card" data-home-placeholder="envelopes">
+      <h2>Избранные конверты <svg aria-hidden="true"><use href="#settings"/></svg></h2>
+      <p class="home-empty">
+        <svg aria-hidden="true"><use href="#envelopes"/></svg>
+        Здесь появятся избранные конверты.
+      </p>
+    </section>
+
+    <section class="card home-recent">
+      <div class="home-recent-title">
+        <h2>Последние операции</h2>
+        <a href="{% url 'transactions' %}?month={{ home.month }}">Все операции<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>
+      </div>
+      {% for row in home.recent %}
+        <button type="button" data-home-operation data-open-dialog="operation-{{ row.id }}">
+          {% if row.icon_id %}
+            {% include "categories/catalogue_icon.html" with icon_id=row.icon_id color_id=row.color_id only %}
+          {% else %}
+            <span class="catalogue-icon" aria-hidden="true"><svg><use href="#accounts"/></svg></span>
+          {% endif %}
+          <span class="home-name">{{ row.name }}</span>
+          <strong class="{% if row.amount > 0 %}home-credit{% else %}home-debit{% endif %}">{% if row.amount > 0 %}+{% endif %}{{ row.amount|rub }}</strong>
+        </button>
+      {% empty %}
+        <p class="home-empty">
+          <svg aria-hidden="true"><use href="#transactions"/></svg>
+          Здесь появятся твои операции.
+        </p>
+      {% endfor %}
+    </section>
+
+    <section class="card" data-home-placeholder="savings">
+      <h2>Накопления <svg aria-hidden="true"><use href="#settings"/></svg></h2>
+      <p class="home-empty">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M13 3a9 9 0 1 0 8 8m-9-4a5 5 0 1 0 5 5m-5 0 5-5V4l3-3v3h3l-3 3h-3"/>
+          <circle cx="12" cy="12" r="1"/>
+        </svg>
+        Пока нет целей.
+      </p>
+    </section>
+
+    <section class="card" data-home-placeholder="payments">
+      <h2>Ближайшие платежи</h2>
+      <p class="home-empty">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <use href="#planning"/>
+          <path d="M8 14h.1m3.9 0h.1m3.9 0h.1M8 17h.1m3.9 0h.1m3.9 0h.1" stroke-width="2"/>
+        </svg>
+        Платежей пока нет.
+      </p>
+    </section>
+  </div>
+  {% for row in home.recent %}
+    <dialog class="modal" id="operation-{{ row.id }}" data-home-details aria-labelledby="operation-title-{{ row.id }}">
+      <div class="modal-header">
+        <h2 id="operation-title-{{ row.id }}">{{ row.name }}</h2>
+        <button type="button" class="modal-close" aria-label="Закрыть" data-close>×</button>
+      </div>
+      <dl class="modal-body">
+        <div><dt>Сумма</dt><dd>{% if row.amount > 0 %}+{% endif %}{{ row.amount|rub }}</dd></div>
+        <div><dt>Дата</dt><dd>{{ row.date|date:"d.m.Y" }}</dd></div>
+        <div><dt>Время</dt><dd>{{ row.time|time:"H:i" }}</dd></div>
+        <div><dt>Счёт</dt><dd>{{ row.account_name }}</dd></div>
+        {% if row.comment %}<div><dt>Комментарий</dt><dd>{{ row.comment }}</dd></div>{% endif %}
+      </dl>
+    </dialog>
+  {% endfor %}
+  {% include "transactions/entry_dialogs.html" %}
+{% endblock %}

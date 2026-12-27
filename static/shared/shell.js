@@ -73,6 +73,12 @@ if (themes) {
   }
 
   // Wait for the write before requesting the next server-rendered page.
+  document.querySelector("form.month")?.addEventListener("submit", event => {
+    if (!saving || !event.submitter) return;
+    event.preventDefault();
+    destination = "?" + new URLSearchParams(new FormData(event.target, event.submitter));
+  });
+
   document.addEventListener("click", (event) => {
     if (!saving || event.defaultPrevented || event.button !== 0 ||
         event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
@@ -81,21 +87,4 @@ if (themes) {
     event.preventDefault();
     destination = link.href;
   });
-}
-
-const month = document.querySelector(".month");
-if (month) {
-  month.hidden = false;
-  const current = new Date();
-  current.setDate(1);
-  const names = new Intl.DateTimeFormat("ru", { month: "long" });
-  function showMonth(offset) {
-    current.setMonth(current.getMonth() + offset);
-    const name = names.format(current);
-    month.querySelector("output").value = name[0].toUpperCase() + name.slice(1) + " " + current.getFullYear();
-  }
-  const [previous, next] = month.querySelectorAll("button");
-  previous.addEventListener("click", () => showMonth(-1));
-  next.addEventListener("click", () => showMonth(1));
-  showMonth(0);
 }

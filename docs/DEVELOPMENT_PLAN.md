@@ -89,12 +89,14 @@ Django modules: `budgets` (Budget), `accounts` (Account, AccountMovement) and `c
 
 **Stage 3.** Expense entry is available under Operations. It includes a balance preview, repeated entry, first-account and category creation, explicit overdraft confirmation and a separate missing-income save. See [verification](TESTING.md#expense-entry-3) and [screenshots](UI_UX.md#quick-expense-entry). The owner verified expense entry locally.
 
-**Stage 4.** Standalone income and missing income now share the [income dialog](UI_UX.md#income-entry). The owner can record income without a source, create an account or source inline and preview the resulting balance. [Local verification](TESTING.md#income-entry-4) is complete. The owner approved merging income and expenses after successful CI checks. The initial Home screen is next.
+**Stage 4.** Standalone income and missing income now share the [income dialog](UI_UX.md#income-entry). The owner can record income without a source, create an account or source inline and preview the resulting balance. [Local verification](TESTING.md#income-entry-4) is complete. Income and expenses merged in PR #7.
+
+**Initial Home.** The owner accepted the [locally verified screen](TESTING.md#initial-home-in-020) with the larger mascot and unchanged banner height. The [approved layouts](UI_UX.md#initial-home-in-020) keep three empty sections (D306). Operations receives the selected month. Full history and corrections remain in step 4.
 
 1. **Income and expenses.** Build atomic writes, ownership checks, duplicate submission protection and balance reconstruction. Record income and single-line expenses. Test missing income entry from an expense draft and explicit overdraft confirmation (D277), retries and concurrent edits. Resume income or expense entry after first-account creation (D218, D292). Preserve the expense draft and select the new account.
-2. **Initial Home (D276).** Offer first-account creation, account balances, recent movements and quick income and expense entry. Refresh the affected amounts and list after saving.
+2. **Initial Home (D276, D298, D299, D300, D303).** Offer first-account creation, today’s account total, a monthly summary with income, spending and their difference, the five latest transactions in the selected month and quick income and expense entry. Open a read-only dialog from each recent transaction. Refresh the affected amounts and list after saving.
 3. **Account operations.** Add transfers, fees, reconciliation, adjustments, balance history, chart and account archive. Test a transfer with a fee and a reconciliation difference. Verify that only the fee affects spending.
-4. **History.** Implement date navigation, search, filters, daily totals and supported edits and deletions. Verify totals over all matching rows and reversal of linked changes. Extend history with split lines in 0.3.0.
+4. **History.** Implement date navigation, search, filters, daily totals and supported edits and deletions. Add “Редактировать” and “Удалить” to the Home transaction dialog in this block (D304). Preserve the selected month and year when opening history from “Все операции” on Home (D305). Verify totals over all matching rows and reversal of linked changes. Extend history with split lines in 0.3.0.
 
 ## 0.3.0 · Envelopes and funding
 
