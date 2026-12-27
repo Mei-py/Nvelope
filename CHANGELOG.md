@@ -6,7 +6,7 @@ Blocks 1–4 passed [final verification](docs/TESTING.md#version-010-verificatio
 
 ### Foundation
 
-- Added the Django project, local PostgreSQL service, Docker Compose setup, migrations and health endpoint. See [local startup](README.md#local-startup).
+- Added the Django project, local PostgreSQL service, Docker Compose setup, migrations and health endpoint. See [local startup](docs/DEPLOYMENT.md#local-startup).
 - Added Ruff, pytest, Playwright and GitHub Actions. See [local checks](docs/ENGINEERING.md#local-checks).
 
 ### Access

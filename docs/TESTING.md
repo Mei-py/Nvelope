@@ -46,6 +46,32 @@ With the [local settings](ENGINEERING.md#local-checks) loaded, inspect the SQL w
 
 Run `python -m pytest -q tests/test_cash_models.py tests/test_account_reporting.py tests/test_account_opening_view.py tests/test_catalogue_migrations.py` against disposable PostgreSQL. Check signed movements, source ownership, active parent scope, category protection, line amounts, duplicate submission keys and guarded rollback. The [migration test](../tests/test_cash_models.py) checks opening data across downgrade and upgrade. The local upgrade preserved five accounts and five opening movements with zero balance mismatches. Separate runs of `python -m pytest -q -m "not browser"` and `python -m pytest -q -m browser --browser-channel msedge` passed 405 server tests and 58 browser tests.
 
+## Transfer storage (3.1)
+
+Review the [schema](DATABASE.md#transfer-storage-in-stage-31-d316) with `python manage.py sqlmigrate accounts 0003`, `python manage.py sqlmigrate transactions 0002` and `python manage.py migrate --plan`. Run `python -m pytest -q tests/test_transfer_models.py tests/test_transfer_migrations.py tests/test_account_reporting.py` on disposable PostgreSQL.
+
+Verify transfer and fee signs, timestamps, account ownership, unique links, mandatory principal legs and optional uncategorized fees. Test a valid replacement pair with only one link selected for saving. Require rejection and unchanged links. Verify that missing links and mismatched timestamps fail `verify_balances` even with matching journal totals.
+
+On the test database only, reverse to accounts.0002 and transactions.0001, reapply and check existing records. Reversal must fail when it could discard a transfer, a transfer movement or a transfer retry key. For the forward upgrade, compare existing data before and after `python manage.py migrate --noinput`. Run `python manage.py migrate --check` and `python manage.py verify_balances`.
+
+The local upgrade preserved the existing budget, account, movement, expense line and submission checksums. Balance verification found no discrepancies.
+
+## Transfer posting (3.1)
+
+Run `python -m pytest -q tests/test_transfer_services.py tests/test_posting.py` against disposable PostgreSQL. Compare both preview balances and total debit with posted amounts. Check that the preview does not write. Use 45,000 RUB and 8,000 RUB as opening balances. For 10,000 RUB without a fee, expect 35,000 RUB and 18,000 RUB. With a 100 RUB fee, expect 34,900 RUB and 18,000 RUB. Verify that only the second case has a fee movement and neither creates an expense line.
+
+Exercise a fee that by itself triggers an overdraft, stale confirmations, account and date boundaries, invalid amounts and missing journal data. Fail a write and verify that neither account changes. Retry with the same key and compare with two intentional transfers. Race a transfer against an income using the same key and revision. Expect one result and one revision increment. Independent budgets may reuse a key.
+
+For a backdated transfer, use both current balances after a later income and expense. Simulate another posting between reading the accounts and their journal totals. The preview should report a stale revision.
+
+## Transfer entry (3.1)
+
+Run `python -m pytest tests/test_transfer_views.py tests/test_transfer_browser.py tests/test_home.py --browser-channel msedge` with the local test database configuration.
+
+Use the [transfer scenarios](#transfer-entry) below. Also test owner isolation, stale data, a lost response and retry, keyboard focus, oversized pasted amounts and narrow screens. Compare both fee states and themes with the [approved designs](UI_UX.md#transfer-entry-q483q491).
+
+Local verification passed all 41 focused tests. Visual checks covered widths of 320, 390, 768 and 1366 pixels.
+
 ## Cash posting (2.3)
 
 Run `python -m pytest -q tests/test_posting.py tests/test_cash_models.py tests/test_account_reporting.py` on disposable PostgreSQL. Cover backdated purchases, later times today, optional sources, a separate income while an expense is pending, overdraft confirmation, used categories, invalid history and rollback after the final insert. Race two purchases at the same revision. With one shared key both callers recover the same movement. With distinct keys only one succeeds and the other must refresh. Check that changing the payload under a used key fails.
@@ -103,7 +129,7 @@ A comparison of ordered budget, account, movement, expense category and income s
 | Applied migrations | 20 |
 | pytest with Microsoft Edge | 58 passed |
 
-Run `docker compose config --quiet` and `docker compose up --build --wait --wait-timeout 120`. Check [local startup](../README.md#local-startup) and verify the binding with `docker compose port db 5432`. Local PostgreSQL occupied 5432 and Windows excluded the former port 55438. CI sets its own port.
+Run `docker compose config --quiet` and `docker compose up --build --wait --wait-timeout 120`. Check [local startup](DEPLOYMENT.md#local-startup) and verify the binding with `docker compose port db 5432`. Local PostgreSQL occupied 5432 and Windows excluded the former port 55438. CI sets its own port.
 
 In a disposable project, verify that a marker row and applied migrations survive `docker compose down` followed by `docker compose up --wait --wait-timeout 120`. Expect HTTP 200 from `/health/`. Run `python -m pytest -q --browser-channel msedge` locally. Review hosted Chromium results separately in the pull request.
 
@@ -413,10 +439,20 @@ Check the limit and one character beyond it for each 100, 150 and 1,000 characte
 
 ## Transfer entry
 
-- Open from the general actions and account details. Verify the default or originating sender is selected, the recipient must be distinct, and the swap action updates account selections and projections. Record a current or past date and reject a future date.
-- With 45,000 RUB in the source and 8,000 RUB in the destination, transfer 10,000 RUB and record a 100 RUB fee under a chosen category and funding source. Verify the projected and confirmed balances of 34,900 RUB and 18,000 RUB respectively, and that only the 100 RUB fee is counted as spending. Canceling leaves all balances unchanged.
-- For a transfer across budget-eligibility settings, verify the appropriate purpose options appear and their projected effects follow the previously approved rules. Verify an attempted overdraft shows a warning and requires explicit confirmation that the transfer already occurred.
-- Verify the applicable transfer purpose starts unselected and blocks confirmation until selected. Record a 10,000 RUB mixed transfer into an excluded savings account with 6,000 RUB of previously allocated savings and 4,000 RUB of ordinary funds. Verify the source and destination account principal changes are 10,000 RUB each, assigned savings are preserved, ordinary budget funds decrease by 4,000 RUB independently of the already assigned portion, and history contains a single transfer event. Reject purpose amounts that do not sum to the principal. Check the fee category suggests its configured default envelope and accepts an override.
+- Open the shared dialog from Home, Accounts and Transactions. Disable the action below two active accounts. With two, preselect both. With more, select the default sender and leave the recipient blank. Reject identical accounts. Swap accounts and check both projections.
+- Start at the current budget date and time. Preserve time on a date change. Reject future dates. A later time today takes effect immediately on save (D314). Require confirmation before an overdraft. Cancel without changing balances.
+- Use the [posting example](#transfer-posting-31) with and without a fee. Enabling the fee reveals only the amount. An empty expense catalogue stays empty. Verify the preview and saved balances agree.
+- On Home, show one recent transfer with the sender and recipient in order, the unsigned 10,000 RUB amount in blue and any fee below it (D313). Add five newer transactions in the month. The transfer leaves the list while the fee still counts in spending.
+- With both accounts in the headline total and only the sender in the budget, the fee example should leave 52,900 RUB in total, 34,900 RUB in the budget and 100 RUB in spending.
+
+### When account details and history ship
+
+Check that starting from account details selects the originating sender. History must show a single transfer with any fee directly below the principal (D312).
+
+### Future savings and envelope scenarios
+
+- For transfers across budget-eligibility settings, check the applicable purpose options and their projected effects.
+- Verify the applicable transfer purpose starts unselected and blocks confirmation until selected. Record a 10,000 RUB mixed transfer into an excluded savings account with 6,000 RUB of previously allocated savings and 4,000 RUB of ordinary funds. Verify the source and destination account principal changes are 10,000 RUB each, assigned savings are preserved, ordinary budget funds decrease by 4,000 RUB independently of the already assigned portion, and history contains a single transfer event. Reject purpose amounts that do not sum to the principal.
 - When saving an expense without a category, display the category error and block the save. When explicitly spending unassigned funds outside the budget, display the separate informational warning and preserve envelope balances.
 
 ## Envelope creation and editing

@@ -55,8 +55,8 @@
 }
 .home-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 3%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2%;
   padding: 10px 3%;
 }
 .home-banner .btn { padding-inline: 8px; gap: 6px; }
@@ -66,6 +66,13 @@
 [data-theme="dark"] .home-actions [data-open-expense] { background: #78caff; color: #062238; }
 [data-theme="dark"] .home-actions [data-open-income] { background: #005654; color: white; }
 
+@container (max-width: 410px) {
+  .home-actions .btn { font-size: .875rem; gap: 4px; padding-inline: 3px; }
+  .home-actions svg { width: 18px; height: 18px; }
+}
+@container (max-width: 335px) {
+  .home-actions svg { display: none; }
+}
 .home-credit { color: var(--income); }
 .home-debit { color: var(--expense); }
 .home-summary { grid-template-rows: auto 1fr; }
@@ -106,6 +113,9 @@
   text-align: left;
   font-weight: 600;
 }
+.home-direction { overflow-wrap: anywhere; }
+.home-transfer-amount { color: var(--focus); text-align: right; }
+.home-transfer-amount small { display: block; color: var(--muted); font-weight: 600; }
 .home-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-recent .catalogue-icon {
   display: grid;
@@ -117,6 +127,8 @@
   background: var(--light-icon, #007673);
 }
 [data-theme="dark"] .home-recent .catalogue-icon { background: var(--dark-icon, #005654); }
+
+.home-recent .catalogue-icon.home-transfer-icon { background: #1364ac; }
 
 [data-home-placeholder] { grid-template-rows: auto 1fr; }
 [data-home-placeholder="envelopes"] { grid-column: 1 / -1; }

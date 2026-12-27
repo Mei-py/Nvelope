@@ -18,7 +18,7 @@ Use PostgreSQL locally and in deployment. Store RUB amounts in numeric(12,2) acr
 | Account | Budget, active name unique within budget, fixed type (debit, cash, savings or other), color, icon, optional bank and comment, inclusion switches, dated opening balance, history and archive status. Store current_balance as an exact decimal to the kopeck, maintained by the Django service and rebuildable from movements (D255). Enforce case-insensitive uniqueness of normalized active names per budget in PostgreSQL (D243). |
 | Account preferences | Default account in the MVP. Version 1.0 adds manual ordering and display preferences. Balance concealment is temporary UI state. |
 | Credit card (after 1.0) | Limit, debt, own funds, available credit, minimum payment, due date and grace period end |
-| Transfer | Source and destination movements linked to one transfer, date and time, optional comment, purpose treatment for budget-crossing savings transfers, optional fee category and funding source |
+| Transfer | Source and destination movements linked to one transfer, date and time, optional comment, purpose treatment for budget-crossing savings transfers, optional fee amount without a category (D311), funding source from 0.3.0 |
 | Reconciliation | Account, confirmation date, recorded and observed balances, optional adjustment with comment and related allocation changes. A match has no adjustment. |
 | Budget period | Planned income by source, expenses by category or subcategory, included payment occurrences, contributions by goal, autosaved draft or approved status, approval timestamp and independent review status |
 | Purchase reservation | Planned purchase, funding envelope, reserved amount and actual payment reference |
@@ -39,6 +39,26 @@ Use PostgreSQL locally and in deployment. Store RUB amounts in numeric(12,2) acr
 | Submission | Use a separate table for posting retries in 0.2.0 (D297). Account creation keeps its existing key and digest (D268). |
 
 ## Cash movements in 0.2.0
+
+### Transfer storage in stage 3.1 (D316)
+
+The [transfer rules](BUSINESS_LOGIC.md#transfers-between-owned-accounts) use one event with two or three signed entries in the existing journal.
+
+| Column in `transactions_transfer` | References | Example movement |
+| --- | --- | --- |
+| `id` | Bigint primary key | Transfer 1 |
+| `created_at`, `updated_at` | Automatic record timestamps | Independent of the transfer date and time |
+| `outgoing_id` | Required unique movement | 101 · Main · transfer_out · −10,000 RUB |
+| `incoming_id` | Required unique movement | 102 · Purchases · transfer_in · +10,000 RUB |
+| `fee_id` | Nullable unique movement | 103 · Main · transfer_fee · −100 RUB |
+
+All three references use Django PROTECT. A fee-free transfer leaves `fee_id` null and creates no fee movement. No transfer movement needs an expense line. The outgoing movement holds the optional comment. Each journal entry retains its own date and time for balance reconstruction.
+
+PostgreSQL checks movement types, signs and distinct references within each transfer. Django validates the roles, equal and opposite principal, distinct accounts in one budget, matching date and time, and fee account. Transfer saves reject partial updates so the validated links are written together. Direct edits of individual journal entries, raw SQL and bulk updates bypass transfer validation. Run `verify_balances` to detect broken or missing links even if account totals agree.
+
+The [transfer service](../transactions/transfers.py) uses `Submission.action = transfer` and `result_id = Transfer.id`. Resolve the result through the owning budget of both accounts. A transfer ID and a movement ID can have the same numeric value.
+
+### Income and expense storage
 
 **Stage 2.2 schema (D297).** The [movement migration](../accounts/migrations/0002_cash_movements.py) preserves opening rows and adds a local time, an optional protected income source and a comment of up to 1,000 characters (empty by default). PostgreSQL requires a nonnegative opening without a time, a positive income or a negative expense. Both posting types require a time. Only income accepts a source. The date remains the financial day in the budget time zone.
 
@@ -69,6 +89,7 @@ D263 keeps USE_TZ enabled. Use Django timezone-aware datetimes and PostgreSQL ti
 | Account | created_at, updated_at, archived_at |
 | AccountMovement | effective_date, effective_time, created_at, updated_at |
 | ExpenseLine | created_at, updated_at |
+| Transfer | created_at, updated_at |
 | Submission | created_at |
 | ExpenseCategory | created_at, updated_at, archived_at |
 | IncomeSource | created_at, updated_at, archived_at |
@@ -79,12 +100,12 @@ Keep created_at immutable. Set updated_at on every actual change where the field
 
 D261 uses varchar(32) and Django TextChoices with PostgreSQL CHECK constraints derived from each enumeration.
 
-| Column | Enumeration | Allowed codes in stage 2.2 |
+| Column | Enumeration | Allowed codes in stage 3.1 |
 | --- | --- | --- |
 | account_type | AccountType | debit, cash, savings, other |
 | spending_type | SpendingType | required, everyday, discretionary |
-| movement_type | MovementType | opening, income, expense |
-| action | SubmissionAction | income, expense |
+| movement_type | MovementType | opening, income, expense, transfer_out, transfer_in, transfer_fee |
+| action | SubmissionAction | income, expense, transfer |
 
 Account and movement types are required. Require a non-null valid spending type on each root and SQL NULL on each child (D249). Extend the movement constraint before new posting types ship.
 
@@ -123,6 +144,6 @@ Expect zero. Reversing the data migration preserves budgets. Reversing the initi
 
 These questions concern later schema work. The [block 4 design](BLOCK_4_DESIGN.md) covers dated opening movements and early corrections (D242, D255).
 
-- **0.2.0, cash movements.** How should transfers and subsequent corrections be represented? How should historical balances be reconstructed after edits or period changes?
+- **0.2.0, cash movements.** How should subsequent corrections be represented? How should historical balances be reconstructed after edits or period changes?
 - **0.4.0 to 0.6.0, planning and scheduling.** How should planned income and commitments link to actual transactions as these modules are introduced?
 - **1.0, refunds.** How should partial refunds apply to individual expense lines?

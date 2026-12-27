@@ -7,6 +7,7 @@
   <div class="transaction-actions">
     <button type="button" class="btn" aria-haspopup="dialog" data-open-expense>Добавить расход</button>
     <button type="button" class="btn btn-secondary" aria-haspopup="dialog" data-open-income>Добавить доход</button>
+    {% include "transactions/transfer_button.html" %}
   </div>
   {% include "transactions/entry_dialogs.html" %}
 {% endblock %}

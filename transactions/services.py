@@ -67,42 +67,49 @@ def new_submission_key() -> UUID:
 
 
 def _validate(user: User | AnonymousUser, draft: _Draft) -> None:
-    if not user.is_authenticated or not user.is_active:
-        raise PermissionDenied
-    if not isinstance(draft.key, UUID) or draft.key.version != 4:
-        raise ValidationError({"submission_key": "Неверный ключ операции."})
-    if type(draft.day) is not date:
-        raise ValidationError({"effective_date": "Укажите дату операции."})
-    if type(draft.clock) is not time or draft.clock.tzinfo is not None:
-        raise ValidationError({"effective_time": "Укажите местное время операции."})
-    if not isinstance(draft.comment, str) or len(draft.comment) > 1000 or "\x00" in draft.comment:
-        raise ValidationError({"comment": "Введите комментарий длиной до 1 000 символов."})
     ids = [draft.account_id]
     if draft.category_id is not None:
         ids.append(draft.category_id)
     if draft.income_source_id is not None:
         ids.append(draft.income_source_id)
+    validate_posting(user, draft.key, draft.day, draft.clock, draft.comment, *ids)
+
+
+def validate_posting(
+    user: User | AnonymousUser, key: UUID, day: date, clock: time, comment: str, *ids: int
+) -> None:
+    if not user.is_authenticated or not user.is_active:
+        raise PermissionDenied
+    if not isinstance(key, UUID) or key.version != 4:
+        raise ValidationError({"submission_key": "Неверный ключ операции."})
+    if type(day) is not date:
+        raise ValidationError({"effective_date": "Укажите дату операции."})
+    if type(clock) is not time or clock.tzinfo is not None:
+        raise ValidationError({"effective_time": "Укажите местное время операции."})
+    if not isinstance(comment, str) or len(comment) > 1000 or "\x00" in comment:
+        raise ValidationError({"comment": "Введите комментарий длиной до 1 000 символов."})
     if any(type(pk) is not int or not 0 < pk < 2**63 for pk in ids):
         raise Http404
 
 
-def _positive_amount(value: Decimal | str | int) -> Decimal:
+def positive_amount(value: Decimal | str | int, field: str = "amount") -> Decimal:
     try:
         amount = parse_money(value)
     except ValidationError as error:
-        raise ValidationError({"amount": error}) from error
+        raise ValidationError({field: error}) from error
     if amount <= 0:
-        raise ValidationError({"amount": "Сумма должна быть больше нуля."})
+        raise ValidationError({field: "Сумма должна быть больше нуля."})
     return amount
 
 
-def _project(budget: Budget, draft: _Draft, today: date, *, lock: bool) -> tuple[Account, Decimal]:
-    if type(draft.revision) is not int or draft.revision != budget.revision:
+def check_revision(budget: Budget, revision: int) -> None:
+    if type(revision) is not int or revision != budget.revision:
         raise ValidationError({"revision": "Бюджет изменился. Обновите данные."})
-    accounts = budget.accounts.filter(archived_at__isnull=True)
-    if lock:
-        accounts = accounts.select_for_update()
-    account = get_object_or_404(accounts, pk=draft.account_id)
+
+
+def project_balance(
+    account: Account, day: date, today: date, delta: Decimal, field: str = "account_id"
+) -> BalancePreview:
     history = account.movements.aggregate(
         opening=Min("effective_date", filter=Q(movement_type=MovementType.OPENING)),
         earliest=Min("effective_date"),
@@ -115,9 +122,23 @@ def _project(budget: Budget, draft: _Draft, today: date, *, lock: bool) -> tuple
         or history["latest"] > today
         or history["balance"] != account.current_balance
     ):
-        raise ValidationError({"account_id": "Проверьте историю и остаток счёта."})
-    if not history["opening"] <= draft.day <= today:
+        raise ValidationError({field: "Проверьте историю и остаток счёта."})
+    if not history["opening"] <= day <= today:
         raise ValidationError({"effective_date": "Укажите дату от открытия счёта до сегодня."})
+    try:
+        projected = parse_money(account.current_balance + delta)
+    except ValidationError as error:
+        raise ValidationError({"amount": "Остаток счёта выйдет за допустимые пределы."}) from error
+    return BalancePreview(account.current_balance, projected)
+
+
+def _project(budget: Budget, draft: _Draft, today: date, *, lock: bool) -> tuple[Account, Decimal]:
+    check_revision(budget, draft.revision)
+    accounts = budget.accounts.filter(archived_at__isnull=True)
+    if lock:
+        accounts = accounts.select_for_update()
+    account = get_object_or_404(accounts, pk=draft.account_id)
+    preview = project_balance(account, draft.day, today, draft.amount)
     # Catalogue writes take the same budget lock. These references are read-only.
     if draft.category_id is not None:
         categories = budget.expense_categories.filter(
@@ -130,11 +151,7 @@ def _project(budget: Budget, draft: _Draft, today: date, *, lock: bool) -> tuple
         get_object_or_404(
             budget.income_sources, pk=draft.income_source_id, archived_at__isnull=True
         )
-    try:
-        projected = parse_money(account.current_balance + draft.amount)
-    except ValidationError as error:
-        raise ValidationError({"amount": "Остаток счёта выйдет за допустимые пределы."}) from error
-    return account, projected
+    return account, preview.projected_balance
 
 
 def _expense_preview(
@@ -156,6 +173,46 @@ def _expense_preview(
     return ExpensePreview(current, projected, token)
 
 
+def lock_budget(user: User | AnonymousUser) -> Budget:
+    try:
+        return Budget.objects.select_for_update(of=("self",)).get(
+            owner_id=user.pk, owner__is_active=True
+        )
+    except Budget.DoesNotExist:
+        raise PermissionDenied from None
+
+
+def saved_result_id(budget: Budget, key: UUID, action: SubmissionAction, digest: str) -> int | None:
+    saved = budget.submissions.filter(key=key).first()
+    if saved is None:
+        return None
+    if saved.action != action or saved.digest != digest:
+        raise ValidationError({"submission_key": "Ключ уже использован для другой операции."})
+    return saved.result_id
+
+
+def finish_posting(
+    budget: Budget, key: UUID, action: SubmissionAction, digest: str, result_id: int
+) -> None:
+    budget.revision += 1
+    budget.save(update_fields=["revision"])
+    Submission.objects.create(
+        budget=budget, key=key, action=action, digest=digest, result_id=result_id
+    )
+
+
+def require_confirmation(expected: str | None, confirmation: str | None, message: str) -> None:
+    if expected is None and confirmation is None:
+        return
+    if not (
+        expected
+        and isinstance(confirmation, str)
+        and confirmation.isascii()
+        and constant_time_compare(expected, confirmation)
+    ):
+        raise ValidationError({"confirmation": message})
+
+
 @transaction.atomic(durable=True)
 def _post(
     user: User | AnonymousUser, draft: _Draft, confirmation: str | None = None
@@ -163,21 +220,13 @@ def _post(
     _validate(user, draft)
     if draft.action == SubmissionAction.EXPENSE and draft.category_id is None:
         raise ValidationError({"category_id": "Выберите категорию."})
-    try:
-        budget = Budget.objects.select_for_update(of=("self",)).get(
-            owner_id=user.pk, owner__is_active=True
-        )
-    except Budget.DoesNotExist:
-        raise PermissionDenied from None
-
+    budget = lock_budget(user)
     digest = draft.digest()
-    saved = budget.submissions.filter(key=draft.key).first()
-    if saved is not None:
-        if saved.action != draft.action or saved.digest != digest:
-            raise ValidationError({"submission_key": "Ключ уже использован для другой операции."})
+    result_id = saved_result_id(budget, draft.key, draft.action, digest)
+    if result_id is not None:
         try:
             return AccountMovement.objects.get(
-                account__budget=budget, pk=saved.result_id, movement_type=draft.action
+                account__budget=budget, pk=result_id, movement_type=draft.action
             )
         except AccountMovement.DoesNotExist:
             raise ValidationError({"submission_key": "Сохранённая операция недоступна."}) from None
@@ -188,14 +237,7 @@ def _post(
         expected = _expense_preview(
             budget, draft, today, account.current_balance, projected
         ).confirmation
-        if expected is not None or confirmation is not None:
-            if not (
-                expected
-                and isinstance(confirmation, str)
-                and confirmation.isascii()
-                and constant_time_compare(expected, confirmation)
-            ):
-                raise ValidationError({"confirmation": "Проверьте остаток и подтвердите расход."})
+        require_confirmation(expected, confirmation, "Проверьте остаток и подтвердите расход.")
 
     movement = AccountMovement.objects.create(
         account=account,
@@ -212,11 +254,7 @@ def _post(
         )
     account.current_balance = projected
     account.save(update_fields=["current_balance", "updated_at"])
-    budget.revision += 1
-    budget.save(update_fields=["revision"])
-    Submission.objects.create(
-        budget=budget, key=draft.key, action=draft.action, digest=digest, result_id=movement.pk
-    )
+    finish_posting(budget, draft.key, draft.action, digest, movement.pk)
     return movement
 
 
@@ -235,7 +273,7 @@ def post_income(
     draft = _Draft(
         SubmissionAction.INCOME,
         account_id,
-        _positive_amount(amount),
+        positive_amount(amount),
         effective_date,
         effective_time,
         submission_key,
@@ -261,7 +299,7 @@ def preview_income(
     draft = _Draft(
         SubmissionAction.INCOME,
         account_id,
-        _positive_amount(amount),
+        positive_amount(amount),
         effective_date,
         effective_time,
         submission_key,
@@ -291,7 +329,7 @@ def preview_expense(
     draft = _Draft(
         SubmissionAction.EXPENSE,
         account_id,
-        -_positive_amount(amount),
+        -positive_amount(amount),
         effective_date,
         effective_time,
         submission_key,
@@ -322,7 +360,7 @@ def post_expense(
     draft = _Draft(
         SubmissionAction.EXPENSE,
         account_id,
-        -_positive_amount(amount),
+        -positive_amount(amount),
         effective_date,
         effective_time,
         submission_key,

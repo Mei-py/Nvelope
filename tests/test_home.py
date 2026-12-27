@@ -9,9 +9,11 @@ from playwright.sync_api import expect, sync_playwright
 
 from access.models import UserPreferences
 from access.services import create_user
+from accounts.selectors import account_overview
 from accounts.services import create_account, new_creation_key
 from categories.models import SpendingType
 from transactions.services import post_expense, post_income
+from transactions.transfers import post_transfer
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -23,18 +25,19 @@ def owner(client):
     return user
 
 
-def seed(user, *, included=True):
+def seed(user, *, included=True, name="Карта", revision=0, amount=500, in_budget=True):
     return create_account(
         user,
-        name="Карта",
+        name=name,
         account_type="debit",
         icon_id="finance-card",
         color_id="18",
-        opening_amount=500,
+        opening_amount=amount,
         opening_date=date(2023, 1, 1),
         include_in_total=included,
+        include_in_budget=in_budget,
         creation_key=new_creation_key(),
-        revision=0,
+        revision=revision,
     )
 
 
@@ -114,6 +117,50 @@ def test_month_summary_includes_all_entries_and_only_five_recent(client, owner, 
     assert february["total"] == home["total"] == Decimal("582.75")
     history = client.get(reverse("transactions"), {"month": home["month"]})
     assert history.context["month"] == "2024-01"
+
+
+@pytest.mark.parametrize("fee", [None, Decimal("10.25")])
+def test_home_transfer_is_one_event_and_only_fee_is_spending(client, owner, account, fee):
+    other = seed(owner, name="Для покупок", revision=1)
+    day = date(2024, 1, 15)
+    data = entry(account, day, 100)
+    data["source_id"] = data.pop("account_id")
+    post_transfer(owner, **data, destination_id=other.pk, fee=fee, comment="Покупки")
+    summary = client.get("/", {"month": "2024-01"}).context["home"]
+    assert summary["total"] == 1000 - (fee or 0)
+    assert summary["income"] == 0
+    assert summary["spending"] == (fee or 0)
+    assert summary["difference"] == -(fee or 0)
+    (row,) = summary["recent"]
+    assert row["name"] == "Карта → Для покупок"
+    assert (row["amount"], row["fee"], row["comment"]) == (100, fee, "Покупки")
+
+    for hour in range(13, 18):
+        post_income(owner, **entry(account, day, 20, hour))
+    summary = client.get("/", {"month": "2024-01"}).context["home"]
+    assert [item["name"] for item in summary["recent"]] == ["Доход"] * 5
+    assert summary["income"] == 100
+    assert summary["spending"] == (fee or 0)
+    assert summary["difference"] == 100 - (fee or 0)
+    february = client.get("/", {"month": "2024-02"}).context["home"]
+    assert not february["recent"]
+    assert february["spending"] == 0
+    assert february["total"] == summary["total"]
+
+
+def test_transfer_to_excluded_account_reduces_budget_but_only_fee_is_spending(client, owner):
+    source = seed(owner, amount=45_000)
+    target = seed(owner, name="Резерв", revision=1, amount=8_000, in_budget=False)
+    data = entry(source, date(2024, 1, 15), 10_000)
+    data["source_id"] = data.pop("account_id")
+    post_transfer(owner, **data, destination_id=target.pk, fee=100)
+
+    totals = account_overview(owner).totals
+    home = client.get("/", {"month": "2024-01"}).context["home"]
+    assert home["total"] == totals.total == 52_900
+    assert totals.budget == 34_900
+    assert home["spending"] == 100
+    assert home["income"] == 0
 
 
 def test_home_retries_when_a_write_splits_the_read(client, owner, account, monkeypatch):

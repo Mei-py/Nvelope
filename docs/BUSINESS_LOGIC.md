@@ -168,7 +168,7 @@ Keep overdue occurrences distinct from the next scheduled payment. Warn the user
 
 The account balance as of a date is the sum of effective signed movements through that date, including the opening movement once. The stored current balance must match this sum through today. See [MVP architecture](ARCHITECTURE.md) for synchronization and verification (D255).
 
-For actual income and expenses, compare the selected date with today in the budget time zone. Accept any time on today’s date, even if the selected time is later than the current time (D283). Apply the signed movement to the current account balance exactly once when saving, even for a later time today. Keep the entered time in history. Reaching that time has no further balance effect (D284).
+For actual income, expenses and transfers (D314), compare the selected date with today in the budget time zone. Accept any time on today’s date, even if the selected time is later than the current time (D283). Apply the signed movement to the current account balance exactly once when saving, even for a later time today. Keep the entered time in history. Reaching that time has no further balance effect (D284).
 
 With no active accounts, keep planning and history accessible. Require an active account before posting actual transactions. Offer account creation or restoration.
 
@@ -256,7 +256,7 @@ On creating a budget-excluded savings account with an actual positive opening ba
 
 For transfers between two excluded savings accounts, keep savings envelope balances and ordinary unallocated funds unchanged. Move the relevant recorded savings portion between the actual accounts if the transfer includes previously allocated savings. Any unassigned portion remains outside the budget.
 
-If a fee applies, record it as an expense with the selected category and applicable funding source. Suggest the category's default envelope if configured and allow an override. Debit the fee from the source account in addition to the principal. Count only the fee as spending. Preview both account balances including the fee, and save, edit or reverse the linked movements and fee together. A transfer across accounts with different headline-inclusion settings can change the displayed total.
+Record a fee as part of the transfer without assigning or creating an expense category (D311). Envelope funding in 0.3.0 is independent of categories. Debit the fee from the source account in addition to the principal. Count only the fee as spending. Preview both account balances including the fee, and save, edit or reverse the linked movements and fee together. A transfer across accounts with different headline-inclusion settings can change the displayed total.
 
 Allow changes to both accounts, amount, fee, date, time and comment. Preview all affected balances, including accounts removed from the transfer. When deleting, return the principal to the sender, remove it from the recipient and reverse any associated allocation changes. Restore the fee to the sender and its funding source and remove it from reported spending in the same operation.
 

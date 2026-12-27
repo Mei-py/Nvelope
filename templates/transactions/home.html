@@ -30,6 +30,7 @@
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg>
           Доход
         </button>
+        {% include "transactions/transfer_button.html" %}
       </div>
     </section>
 
@@ -66,13 +67,23 @@
       </div>
       {% for row in home.recent %}
         <button type="button" data-home-operation data-open-dialog="operation-{{ row.id }}">
-          {% if row.icon_id %}
+          {% if row.destination %}
+            <span class="catalogue-icon home-transfer-icon" aria-hidden="true"><svg><use href="#transactions"/></svg></span>
+          {% elif row.icon_id %}
             {% include "categories/catalogue_icon.html" with icon_id=row.icon_id color_id=row.color_id only %}
           {% else %}
             <span class="catalogue-icon" aria-hidden="true"><svg><use href="#accounts"/></svg></span>
           {% endif %}
-          <span class="home-name">{{ row.name }}</span>
-          <strong class="{% if row.amount > 0 %}home-credit{% else %}home-debit{% endif %}">{% if row.amount > 0 %}+{% endif %}{{ row.amount|rub }}</strong>
+          {% if row.destination %}
+            <span class="home-direction">{{ row.name }}</span>
+            <span class="home-transfer-amount">
+              <strong>{{ row.amount|rub }}</strong>
+              {% if row.fee %}<small>Комиссия {{ row.fee|rub }}</small>{% endif %}
+            </span>
+          {% else %}
+            <span class="home-name">{{ row.name }}</span>
+            <strong class="{% if row.amount > 0 %}home-credit{% else %}home-debit{% endif %}">{% if row.amount > 0 %}+{% endif %}{{ row.amount|rub }}</strong>
+          {% endif %}
         </button>
       {% empty %}
         <p class="home-empty">
@@ -111,10 +122,20 @@
         <button type="button" class="modal-close" aria-label="Закрыть" data-close>×</button>
       </div>
       <dl class="modal-body">
-        <div><dt>Сумма</dt><dd>{% if row.amount > 0 %}+{% endif %}{{ row.amount|rub }}</dd></div>
+        {% if row.destination %}
+          <div><dt>Сумма перевода</dt><dd class="home-transfer-amount">{{ row.amount|rub }}</dd></div>
+          {% if row.fee %}<div><dt>Комиссия</dt><dd>{{ row.fee|rub }}</dd></div>{% endif %}
+        {% else %}
+          <div><dt>Сумма</dt><dd>{% if row.amount > 0 %}+{% endif %}{{ row.amount|rub }}</dd></div>
+        {% endif %}
         <div><dt>Дата</dt><dd>{{ row.date|date:"d.m.Y" }}</dd></div>
         <div><dt>Время</dt><dd>{{ row.time|time:"H:i" }}</dd></div>
-        <div><dt>Счёт</dt><dd>{{ row.account_name }}</dd></div>
+        {% if row.destination %}
+          <div><dt>Откуда</dt><dd>{{ row.account_name }}</dd></div>
+          <div><dt>Куда</dt><dd>{{ row.destination }}</dd></div>
+        {% else %}
+          <div><dt>Счёт</dt><dd>{{ row.account_name }}</dd></div>
+        {% endif %}
         {% if row.comment %}<div><dt>Комментарий</dt><dd>{{ row.comment }}</dd></div>{% endif %}
       </dl>
     </dialog>

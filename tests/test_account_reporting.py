@@ -18,6 +18,7 @@ from accounts.selectors import account_overview, bank_suggestions
 from accounts.services import create_account, new_creation_key
 from budgets.models import Budget
 from categories.models import SpendingType
+from transactions.models import Transfer
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -149,6 +150,29 @@ def test_verification_counts_signed_movements_through_today(owner, django_assert
     debit.expense_lines.update(amount=160)
     with django_assert_num_queries(1):
         assert verify() == "checked=1 mismatches=0"
+
+
+@pytest.mark.parametrize("with_fee", [False, True])
+def test_verification_checks_transfer_links_even_when_balances_match(owner, with_fee):
+    sender = add(owner, "Основной", 45000)
+    recipient = add(owner, "Для покупок", 8000)
+    stamp = {"effective_date": date(2024, 1, 1), "effective_time": time(14, 30)}
+    outgoing = sender.movements.create(movement_type="transfer_out", amount=-10000, **stamp)
+    incoming = recipient.movements.create(movement_type="transfer_in", amount=10000, **stamp)
+    fee = None
+    if with_fee:
+        fee = sender.movements.create(movement_type="transfer_fee", amount=-100, **stamp)
+    Account.objects.filter(pk=sender.pk).update(current_balance=34900 if with_fee else 35000)
+    Account.objects.filter(pk=recipient.pk).update(current_balance=18000)
+    with pytest.raises(CommandError, match="mismatches=2"):
+        verify()
+    Transfer.objects.create(outgoing=outgoing, incoming=incoming, fee=fee)
+    assert verify() == "checked=2 mismatches=0"
+
+    changed = fee if with_fee else incoming
+    AccountMovement.objects.filter(pk=changed.pk).update(effective_time=time(15))
+    with pytest.raises(CommandError, match="mismatches=2"):
+        verify()
 
 
 @pytest.mark.parametrize("when", ["before_opening", "tomorrow"])

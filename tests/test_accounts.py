@@ -54,7 +54,14 @@ def test_new_budgets_are_empty_and_models_are_private(budget):
     assert not admin.site.is_registered(Account)
     assert not admin.site.is_registered(AccountMovement)
     assert set(AccountType.values) == {"debit", "cash", "savings", "other"}
-    assert MovementType.values == ["opening", "income", "expense"]
+    assert MovementType.values == [
+        "opening",
+        "income",
+        "expense",
+        "transfer_out",
+        "transfer_in",
+        "transfer_fee",
+    ]
 
 
 @pytest.mark.parametrize("kind", ["debit", "cash", "savings", "other"])
