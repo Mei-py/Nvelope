@@ -8,7 +8,7 @@ from django.db.migrations.executor import MigrationExecutor
 
 from access.models import UserPreferences
 from access.services import create_user
-from accounts.models import Account, AccountMovement
+from accounts.models import Account
 from accounts.services import create_account, new_creation_key
 from budgets.models import Budget
 
@@ -21,9 +21,6 @@ def test_catalogue_schema_upgrade_preserves_existing_accounts_and_personal_data(
     initial = [("categories", "0001_initial")]
     empty = [("categories", None)]
     try:
-        executor.migrate(empty)
-        assert tables.isdisjoint(connection.introspection.table_names())
-
         # A previous-version budget has existing accounts and preferences.
         owner = create_user("catalogue_upgrade_example", password="Pine-River-194!")
         client.force_login(owner)
@@ -39,9 +36,13 @@ def test_catalogue_schema_upgrade_preserves_existing_accounts_and_personal_data(
             creation_key=new_creation_key(),
             revision=owner.budget.revision,
         )
+        # Removing the catalogues also removes the new income source FK.
+        old_apps = executor.migrate(empty).apps
+        assert tables.isdisjoint(connection.introspection.table_names())
+        AccountMovement = old_apps.get_model("accounts", "AccountMovement")
         budget_before = Budget.objects.values().get(owner=owner)
         account_before = Account.objects.values().get(pk=account.pk)
-        movement_before = AccountMovement.objects.values().get(account=account)
+        movement_before = AccountMovement.objects.values().get(account_id=account.pk)
         assert movement_before["amount"] == Decimal("123.45")
         password_before = owner.password
         session_before = client.session.session_key
@@ -62,6 +63,6 @@ def test_catalogue_schema_upgrade_preserves_existing_accounts_and_personal_data(
             assert UserPreferences.objects.get(user=owner).theme == "dark"
             assert Budget.objects.values().get(owner=owner) == budget_before
             assert Account.objects.values().get(pk=account.pk) == account_before
-            assert AccountMovement.objects.values().get(account=account) == movement_before
+            assert AccountMovement.objects.values().get(account_id=account.pk) == movement_before
     finally:
         MigrationExecutor(connection).migrate(latest)

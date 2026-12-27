@@ -51,7 +51,7 @@ The [MVP scope](PRD.md) defines included features. Start locally and move to a s
 | Milestone | Working result to verify |
 | --- | --- |
 | 0.1.0 | **Complete.** Sign in, manage accounts, expense categories and income sources, and verify isolation between users. |
-| 0.2.0 | Record income from multiple sources, including daily totals or irregular receipts, expenses and transfers. Check balances against history, reconcile accounts and verify the account balance chart. |
+| 0.2.0 | Record income and expenses, then use the initial Home screen to create the first account, see balances and recent movements and add transactions. Verify transfers, reconciliation, history and the account balance chart. |
 | 0.3.0 | Allocate and reallocate funds, split purchases across envelopes and review movements. |
 | 0.4.0 | Plan a calendar month, compare actuals and copy the plan forward. |
 | 0.5.0 | Fund and withdraw from goals and check progress against the monthly plan. |

@@ -38,7 +38,29 @@ Run `python -m pytest -q tests/test_account_creation.py` after [local setup](ENG
 
 Run `python -m pytest -q tests/test_account_edits.py tests/test_account_reporting.py` after [local setup](ENGINEERING.md#local-checks). The [edit tests](../tests/test_account_edits.py) cover ownership, default replacement, stale and altered confirmations, calendar rollover, rollback and competing writes. The [reporting tests](../tests/test_account_reporting.py) cover independent inclusion switches, group sums, ordering, private suggestions and one-statement diagnostics during concurrent updates.
 
-Run `docker compose exec web python manage.py verify_balances`. A clean run returns zero and prints checked and mismatch counts. Missing openings, future openings or balance discrepancies cause a nonzero exit. The command never repairs rows. A separate command failure also exits nonzero.
+Run `docker compose exec web python manage.py verify_balances`. A clean run returns zero and prints checked and mismatch counts. Missing openings, movements before opening, future dates or balance discrepancies cause a nonzero exit. The command never repairs rows. A separate command failure also exits nonzero.
+
+## Cash movement storage (2.2)
+
+With the [local settings](ENGINEERING.md#local-checks) loaded, inspect the SQL with `python manage.py sqlmigrate accounts 0002` and `python manage.py sqlmigrate transactions 0001`. Run `python manage.py migrate --plan`, `python manage.py migrate --noinput`, `python manage.py migrate --check` and `python manage.py verify_balances`.
+
+Run `python -m pytest -q tests/test_cash_models.py tests/test_account_reporting.py tests/test_account_opening_view.py tests/test_catalogue_migrations.py` against disposable PostgreSQL. Check signed movements, source ownership, active parent scope, category protection, line amounts, duplicate submission keys and guarded rollback. The [migration test](../tests/test_cash_models.py) checks opening data across downgrade and upgrade. The local upgrade preserved five accounts and five opening movements with zero balance mismatches. Separate runs of `python -m pytest -q -m "not browser"` and `python -m pytest -q -m browser --browser-channel msedge` passed 405 server tests and 58 browser tests.
+
+## Cash posting (2.3)
+
+Run `python -m pytest -q tests/test_posting.py tests/test_cash_models.py tests/test_account_reporting.py` on disposable PostgreSQL. Cover backdated purchases, later times today, optional sources, a separate income while an expense is pending, overdraft confirmation, used categories, invalid history and rollback after the final insert. Race two purchases at the same revision. With one shared key both callers recover the same movement. With distinct keys only one succeeds and the other must refresh. Check that changing the payload under a used key fails.
+
+Local stage 2.3 runs passed 448 server tests and 58 Edge browser tests. Browser coverage concerns existing screens. Cash entry forms are pending.
+
+## Expense entry (3)
+
+Run `python -m pytest -q tests/test_expense_form.py --browser-channel msedge` with the local settings loaded. The [suite](../tests/test_expense_form.py) covers ownership, CSRF, category ordering, decimal projections, revision conflicts, repeated entry, a lost response after commit, mobile overdraft confirmation, switching accounts, inline account and category creation, subcategory search and missing income with a new source. Verify that an unavailable reference leaves the income draft editable and that cancelling a purchase keeps saved income. Compare the [four screenshots](UI_UX.md#quick-expense-entry) at 1366 × 768 and 390 × 844.
+
+## Income entry (4)
+
+Run `python -m pytest -q tests/test_income_form.py tests/test_expense_form.py --browser-channel msedge`. Verify source ranking, optional sources, balance projections, ownership, CSRF, lost responses, a delayed editor request and cancellation after inline creation. Recheck missing income from an expense, including manual time entry. Compare both themes at 1366 × 768 and 390 × 844 and check scrolling at 320 × 640.
+
+The full local runs passed 478 server tests and 67 browser tests. Final review added a concurrent archive scenario. The subsequent combined form run passed 40 tests, including ten browser scenarios. If a selected income source becomes unavailable while a draft is open, require a replacement or an explicit choice of “Без источника” before posting.
 
 ## Catalogue models and migrations (4.8)
 
@@ -124,7 +146,7 @@ The isolated Compose image loaded both JSON catalogues (15 groups, 482 icons and
 **Stages 4.11.4–4.11.5 verification.** The [action endpoint tests](../tests/test_catalogue_action_views.py) and [browser tests](../tests/test_catalogue_action_interactions.py) cover owner scoping, CSRF, signed previews, stale confirmations, repeated requests, selective branch restoration, multiple name conflicts, category deletion, source restoration, dirty editor cancellation, dropped responses, both themes and mobile widths of 320 and 390 px.
 
 - Verify that the personal MVP starts with an empty expense category list and supports manual creation. Check unique names across both levels, valid icon and color IDs, two-level nesting and inherited parent colors and spending types. Expense presets are deferred (D272).
-- Verify that a new income source starts with a blank name and unselected icon and color. Require all three fields, show the neutral preview, and keep the saved style on rename and restoration (D273). Creating a source must create no schedule or estimate. Repeat for inline creation when income entry ships.
+- Verify that a new income source in Settings starts with a blank name and unselected icon and color. Require all three fields, show the neutral preview, and keep the saved style on rename and restoration (D273). Creating a source must create no schedule or estimate. Repeat for inline creation without a search. Check the editable name exception for creation from search (D290).
 - Reject blank source names and case or spacing variants of active duplicates and “Без источника”. Test concurrent creation, rename, archived name reuse and restoration conflicts. Allow distinct Е and Ё, other owners and matching expense category names. Verify inline entry offers the existing source when available (D254).
 
 
@@ -323,7 +345,7 @@ Check the limit and one character beyond it for each 100, 150 and 1,000 characte
 - Reconcile excluded savings of 50,000 RUB with 45,000 RUB assigned to an observed 40,000 RUB. Require a 5,000 RUB assignment reduction after using free funds. Verify comparison links alone cause no movement.
 - Test manual settlement, overdraft settlement and individual scheduled replacements. Test the embedded transfer and bulk replacement in version 1.0.
 - Verify newest-first archive order, no balance column or archive search field in the MVP and the empty archive message. Open a row and inspect the read-only chart and history. Verify restoration replaces financial actions. Test confirmation and cancellation from both entry points. Require a replacement name only on conflict. Restore with no other active account and check zero balance, settings and default status.
-- Open details from both modes after concealing balances. Verify visible amounts, preselected actions, filtered running balances and all five chart ranges. Include 10,000 and −2,000 RUB in the headline total and expect 8,000 RUB. Reject a posting before opening and offer a warned date correction.
+- Open details from both modes after concealing balances. Verify visible amounts, preselected actions, today’s balance while filtering history, explicit balance lookup by date and all five chart ranges. Include 10,000 and −2,000 RUB in the headline total and expect 8,000 RUB. Reject a posting before opening and offer a warned date correction.
 
 ## Income entry
 
@@ -347,7 +369,7 @@ Check the limit and one character beyond it for each 100, 150 and 1,000 characte
 - In both themes, check six labeled tiles in one row, a mint outline and tint on the selection and branching arrows for splitting. Compare “Сейчас” and “Будет” in “После покупки”. Check normal text for positive balances and red for a negative projected account balance.
 - Save using a parent category alone. Check an envelope with one linked category and another with several. Verify selection and ordering, allow overrides and require a funding choice when neither a default nor an originating envelope applies.
 - With 25,000 RUB in the account, 8,000 RUB in an eligible grocery envelope and 2,300 RUB available today, preview a 1,500 RUB purchase today. Expect 23,500 RUB, 6,500 RUB and 800 RUB. Change amount, account and envelope and verify projections refresh without posting. Cancel and check original balances.
-- Expand a split and check the calculated total. Save and add another expense. Verify only the account and date carry over among the main fields. On a failed save preserve the input. On ordinary success verify one posting, refreshed totals, closed modal and “Расход добавлен”.
+- Expand a split and check the calculated total. Save and add another expense. Verify the account and date carry over and the purchase details clear. At 14:25, save a purchase dated today at 09:10 and check the next form shows 14:25. Repeat with yesterday at 09:10 and check the next form shows yesterday at 09:10. Verify the time is editable in both cases (D282). On a failed save preserve the input. On ordinary success verify one posting, refreshed totals, closed modal and “Расход добавлен”.
 
 ## Transactions list
 
@@ -456,6 +478,24 @@ Check these examples against the [business rules](BUSINESS_LOGIC.md).
 | Pay for groceries from two accounts | Both purchases reduce the shared grocery envelope once each. |
 | Open an eligible account with 85,000 RUB | 85,000 RUB becomes allocatable. Period income stays unchanged. |
 | Spend 1,000 RUB from an ordinary account holding 500 RUB | Require confirmation before recording the negative balance. |
+| Enter a 1,000 RUB expense against 800 RUB (D277) | Show −200 RUB. Confirm directly to post once at −200 RUB. In a separate run, add 300 RUB income to the same account. Return to the intact expense draft with 1,100 RUB current and 100 RUB projected. Save once and verify 100 RUB. Repeat with 100 RUB income and require explicit confirmation of −100 RUB. |
+| Cancel the 1,000 RUB expense after adding 300 RUB income to an account holding 800 RUB (D278) | Reload the account. Verify a balance of 1,100 RUB, one receipt of 300 RUB and no purchase or debit. |
+| Enter a 1,000 RUB purchase dated yesterday with 800 RUB yesterday and 5,000 RUB received today (D279) | Preview 5,800 RUB now and 4,800 RUB after saving. Save without an overdraft prompt. Show 4,800 RUB on the account even when filtering history to yesterday. Verify −200 RUB only in analytics or when explicitly requesting yesterday’s balance. |
+| Start a purchase yesterday at 18:00 on a non-default account and select “Добавить доход” (D280) | Verify the same account and yesterday’s date. Require a time before saving. Enter 15:30 and verify the receipt is recorded at 15:30 and the expense draft still shows 18:00. |
+| Open standalone income and expense forms at 14:25 (D281) | Verify today at 14:25 in each form. Change the date to yesterday and verify 14:25. Enter 09:10 manually and change the date back to today. Verify 09:10. |
+| At 14:00, enter income and an expense dated today at 18:00 (D283) | Accept both entries without a future-date warning. Verify both retain 18:00 after saving. Repeat with tomorrow’s date and verify neither posts as an actual movement. |
+| At 14:00, save a 500 RUB expense dated today at 18:00 against 2,000 RUB (D284) | Verify 1,500 RUB immediately and after reload. At 18:00 and 18:01 verify 1,500 RUB and one expense at 18:00. Repeat independently with 500 RUB income and expect 2,500 RUB throughout. |
+| Submit two independently entered 500 RUB purchases with all fields identical (D285) | Save both without a duplicate warning. Verify two expenses and a 1,000 RUB debit in total. Retry the second submission after a lost response and verify the same two expenses and total. Repeat for income and verify a 1,000 RUB credit in total. |
+| Start an expense with an empty category list (D286) | Enter an amount, a non-default account, a past date, a manually edited time and a comment. Select “Создать категорию” and save a category. Verify automatic selection, all other draft fields intact and no debit until the expense is saved. Repeat with existing categories and a manual funding choice when available. |
+| Create an income source from an income draft (D287) | Enter an amount, a non-default account, a past date, a manual time and a comment. Save a source with a name, icon and color. Verify the new source is selected and all other fields are intact. Save the receipt and verify one credit linked to that source. |
+| Save income without a source (D287) | Repeat with an empty and a populated source list. Verify one credit per save, no source link, no new catalogue entry and one contribution per receipt to “Без источника”. |
+| Save a new category from an expense draft, then cancel the expense. Repeat with a new source from an income draft (D288) | Reload Settings and verify each saved entry appears once. Select each in a fresh form. Verify no transaction was posted and the account balance stayed the same. |
+| With an active “Продукты” category, enter “  продукты  ” while creating a category from an expense (D289) | Offer “Выбрать «Продукты»”. Select it and verify the original entry is selected, other draft fields survive and no duplicate is created. Repeat for an active subcategory. Exclude archived entries and entries from other budgets from suggestions. |
+| Search for “Ветеринар” in expenses and “Подработка” in income with no matches (D290) | Choose creation in each form. Verify the name matches the search text and styling starts unselected. Edit each name, complete the required fields and save. Verify the edited name is selected in the original draft with other inputs preserved. |
+| Create a category from an expense and switch to “Подкатегория” (D291) | Verify the same switch as in Settings. Try a typed name, a name copied from search and a name edited after search. Verify the current value survives the switch and parent selection. Save under an active parent and verify the subcategory is selected in the intact expense draft. |
+| Start an expense without an account (D292) | Enter 350 RUB, a category, date, manual time and comment. Create the first account with an eligible opening balance of 1,000 RUB on the same date. Verify the selected account and intact draft, with 1,000 RUB current and 650 RUB projected. Save the expense and verify one debit and a 650 RUB balance. |
+| Create the first account from an income or expense draft dated May 10 when today is May 12 (D293) | Test both forms independently. Verify the opening date defaults to May 10. Accept May 10 or May 1 and keep the draft dated May 10. Reject May 11 even though it is in the past. |
+| Open first-account creation from income and expense dated May 10 (D294) | On May 10 verify the hint asks for the balance before the transaction. Switch the opening date to May 1 and verify the hint asks for the balance on the opening date. Switch back to May 10 and verify the original hint returns. |
 | Reconcile 15,350 RUB against 14,850 RUB | Record a separate −500 RUB adjustment if confirmed. |
 | Transfer 10,000 RUB between two included accounts | Income, expenses, envelope balances and total funds stay unchanged. |
 | Add a 100 RUB fee to that transfer | Source falls by 10,100 RUB, destination rises by 10,000 RUB. Expense and envelope debit are each 100 RUB. |

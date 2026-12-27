@@ -17,7 +17,7 @@ Use [engineering rules](ENGINEERING.md) throughout. The [verification scenarios]
    - **Stage 3.10 (D240).** The [palette](../shared/palette.json) stores all 80 colors in display order with nested light and dark shades. Keep IDs as two-digit strings so saved selections retain leading zeros.
 4. **Accounts and categories.** Follow the [stage plan](#block-4-stages) for personal budgets, accounts, dated opening movements, expense categories, income sources and both catalogues.
 
-**Open question.** When should the first Home screen ship? The full dashboard and reports are scheduled for 0.7.0. An earlier Home with account creation and recent movements in 0.2.0 is a proposal for owner review.
+**Home delivery.** The first Home screen follows income and expense entry in 0.2.0 (D276). The full dashboard and reports follow in 0.7.0.
 
 ### Block 4 stages
 
@@ -81,9 +81,20 @@ Django modules: `budgets` (Budget), `accounts` (Account, AccountMovement) and `c
 
 ## 0.2.0 · Cash movements
 
-1. **Posting.** Reassess a separate Submission table for retry protection (D268). Build atomic writes, ownership checks, duplicate submission protection and balance reconstruction. Record income and single-line expenses from available funds. Exercise retries and concurrent edits. Return to income entry after creating a missing account.
-2. **Account operations.** Add transfers, fees, reconciliation, adjustments, balance history, chart and account archive. Test a transfer with a fee and a reconciliation difference. Verify that only the fee affects spending.
-3. **History.** Implement date navigation, search, filters, daily totals and supported edits and deletions. Verify totals over all matching rows and reversal of linked changes. Extend history with split lines in 0.3.0.
+**Stage 2.1.** The owner selected [option B](DATABASE.md#cash-movements-in-020) for expense lines and submission tracking (D297).
+
+**Stage 2.2.** Models and migrations are implemented and [locally verified](TESTING.md#cash-movement-storage-22).
+
+**Stage 2.3.** Atomic posting, balance checks and updates, overdraft confirmation and retry handling are [locally verified](TESTING.md#cash-posting-23).
+
+**Stage 3.** Expense entry is available under Operations. It includes a balance preview, repeated entry, first-account and category creation, explicit overdraft confirmation and a separate missing-income save. See [verification](TESTING.md#expense-entry-3) and [screenshots](UI_UX.md#quick-expense-entry). The owner verified expense entry locally.
+
+**Stage 4.** Standalone income and missing income now share the [income dialog](UI_UX.md#income-entry). The owner can record income without a source, create an account or source inline and preview the resulting balance. [Local verification](TESTING.md#income-entry-4) is complete. The owner approved merging income and expenses after successful CI checks. The initial Home screen is next.
+
+1. **Income and expenses.** Build atomic writes, ownership checks, duplicate submission protection and balance reconstruction. Record income and single-line expenses. Test missing income entry from an expense draft and explicit overdraft confirmation (D277), retries and concurrent edits. Resume income or expense entry after first-account creation (D218, D292). Preserve the expense draft and select the new account.
+2. **Initial Home (D276).** Offer first-account creation, account balances, recent movements and quick income and expense entry. Refresh the affected amounts and list after saving.
+3. **Account operations.** Add transfers, fees, reconciliation, adjustments, balance history, chart and account archive. Test a transfer with a fee and a reconciliation difference. Verify that only the fee affects spending.
+4. **History.** Implement date navigation, search, filters, daily totals and supported edits and deletions. Verify totals over all matching rows and reversal of linked changes. Extend history with split lines in 0.3.0.
 
 ## 0.3.0 · Envelopes and funding
 

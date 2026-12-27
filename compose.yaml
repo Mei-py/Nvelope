@@ -1,6 +1,20 @@
+x-runtime: &runtime
+  restart: unless-stopped
+  logging:
+    driver: local
+    options:
+      max-size: "5m"
+      max-file: "3"
+
 services:
   db:
+    <<: *runtime
     image: postgres:17
+    configs:
+      - source: service_log
+        target: /service-log.sh
+    entrypoint: ["bash", "/service-log.sh", "db", "docker-entrypoint.sh"]
+    command: ["postgres", "-c", "log_min_error_statement=panic", "-c", "log_error_verbosity=terse"]
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
@@ -9,6 +23,7 @@ services:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - db_logs:/var/log/nvelope
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 3s
@@ -16,7 +31,10 @@ services:
       retries: 20
 
   web:
+    <<: *runtime
     build: .
+    volumes:
+      - web_logs:/var/log/nvelope
     environment:
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY}
       POSTGRES_DB: ${POSTGRES_DB}
@@ -37,3 +55,9 @@ services:
 
 volumes:
   pgdata:
+  db_logs:
+  web_logs:
+
+configs:
+  service_log:
+    file: ./service-log.sh

@@ -1,0 +1,6 @@
+.transaction-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.transaction-actions .btn { flex: 0 1 auto; }
+@media (max-width: 480px) {
+  .transaction-actions .btn { flex: 1 1 100%; }
+}
+#opening-hint { grid-column: 1 / -1; }

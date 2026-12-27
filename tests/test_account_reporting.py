@@ -1,5 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date
+from datetime import date, time, timedelta
 from decimal import Decimal
 from io import StringIO
 
@@ -17,6 +17,7 @@ from accounts.models import Account, AccountMovement
 from accounts.selectors import account_overview, bank_suggestions
 from accounts.services import create_account, new_creation_key
 from budgets.models import Budget
+from categories.models import SpendingType
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -124,6 +125,46 @@ def test_verification_sees_all_budgets_and_archives_in_one_select(owner, django_
     add(create_user("ira_example"), "Карта", "0.01")
     with django_assert_num_queries(1):
         assert verify() == "checked=3 mismatches=0"
+
+
+def test_verification_counts_signed_movements_through_today(owner, django_assert_num_queries):
+    row = add(owner, "Основной", 100)
+    today = row.budget.local_date()
+    row.movements.create(
+        movement_type="income", effective_date=today, effective_time=time(23, 59), amount=50
+    )
+    debit = row.movements.create(
+        movement_type="expense", effective_date=today, effective_time=time(10), amount=-160
+    )
+    Account.objects.filter(pk=row.pk).update(current_balance=-10)
+    with pytest.raises(CommandError, match="mismatches=1"):
+        verify()
+    category = row.budget.expense_categories.create(
+        name="Продукты", color_id="01", icon_id="home-house", spending_type=SpendingType.EVERYDAY
+    )
+    debit.expense_lines.create(category=category, amount=160)
+    debit.expense_lines.update(amount=159)
+    with pytest.raises(CommandError, match="mismatches=1"):
+        verify()
+    debit.expense_lines.update(amount=160)
+    with django_assert_num_queries(1):
+        assert verify() == "checked=1 mismatches=0"
+
+
+@pytest.mark.parametrize("when", ["before_opening", "tomorrow"])
+def test_verification_rejects_misdated_activity_even_when_balance_matches(owner, when):
+    row = add(owner, "Основной", 100)
+    day = (
+        date(2019, 12, 31)
+        if when == "before_opening"
+        else row.budget.local_date() + timedelta(days=1)
+    )
+    row.movements.create(
+        movement_type="income", effective_date=day, effective_time=time(12), amount=5
+    )
+    Account.objects.filter(pk=row.pk).update(current_balance=105)
+    with pytest.raises(CommandError, match="mismatches=1"):
+        verify()
 
 
 def test_verification_reports_only_counts_and_never_repairs(owner, django_assert_num_queries):

@@ -97,7 +97,7 @@ def _draft(budget: Budget, category: ExpenseCategory | None = None) -> JsonRespo
         data["actions"] = {
             "archive_url": reverse("category_archive", args=[category.pk]),
             "delete_url": reverse("category_delete", args=[category.pk]),
-            "can_delete": not category.children.exists(),
+            "can_delete": not category.children.exists() and not category.expense_lines.exists(),
         }
     return JsonResponse(data)
 
@@ -145,7 +145,8 @@ def _submit(
     except ValidationError as error:
         return _validation_response(form, error)
 
-    messages.success(request, message)
+    if request.headers.get("X-Inline-Create") != "1":
+        messages.success(request, message)
     return JsonResponse({"message": message, "category_id": str(saved.pk)}, status=status)
 
 
@@ -216,7 +217,8 @@ def _source_submit(
     except ValidationError as error:
         return _validation_response(form, error)
 
-    messages.success(request, message)
+    if request.headers.get("X-Inline-Create") != "1":
+        messages.success(request, message)
     return JsonResponse({"message": message, "source_id": str(saved.pk)}, status=status)
 
 

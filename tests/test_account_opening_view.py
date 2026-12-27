@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 from decimal import Decimal
 
 import pytest
@@ -171,16 +171,22 @@ def test_invalid_and_changed_proposals_leave_opening_untouched(client, cards):
     assert snapshot(primary) == after_edit
 
 
-@pytest.mark.parametrize("damage", ["missing", "drift"])
+@pytest.mark.parametrize("damage", ["missing", "drift", "posted"])
 def test_confirmation_rechecks_opening_eligibility(client, cards, damage):
     primary, _ = cards
     url = opening_url(primary)
     data = draft(client, primary)
     preview = client.post(url, data).json()
-    # Stage 4 only permits opening movements. Corrupt/missing history exercises
-    # unavailable corrections without introducing future movement types.
     if damage == "missing":
         primary.movements.all().delete()
+    elif damage == "posted":
+        primary.movements.create(
+            movement_type=MovementType.INCOME,
+            amount=1,
+            effective_date=ORIGINAL_DATE,
+            effective_time=time(10),
+        )
+        Account.objects.filter(pk=primary.pk).update(current_balance=primary.current_balance + 1)
     else:
         Account.objects.filter(pk=primary.pk).update(current_balance=1)
     before = snapshot(primary)

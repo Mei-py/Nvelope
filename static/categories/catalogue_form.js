@@ -26,6 +26,26 @@ function setupCatalogueForm(dialog, options) {
   let refreshRequired = false;
   let initializing = false;
   let opener = null;
+  let inline = null;
+  const existing = document.createElement("button");
+  existing.type = "button";
+  existing.className = "btn btn-secondary";
+  existing.hidden = true;
+  name.closest(".field").append(existing);
+  existing.addEventListener("click", () => {
+    dialog.close();
+    inline.done(existing.value);
+  });
+
+  dialog.addEventListener("create-inline", ({ detail }) => {
+    inline = detail;
+    opener = document.activeElement;
+    prepareDraft(detail.data, form.action);
+    name.value = detail.search || "";
+    refreshValidation();
+    dialog.showModal();
+    name.focus();
+  });
 
   // Keep pasted names intact so their length can be validated without truncation.
   name.removeAttribute("maxlength");
@@ -76,6 +96,13 @@ function setupCatalogueForm(dialog, options) {
 
   function refreshValidation() {
     const styleComplete = options.updatePreview(controls);
+    const match = inline?.items.find(item =>
+      item.name.toLocaleLowerCase("ru") === displayName().toLocaleLowerCase("ru"));
+    existing.hidden = !match;
+    if (match) {
+      existing.textContent = "Выбрать «" + match.name + "»";
+      existing.value = match.id;
+    }
     const allErrors = { ...errors, ...localErrors() };
     const fields = Object.fromEntries(Object.entries(allErrors).filter(([field]) => knownField(field)));
     const others = Object.entries(allErrors).filter(([field]) => !knownField(field)).flatMap(([, entries]) => entries);
@@ -185,6 +212,7 @@ function setupCatalogueForm(dialog, options) {
 
   dialog.addEventListener("close", () => {
     if (!opener) return;
+    inline = null;
     const previous = opener;
     opener = null;
     previous.focus();
@@ -200,11 +228,16 @@ function setupCatalogueForm(dialog, options) {
     refresh.textContent = label;
     refreshValidation();
     feedback.scrollIntoView({ block: "nearest" });
+    if (inline) return;
     showCatalogueRecovery(label === "Проверить список" ? "uncertain" : "stale", message, () => location.reload(), refresh);
   }
 
   refresh.addEventListener("click", () => {
-    confirmDiscard(() => location.reload());
+    confirmDiscard(() => {
+      if (!inline) return location.reload();
+      dialog.close();
+      inline.done();
+    });
   });
 
   form.addEventListener("submit", async event => {
@@ -221,7 +254,7 @@ function setupCatalogueForm(dialog, options) {
     let saved = false;
     try {
       const response = await fetch(form.action, {
-        method: "POST", body, headers: { "Accept": "application/json", "X-Requested-With": "XMLHttpRequest" },
+        method: "POST", body, headers: { ...(inline ? {"X-Inline-Create": "1"} : {}), "Accept": "application/json", "X-Requested-With": "XMLHttpRequest" },
         redirect: "error", signal: AbortSignal.timeout(15000),
       });
       if (response.status === 422) {
@@ -233,6 +266,11 @@ function setupCatalogueForm(dialog, options) {
       } else if (response.status === (editing ? 200 : 201)) {
         const result = await response.json();
         if (typeof result.message !== "string") throw new Error("Invalid save response");
+        if (inline) {
+          dialog.close();
+          inline.done(result[options.recordKey + "_id"]);
+          return;
+        }
         saved = true;
         location.reload();
       } else {

@@ -29,6 +29,8 @@ def _prepare_delete(
         raise ValidationError(
             {"category": "Категорию с активными или архивными подкатегориями удалить нельзя."}
         )
+    if target.expense_lines.exists():
+        raise ValidationError({"category": "Категорию с расходами удалить нельзя."})
     preview = build_category_preview(
         budget, target.pk, "delete", [target], {target.pk: target.name}
     )

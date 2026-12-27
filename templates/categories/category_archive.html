@@ -7,7 +7,7 @@
       <div class="catalogue-archive-group">
         {% include "categories/archived_category_row.html" with category=group.category can_delete=group.can_delete children_count=group.children|length color_id=group.category.color_id only %}
         {% for child in group.children %}
-          {% include "categories/archived_category_row.html" with category=child parent=group.category parent_archived=True can_delete=True color_id=group.category.color_id only %}
+          {% include "categories/archived_category_row.html" with category=child parent=group.category parent_archived=True can_delete=child.can_delete color_id=group.category.color_id only %}
         {% endfor %}
         {% if group.children %}
           <p class="catalogue-archive-note">Сначала восстанови «{{ group.category.name }}». Подкатегории, архивированные ранее, останутся в архиве.</p>

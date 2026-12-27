@@ -381,11 +381,11 @@ Open the existing account details page in read-only mode from a row. Keep the ch
 
 ### Account details
 
-Open a dedicated page from a card or table row. Show the account card, last check date, “Расход”, “Доход”, “Перевод” and “Сверить баланс”. Preselect the account. Put edit and archive in the secondary menu. Reuse searchable transaction history filtered to the account, with period selection, filters and the balance after each movement. Provide a line chart for seven days, one month, three months, one year or a custom range. Keep global and individual concealment temporary on the overview. Open details with visible amounts.
+Open a dedicated page from a card or table row. Show the account card, last check date, “Расход”, “Доход”, “Перевод” and “Сверить баланс”. Preselect the account. Put edit and archive in the secondary menu. Reuse searchable transaction history filtered to the account, with period selection, filters and today’s balance. Show a past balance only in analytics or on explicit request for a date (D279). Provide a line chart for seven days, one month, three months, one year or a custom range. Keep global and individual concealment temporary on the overview. Open details with visible amounts.
 
 Default the chart to the last seven days and history to the current calendar month. Changing one period preserves the other. Show transfers in blue with a minus for outgoing and a plus for incoming amounts.
 
-**Q692, Q694–Q695 approved behavior.** Place the card beside the chart above history. The [light layout](design/account-details-light-v2.png) and [matching dark preview](design/account-details-dark-v2.png) show “Поступило” and “Списано” in day headers. Omit zero amounts. Follow the [daily account totals rules](BUSINESS_LOGIC.md#history-and-corrections). The MVP shows running balances in history. Date and closing balance tooltips on hover or tap are deferred beyond the MVP.
+**Q692, Q694–Q695 approved behavior.** Place the card beside the chart above history. The [light layout](design/account-details-light-v2.png) and [matching dark preview](design/account-details-dark-v2.png) show “Поступило” and “Списано” in day headers. Omit zero amounts. Follow the [daily account totals rules](BUSINESS_LOGIC.md#history-and-corrections). D279 supersedes the running balance column. Filtering movements by date keeps the current account balance visible. Date and closing balance tooltips on hover or tap are deferred beyond the MVP.
 
 ## Return after inactivity (version 1.0)
 
@@ -433,15 +433,35 @@ For credit cards, show the credit limit, outstanding debt, own funds, available 
 
 ## Transaction entry
 
-Disable repeat submission while saving. On connection loss, keep the form populated, communicate the uncertain save status and offer a retry that checks the previous result. If another device changed the balance, show current figures and any new shortfall.
+**Opening date for the first account (D293).** When opening account creation from an income or expense draft, prefill the opening date with the date shown in that draft. Allow the same date or any earlier date. If the opening date is later, explain the limit beside the field. Keep the transaction date intact when returning to the draft.
+
+**Opening balance hint (D294).** Below the opening balance field, show “Сколько денег было на счёте до этой операции” when the dates match. For an earlier opening date, show “Сколько денег было на счёте на дату открытия счёта”. Update the hint whenever the opening date changes.
+
+**Creating an entry from search (D290).** When a category or income source search returns no matches, offer the corresponding create action. On selection, prefill the editable name with the search text. Apply the usual validation to the final name.
+
+**Date and time (D281).** When opening a standalone income or expense form, initialize the date and time to the current local date and time. Changing the date preserves the displayed time, including a manually entered value. Allow editing the time independently. For missing income started from an expense, follow D280. Allow any time today, including a later time, without a future-date warning (D283). For a later time today, refresh the balance immediately after saving and show the selected time in history (D284).
+
+Disable repeat submission while saving. On connection loss, keep the form populated, communicate the uncertain save status and offer a retry that checks the previous result. If another device changed the balance, show current figures and any new shortfall. Accept a new entry with identical values without a duplicate warning or additional confirmation (D285).
+
+**Canceling a transaction (D288).** Keep any category or income source already saved from the form available in Settings and in the next transaction picker. Discard only the unsaved transaction.
 
 Offer income, expense and transfer in quick actions. Expose other event types in their relevant views. Version 1.0 adds reusable purchase templates.
 
 ### Quick expense entry
 
+**0.2.0 implementation, stage 3.** Open “Операции” → “Добавить расход”. Edge screenshots with fictional data show the laptop in [light](design/expense-020-light-1366.png) and [dark](design/expense-020-dark-1366.png) themes and the phone in [light](design/expense-020-light-390.png) and [dark](design/expense-020-dark-390.png) themes. Six shortcuts fit in one row on a laptop and two rows on a phone. This release shows only the account in the preview. Split lines, funding and envelope projections belong to later releases.
+
+**Mobile expense actions (D295).** Place “Отмена” on the left and “Сохранить” on the right. Put “Сохранить и добавить ещё” across the full width below them in both themes.
+
+**First account (D292).** With no active account, offer “Создать первый счёт” inside the expense form. After saving the account, return to the expense draft with that account selected. Preserve all other entered values and refresh the balance preview.
+
+**Inline category creation (D286).** Offer “Создать категорию” even when the category list is empty. After saving the category, return to the expense draft with the new category selected. Preserve every other field, including the amount, account, date, time, funding choice and comment. If the name matches an active category or subcategory in the same budget, show its saved name and offer “Выбрать «Продукты»” using the matching name. On selection, return to the intact expense draft with that entry selected (D289).
+
+Use the Settings “Категория” / “Подкатегория” switch (D291). When switching to “Подкатегория”, retain the current name exactly as entered, including any edits to the search text (D290). Require an active parent and select the saved subcategory in the expense draft (D286).
+
 Show up to six named category tiles in one row. Give the selected tile a mint outline and subtle tint. Use branching arrows for “Разделить расход”. In “После покупки”, compare the paying account, affected envelopes and “Доступно сегодня” under “Сейчас” and “Будет”. Use the main text color for ordinary balances and red for negative values.
 
-[Light](design/expense-entry-light-v2.png) and [dark](design/expense-entry-dark.png) expense forms.
+Later expense designs with envelope features are shown in [light](design/expense-entry-light-v2.png) and [dark](design/expense-entry-dark.png) themes.
 
 With no envelopes, preselect unallocated funds for an eligible account and require category selection. If unallocated funds fall short, show the uncovered amount and require explicit envelope funding before saving. For an empty envelope, offer standard deficit coverage with unallocated funds first. Follow the [expense rules](BUSINESS_LOGIC.md#expense-details-and-tags).
 
@@ -453,7 +473,9 @@ Show up to six frequent categories with icons and names alongside the full searc
 
 Show current and projected account balance, affected envelope balances and today's available amount. Refresh projections as the amount, account or funding changes. Follow the [expense rules](BUSINESS_LOGIC.md#expense-details-and-tags) and [daily allowance rules](BUSINESS_LOGIC.md#daily-allowance).
 
-**Q551–Q553.** Start with one line. “Разделить расход” reveals amounts, categories and funding sources for each line and a live calculated total. After a successful ordinary save, close the modal, refresh affected values on the current page and briefly show “Расход добавлен”. After a successful “Сохранить и добавить ещё”, keep the form open with the account and date, clearing the amount, category, funding choice and comment.
+**Q551–Q553.** Start with one line. “Разделить расход” reveals amounts, categories and funding sources for each line and a live calculated total. After a successful ordinary save, close the modal, refresh affected values on the current page and briefly show “Расход добавлен”. After a successful “Сохранить и добавить ещё”, keep the form open with the account and date, clearing the amount, category, funding choice and comment. For the next expense, set the time to the current time if the retained date is today. For a past date, keep the time of the saved purchase. Let the user edit either value manually (D282).
+
+**Account shortfall (D277, D279).** For backdated entries, “Сейчас” and “Будет” both refer to today. Ask for overdraft confirmation only if today’s projected account balance is negative. Show the projected negative amount and offer “Сменить счёт”, “Добавить доход” and explicit confirmation of the expense with the negative balance. After saving income, restore the populated expense form and refresh its preview. Let the user review and save the expense separately. If the user cancels the expense after saving income, show the balance including that income (D278).
 
 ### Split purchases and expense defaults
 
@@ -471,13 +493,23 @@ Show the calculated total for manual comparison with the receipt. Omit the separ
 
 ### Income entry
 
+**Stage 4 implementation.** Open “Операции” → “Добавить доход”. The same dialog handles a missing receipt from an expense. Select a source again to clear it or choose “Без источника” in the picker. Edge screenshots with fictional data show the laptop in [light](design/income-020-light-1366.png) and [dark](design/income-020-dark-1366.png) themes and the phone in [light](design/income-020-light-390.png) and [dark](design/income-020-dark-390.png) themes. The preview in 0.2.0 covers the receiving account.
+
+**Approved for 0.2.0 (D296).** Laptop [light](design/income-entry-020-laptop-light.png) and [dark](design/income-entry-020-laptop-dark.png). Phone [light](design/income-entry-020-mobile-light.png) and [dark](design/income-entry-020-mobile-dark.png). Show up to six optional source shortcuts in one row on laptops and two rows of three on phones. Highlight the amount in green. Show the current and projected account balance above “Отмена” and “Сохранить”. The examples use fictional user-created sources.
+
+**Later MVP features.** Use the following references for payout matching and allocation as those features ship.
+
 The [light income form](design/income-entry-light.png) uses named source tiles and a clock beside the date. Place “Связать с выплатой” below the tiles. Hide the entire row when the selected source has no open payout or no source is selected.
 
 [Dark income form](design/income-entry-dark.png) and [inline partial payment](design/income-partial-light.png). The partial example shows the state after choosing “Жду остаток”. Initially neither option is selected.
 
 Open a centered dialog with a large, focused amount field and green accent. Show the optional source, receiving account, date and optional comment. Default to the primary account or the account that opened the form. Preview current and projected account and unallocated balances. For excluded accounts show “Доход будет учтён в статистике, но не будет доступен для распределения по конвертам.”
 
-Show up to six sources ranked by receipt count over the last 90 days, breaking ties by latest use. Fill remaining slots with the newest sources without duplicates. Allow inline creation with the same manual name, icon and color selection as in Settings (D273). For duplicate names, offer the existing active source. Explain that “Без источника” is reserved. Request a new name when restoring a source whose name is taken. Users may set frequency and estimates later or record income without a source.
+When opened via “Добавить доход” from an expense draft, prefill the paying account and expense date. Show an empty, required time field. Keep the original expense timestamp when returning to the draft (D280).
+
+Show up to six sources ranked by receipt count over the last 90 days, breaking ties by latest use. Fill remaining slots with the newest sources without duplicates. Use the same manual icon and color selection as in Settings (D273). Start with a blank name unless creating from an unsuccessful search (D290). For duplicate names, offer the existing active source. Explain that “Без источника” is reserved. Request a new name when restoring a source whose name is taken. Users may set frequency and estimates later or record income without a source.
+
+**Inline income source creation (D287).** Offer “Создать источник” in the income form even when the list is empty. After saving the source, return to the income draft with the new source selected and every other field intact. Allow saving income with no source selected.
 
 For a future date offer an expected payout in the plan. Show only the nearest open payout for the selected source with its date and expected amount if known. Preselect an exact date and amount match and allow removal. “Получено” in the plan opens the linked form with the source, expected amount if known and today's date. Allow matching and unlinking during edits. Follow the [receipt rules](BUSINESS_LOGIC.md#pay-schedules-and-receipts).
 
@@ -508,7 +540,7 @@ In 0.8.0 ([D275](DECISIONS.md)), offer an optional four-step setup on a dedicate
 
 Skipping the entire setup opens Home with an empty budget in calendar mode. Keep the usual Home layout with short prompts and relevant actions in empty sections. Hide the allowance amount and spending progress until an account exists. Users create their own envelopes. Show contextual empty states with “Создать первый счёт”, “Создать конверт”, “Добавить доход” and “Составить план месяца”. Baksik greets the user in the banner and suggests creating the first account.
 
-**Approved layouts (Q1003, Q1006–Q1010).** Use the [welcome step](design/setup-welcome-v1.png) and [empty Home](design/home-empty-v1.png). Reuse existing forms for steps 2–4. If the user selects “Добавить доход” without an account, offer account creation and automatically return to income entry after saving the account. Restore the regular Home banner as soon as the first account exists. Populate other sections independently as data becomes available.
+**Approved layouts (Q1003, Q1006–Q1010).** Use the [welcome step](design/setup-welcome-v1.png) and [empty Home](design/home-empty-v1.png). Reuse existing forms for steps 2–4. If the user selects “Добавить доход” without an account, offer account creation and automatically return to income entry after saving the account. For “Добавить расход”, follow the [first-account flow](#quick-expense-entry) (D292). Restore the regular Home banner as soon as the first account exists. Populate other sections independently as data becomes available.
 
 ## Settings
 

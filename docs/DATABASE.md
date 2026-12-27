@@ -36,7 +36,20 @@ Use PostgreSQL locally and in deployment. Store RUB amounts in numeric(12,2) acr
 | Commitment | Amount, due date, recurrence and reminder schedule |
 | Savings goal | Target, optional deadline, contribution history, target attainment and user-confirmed completion. Version 1.0 adds protection levels and optional comparison account links shared by multiple goals |
 | Reserve envelope | Optional target and emergency fund designation. At most one active emergency fund per budget, with a fixed target in the MVP. |
-| Submission | Block 4 stores creation_key UUID and creation_digest varchar(64) on Account (D268). Review a separate table in 0.2.0 |
+| Submission | Use a separate table for posting retries in 0.2.0 (D297). Account creation keeps its existing key and digest (D268). |
+
+## Cash movements in 0.2.0
+
+**Stage 2.2 schema (D297).** The [movement migration](../accounts/migrations/0002_cash_movements.py) preserves opening rows and adds a local time, an optional protected income source and a comment of up to 1,000 characters (empty by default). PostgreSQL requires a nonnegative opening without a time, a positive income or a negative expense. Both posting types require a time. Only income accepts a source. The date remains the financial day in the budget time zone.
+
+The [transactions migration](../transactions/migrations/0001_initial.py) adds two tables with bigint identities.
+
+- `transactions_expenseline` holds a positive numeric(12,2) amount, protected movement and category references and audit timestamps. A unique movement reference limits each purchase to one line in 0.2.0. The [model](../transactions/models.py) checks that the amount matches the debit and the selected category or subcategory belongs to the same budget. For split purchases in 0.3.0, replace the unique constraint with an index and check the combined total under the [purchase rules](BUSINESS_LOGIC.md#expense-details-and-tags).
+- `transactions_submission` stores a protected budget reference, UUID key, 64-character lowercase hexadecimal digest, action, positive bigint result ID and creation timestamp. The key is unique per budget. The result ID survives movement deletion. Resolve it within the authenticated budget on retry.
+
+**Posting in stage 2.3.** A database uniqueness constraint allows at most one line. The [posting service](../transactions/services.py) creates exactly one for each purchase and keeps the movement, line, balance, budget revision and submission result in one atomic write. It rechecks ownership and totals under the budget lock. The read-only `verify_balances` command also flags missing, misplaced or mismatched expense lines. Its join relies on the one-line constraint and must change before split purchases. Direct SQL and bulk ORM writes bypass model validation.
+
+**Rollback.** Pause writers and back up the database before downgrading. The transactions migration blocks reversal with saved lines or submissions. The accounts migration blocks reversal with non-opening movements or movement comments. After financial use, prefer a forward correction or restore a verified compatible backup.
 
 ## Style identifiers
 
@@ -54,7 +67,9 @@ D263 keeps USE_TZ enabled. Use Django timezone-aware datetimes and PostgreSQL ti
 | --- | --- |
 | Budget | created_at |
 | Account | created_at, updated_at, archived_at |
-| AccountMovement | effective_date, created_at, updated_at |
+| AccountMovement | effective_date, effective_time, created_at, updated_at |
+| ExpenseLine | created_at, updated_at |
+| Submission | created_at |
 | ExpenseCategory | created_at, updated_at, archived_at |
 | IncomeSource | created_at, updated_at, archived_at |
 
@@ -64,11 +79,12 @@ Keep created_at immutable. Set updated_at on every actual change where the field
 
 D261 uses varchar(32) and Django TextChoices with PostgreSQL CHECK constraints derived from each enumeration.
 
-| Column | Enumeration | Allowed codes in 0.1.0 |
+| Column | Enumeration | Allowed codes in stage 2.2 |
 | --- | --- | --- |
 | account_type | AccountType | debit, cash, savings, other |
 | spending_type | SpendingType | required, everyday, discretionary |
-| movement_type | MovementType | opening |
+| movement_type | MovementType | opening, income, expense |
+| action | SubmissionAction | income, expense |
 
 Account and movement types are required. Require a non-null valid spending type on each root and SQL NULL on each child (D249). Extend the movement constraint before new posting types ship.
 

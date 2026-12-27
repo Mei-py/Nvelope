@@ -1,11 +1,13 @@
 *
 !requirements.txt
 !manage.py
+!service-log.sh
 !config/
 !access/
 !budgets/
 !accounts/
 !categories/
+!transactions/
 !shared/
 !templates/
 !static/

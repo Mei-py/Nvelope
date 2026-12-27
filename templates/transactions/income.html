@@ -1,0 +1,84 @@
+<dialog class="modal expense income" id="income-dialog" aria-labelledby="income-title">
+  <form method="post" id="income-form" action="{% url 'income' %}"
+        data-missing="{% url 'expense_income' %}" data-preview="{% url 'income_preview' %}" data-save data-custom-submit novalidate>
+    {% csrf_token %}
+    <div class="modal-header">
+      <h2 id="income-title">Добавить доход</h2>
+      <button type="button" class="modal-close" aria-label="Закрыть" data-close>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p role="status" hidden></p>
+      <div class="expense-pair">
+        <label class="expense-amount">Сумма
+          <span class="expense-field">
+            <input type="text" name="amount" inputmode="decimal" aria-label="Сумма в рублях"
+                   placeholder="0" autocomplete="off" required autofocus>
+            <b>₽</b>
+          </span>
+        </label>
+        <div class="expense-date">
+          <label for="income-day">Дата</label>
+          <div class="expense-field">
+            <button type="button" class="expense-calendar" aria-label="Открыть календарь">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="16" rx="2"/>
+              <path d="M8 3v4m8-4v4M3 11h18M8 15h.1m3.9 0h.1m3.9 0h.1"/>
+            </svg>
+            </button>
+            <input id="income-day" type="date" name="effective_date" aria-label="Дата дохода" required>
+            <button type="button" class="expense-clock" aria-label="Изменить время"
+                    aria-expanded="false" aria-controls="income-hour">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5h4"/></svg>
+            </button>
+            <input id="income-hour" type="time" name="effective_time" aria-label="Время дохода" hidden required>
+          </div>
+        </div>
+      </div>
+      <div class="expense-category-heading">
+        <h3>Источник <span>(необязательно)</span></h3>
+        <button type="button" class="expense-all" aria-expanded="false" aria-controls="income-picker"
+                data-field-name="income_source_id" data-initial-value="">
+          Все источники
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+      </div>
+      <p aria-live="assertive" class="feedback-error" data-source-unavailable hidden>Источник больше недоступен. Выбери другой или нажми «Без источника».</p>
+      <input type="hidden" name="income_source_id">
+      <div class="expense-tiles" role="group" aria-label="Частые источники"></div>
+      <div id="income-picker" hidden>
+        <input type="search" aria-label="Поиск источника" placeholder="Поиск источника" autocomplete="off">
+        <div class="expense-results"></div>
+        <button type="button" class="btn btn-secondary" data-without-source>Без источника</button>
+      </div>
+      <button type="button" class="btn btn-secondary" data-create="source" hidden>Создать источник</button>
+      <label class="expense-account">Счёт
+        <span class="expense-field">
+          <span class="expense-icon" aria-hidden="true"></span>
+          <select name="account_id" aria-label="Счёт" required></select>
+          <strong></strong>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </span>
+      </label>
+      <button type="button" class="btn btn-secondary" data-create="account" hidden>Создать первый счёт</button>
+      <p class="income-excluded" hidden>Доход будет учтён в статистике, но не будет доступен для распределения по конвертам.</p>
+      <input class="expense-comment" type="text" name="comment" autocomplete="off"
+             aria-label="Комментарий" placeholder="Комментарий (необязательно)">
+      <div class="expense-preview" aria-live="polite">
+        <h3>После поступления</h3>
+        <div class="expense-balances">
+          <div><span>Сейчас</span><strong data-current>—</strong></div>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+          <div><span>Будет</span><strong data-projected>—</strong></div>
+        </div>
+      </div>
+      <p id="income-error" role="alert" tabindex="-1" hidden></p>
+      <button type="button" class="btn" data-retry hidden>Повторить</button>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" data-close>Отмена</button>
+      <button type="submit" class="btn expense-save" value="save">Сохранить</button>
+    </div>
+  </form>
+</dialog>

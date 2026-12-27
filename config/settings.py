@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "access",
     "accounts",
     "categories",
+    "transactions",
     "shared",
 ]
 MIDDLEWARE = [
