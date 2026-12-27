@@ -31,14 +31,14 @@ def owner():
     return create_user("reconcile_service_example")
 
 
-def create_card(user):
+def create_card(user, amount=45000):
     return create_account(
         user,
         name="Основной",
         account_type="debit",
         icon_id="finance-card",
         color_id="01",
-        opening_amount=45000,
+        opening_amount=amount,
         opening_date=date(2020, 1, 1),
         creation_key=new_creation_key(),
         revision=0,
@@ -55,9 +55,9 @@ def draft(card):
     return dict(account_id=card.pk, observed_balance="44 500,00", revision=1)
 
 
-def assert_unchanged(card):
+def assert_unchanged(card, balance=45000):
     card.refresh_from_db()
-    assert card.current_balance == 45000
+    assert card.current_balance == balance
     assert card.budget.revision == 1
     assert not card.reconciliations.exists()
     assert not card.budget.submissions.exists()
@@ -230,7 +230,9 @@ def test_wrong_confirmation_or_invalid_request_does_not_write(owner, card, draft
     assert_unchanged(card)
 
 
-def test_foreign_archived_and_inactive_access_blocked_for_preview_and_post(owner, card, draft):
+def test_foreign_archived_and_inactive_access_blocked_for_preview_and_post(owner):
+    card = create_card(owner, amount=0)
+    draft = dict(account_id=card.pk, observed_balance="44 500,00", revision=1)
     foreign = create_card(create_user("outside_reconcile_example"))
     for action, extra in (
         (preview_reconciliation, {}),
@@ -250,7 +252,7 @@ def test_foreign_archived_and_inactive_access_blocked_for_preview_and_post(owner
         preview_reconciliation(owner, **draft)
     with pytest.raises(PermissionDenied):
         post_reconciliation(owner, **draft, submission_key=uuid4(), adjust=True)
-    assert_unchanged(card)
+    assert_unchanged(card, balance=0)
     assert_unchanged(foreign)
 
 

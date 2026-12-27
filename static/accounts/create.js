@@ -88,6 +88,7 @@
   }
 
   const touched = new Set();
+  const removeAccount = form.querySelector("[data-remove-account]");
   const submit = form.querySelector("[type=submit]");
   const alert = form.querySelector("[role=alert]");
   const recovery = form.querySelector("[data-recovery]");
@@ -116,7 +117,7 @@
   function freezeDraft(body) {
     if (retryBody) return;
     retryBody = body;
-    frozenControls = [...form.querySelectorAll(fieldSelector + ", [data-correction], [data-reconcile-edit]")].filter(
+    frozenControls = [...form.querySelectorAll(fieldSelector + ", [data-correction], [data-reconcile-edit], [data-remove-account]")].filter(
       control => !control.disabled
     );
     frozenControls.forEach(control => { control.disabled = true; });
@@ -156,6 +157,11 @@
     fields.opening_date.disabled = !!record;
     fields.is_default.disabled = record ? fields.replacement_id.options.length <= 2 : first;
     form.querySelector("[data-current-balance]").textContent = record?.balance || "";
+    if (removeAccount) {
+      removeAccount.disabled = !record;
+      removeAccount.dataset.action = record?.lifecycle_action || "";
+      removeAccount.textContent = record?.lifecycle_action === "delete" ? "Удалить счёт" : "В архив";
+    }
     const correction = form.querySelector("[data-correction]");
     correction.hidden = !record?.can_correct;
     correction.disabled = !record?.can_correct;
@@ -208,7 +214,7 @@
         return;
       }
       showEdit({ ...record, accountId: button.dataset.accountId, url: button.dataset.editUrl, validate: button.dataset.validateUrl,
-        openingUrl: button.dataset.openingUrl }, button);
+        removalUrl: button.dataset.removalUrl, openingUrl: button.dataset.openingUrl }, button);
     } catch {
       if (request.signal.aborted) return;
       error.textContent = "Не удалось открыть счёт. Обнови страницу и попробуй снова.";
@@ -464,6 +470,16 @@
     trigger.disabled = false;
     trigger.addEventListener("click", () => loadEdit(trigger));
   }
+  removeAccount?.addEventListener("click", () => {
+    if (!editing || stale || form.matches("[aria-busy=true]")) return;
+    if ([...form.querySelectorAll(fieldSelector)].some(isEdited)) {
+      report("Сначала сохрани изменения счёта или отмени редактирование.");
+      return;
+    }
+    document.dispatchEvent(new CustomEvent("remove-account", { detail: {
+      url: editing.removalUrl, revision: editing.revision, action: editing.lifecycle_action,
+    }}));
+  });
   form.querySelector("[data-reconcile-edit]").addEventListener("click", () => {
     if (!editing || form.matches("[aria-busy=true]")) return;
     if ([...form.querySelectorAll(fieldSelector)].some(isEdited)) {

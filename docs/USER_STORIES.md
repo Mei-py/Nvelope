@@ -226,11 +226,11 @@ I can explicitly include a savings account in the budget if I choose, with or wi
 
 My first account becomes the default automatically. I see the default first in its group and the other accounts in each group from newest to oldest. If I deselect or archive it while another active account exists, I choose the replacement.
 
-I can see the headline balance and the amount available to the budget, create an account, start a transfer and reconcile balances from Accounts. I see cards grouped by type with counts and balances. In 1.0 I can reorder accounts within a group and switch between cards and a table. My view choice persists across visits. I see the account name, icon, optional bank, type, balance and default-account or budget-excluded marker when applicable. I can hide amounts visually and review balance history in an account's details.
+I can see the headline balance and the amount available to the budget, create an account, start a transfer and reconcile balances from Accounts. I see cards grouped by type with counts and balances. In 1.0 I can reorder accounts within a group and switch between cards and a table. My view choice persists across visits. I see the account name, icon, optional bank, type, balance and default-account or budget-excluded marker when applicable. I can temporarily hide balances on the overview.
 
 I can confirm matching balances without retyping them, see when I last checked each account and investigate discrepancies without losing my observations. In 0.2.0 I can review the difference and comment before saving an adjustment. From 0.3.0 I can also preview the allocation impact and select funding sources for shortfalls. Version 1.0 lets me review and save several checks together.
 
-I can open an account to see its balance chart, search movements, request the balance on a specific date and start an operation with that account selected. Hiding balances on the overview is temporary. Details open with visible amounts. Selected overdrafts reduce my displayed total. If a transaction predates opening, I can review the opening date first.
+When I select an account card, Transactions opens with that account selected. I can search its movements and change the period. I can review the balance trend in Analytics or request a balance for a specific date. Selected overdrafts reduce my displayed total. If a transaction predates opening, I can review the opening date first.
 
 The first visit opens cards. I can collapse a nonempty group while browsing, and all groups expand when I return. I can find the archive link with its count, and one visibility control hides every monetary amount on the page, including the group and overview totals.
 
@@ -238,7 +238,7 @@ The first visit opens cards. I can collapse a nonempty group while browsing, and
 
 I can start a transfer from Home, Accounts or Transactions without leaving the page I am using (D307). If I have fewer than two active accounts, I can see the transfer button but cannot open the dialog (D308).
 
-If I start from an account card or its details, that account is the sender. Otherwise my default account is selected. With two active accounts, the other one is selected as the recipient. With more than two, I choose the recipient myself (D309).
+If I start a transfer for a specific account, that account is the sender. Otherwise my default account is selected. With two active accounts, the other one is selected as the recipient. With more than two, I choose the recipient myself (D309).
 
 The transfer starts with the current date and time. I can change the date to a past day without losing the time or edit the time myself. Even if I choose a later time today, both balances update as soon as I save (D314).
 
@@ -252,7 +252,7 @@ If I transfer money to a savings account outside the budget without a linked env
 
 ## US-10 · Retire an account
 
-I can transfer a positive balance or settle an overdraft before archiving. I replace scheduled references individually. Version 1.0 adds bulk replacement and a transfer within the archive flow. I see recently archived accounts first and can inspect their balance charts and history in read-only mode. I can confirm restoration from the list or account details, choosing a new name only on conflict. The account returns at zero with its settings and applicable default status.
+I can delete a mistaken account with only an opening balance. Before I confirm, I see the amount I would lose from my records. Any later movement or confirmed reconciliation limits me to archiving. I can transfer a positive balance or settle an overdraft before archiving. I replace scheduled references individually. Version 1.0 adds bulk replacement and a transfer within the archive flow. I see recently archived accounts first and can inspect their transactions in read-only mode. I can confirm restoration from the archive, choosing a new name only on conflict. The account returns at zero with its settings and applicable default status.
 
 ## US-11 · Confirm a planned payment
 

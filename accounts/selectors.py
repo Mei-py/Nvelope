@@ -8,7 +8,7 @@ from django.contrib.auth.models import AnonymousUser, User
 from budgets.models import Budget
 from budgets.selectors import get_budget
 
-from .models import Account
+from .models import Account, MovementType
 
 
 @dataclass(frozen=True)
@@ -64,6 +64,20 @@ def archived_account_count(user: User | AnonymousUser) -> int:
     if not user.is_authenticated or not user.is_active:
         return 0
     return Account.objects.filter(budget__owner=user, archived_at__isnull=False).count()
+
+
+def has_only_opening(account: Account) -> bool:
+    return list(account.movements.values_list("movement_type", flat=True)[:2]) == [
+        MovementType.OPENING
+    ]
+
+
+def lifecycle_action(account: Account, *, opening_only: bool) -> str:
+    if account.archived_at is not None:
+        return "restore"
+    if opening_only and not account.reconciliations.exists():
+        return "delete"
+    return "archive"
 
 
 def bank_suggestions(user: User | AnonymousUser) -> tuple[str, ...]:

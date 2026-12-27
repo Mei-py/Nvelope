@@ -67,6 +67,10 @@ class Account(TimestampedModel):
                 condition=Q(archived_at__isnull=True) | Q(is_default=False),
                 name="account_archived_not_default",
             ),
+            models.CheckConstraint(
+                condition=Q(archived_at__isnull=True) | Q(current_balance=0),
+                name="account_archived_zero_balance",
+            ),
             models.UniqueConstraint(
                 fields=["budget"],
                 condition=Q(archived_at__isnull=True, is_default=True),

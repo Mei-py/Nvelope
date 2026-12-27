@@ -99,6 +99,9 @@
       {% include "accounts/recovery.html" %}
     </div>
     <div class="modal-footer">
+      {% if not inline %}
+        <button type="button" data-edit-only data-remove-account aria-haspopup="dialog" disabled>В архив</button>
+      {% endif %}
       <button type="button" class="btn btn-secondary" data-close>Отмена</button>
       <button type="submit" class="btn" disabled>Создать</button>
     </div>

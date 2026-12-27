@@ -27,14 +27,14 @@ STAMP = {"effective_date": DAY, "effective_time": time(0, 5)}
 CONFIRMED = datetime(2024, 4, 10, 0, 10, 37, tzinfo=ZoneInfo("Europe/Moscow"))
 
 
-def create_card(owner, name="Основной", revision=0):
+def create_card(owner, name="Основной", revision=0, amount=45000):
     return create_account(
         owner,
         name=name,
         account_type="debit",
         icon_id="finance-card",
         color_id="01",
-        opening_amount=45000,
+        opening_amount=amount,
         opening_date=date(2020, 1, 1),
         creation_key=new_creation_key(),
         revision=revision,
@@ -181,10 +181,13 @@ def test_adjustment_must_belong_to_reviewed_account(card, foreign):
         confirm(card, movement=adjustment(other))
 
 
-def test_archived_account_cannot_be_reconciled(card):
+def test_archived_account_cannot_be_reconciled():
+    card = create_card(create_user("archived_example"), amount=0)
     Account.objects.filter(pk=card.pk).update(archived_at=timezone.now(), is_default=False)
     with pytest.raises(ValidationError):
-        confirm(card, 45000)
+        Reconciliation.objects.create(
+            account=card, confirmed_at=CONFIRMED, recorded_balance=0, observed_balance=0
+        )
 
 
 def test_cannot_save_half_of_a_replacement(card):

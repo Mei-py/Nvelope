@@ -18,7 +18,7 @@ Keep the Q972 identifiers for the eight MVP page placements.
 
 - 01 Sign-in — [waving Baksik](design/sign-in-baksik-v1.png), provisional
 - 02 Home — [Baks with a piggy bank](../static/transactions/18-savings.png), approved for [initial Home](UI_UX.md#initial-home-in-020)
-- 03 Accounts — [bank card](design/accounts-baksik-v1.png), approved in stage 4.5.1
+- 03 Accounts — [Baksik with a wallet](../static/accounts/11-wallet.png), replacing the [original bank card scene](design/accounts-baksik-v1.png)
 - 04 Envelopes — [calculator](design/envelopes-baksik-v1.png), approved concept, artwork reference only. Use the combined total and sidebar in the [layout rules](UI_UX.md#envelopes)
 - 05 Income distribution — [three envelopes](design/allocation-baksik-v1.png), approved preview
 - 07 Planning — [calendar and pencil](design/planning-baksik-v1.png), approved preview
@@ -51,7 +51,7 @@ The [MVP scope](PRD.md) defines included features. Start locally and move to a s
 | Milestone | Working result to verify |
 | --- | --- |
 | 0.1.0 | **Complete.** Sign in, manage accounts, expense categories and income sources, and verify isolation between users. |
-| 0.2.0 | Record income and expenses, then use the initial Home screen to create the first account, see today’s account total, inspect recent transactions in a dialog and add transactions. Verify transfers, reconciliation, history and the account balance chart. |
+| 0.2.0 | Record income and expenses, then use the initial Home screen to create the first account, see today’s account total, inspect recent transactions in a dialog and add transactions. Verify transfers, reconciliation, account archiving and filtered transaction history. |
 | 0.3.0 | Allocate and reallocate funds, split purchases across envelopes and review movements. |
 | 0.4.0 | Plan a calendar month, compare actuals and copy the plan forward. |
 | 0.5.0 | Fund and withdraw from goals and check progress against the monthly plan. |
@@ -77,7 +77,7 @@ The following release assignments supersede earlier schedules for these features
 | Q529 | Monthly category totals, income, plan versus actual and savings | Donut chart and previous-month comparison | Users switch months to compare |
 | Q530 | Baksik and prioritized actionable warnings with access to all issues | Optional tips, their setting and timed rotation | Users open additional warnings manually |
 
-The account details chart remains in the MVP per Q516. The guided return in Q527 is separate from ordinary month rollover.
+D322 supersedes Q516. Account cards open filtered Transactions in the MVP. The balance chart belongs in Analytics. The guided return in Q527 is separate from ordinary month rollover.
 
 ## Version 1.0
 

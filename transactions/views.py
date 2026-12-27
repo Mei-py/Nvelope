@@ -63,6 +63,8 @@ def _draft(request: HttpRequest, *, transfer: bool = False) -> dict[str, object]
     }
     if transfer:
         return draft
+    if not draft["accounts"]:
+        draft["can_restore"] = budget.accounts.filter(archived_at__isnull=False).exists()
 
     window = (now.date() - timedelta(days=89), now.date())
     recent = Q(

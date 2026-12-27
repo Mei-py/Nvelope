@@ -14,6 +14,7 @@ For example, move 10,000 ₽ from a bank account to a savings account and pay a 
 
 - **Home** — browse monthly summaries and open details for the five most recent transactions.
 - **Accounts** — edit account details, correct opening balances and choose which accounts count toward the total balance and budget.
+- **Account archive** — archive a zero-balance account and restore it with its history intact. Permanently delete a mistaken account only if it has no transactions beyond the opening balance and no confirmed balance checks.
 - **Balance checks** — compare an account with your bank or cash on hand, add missing transactions and correct any remaining difference without changing reported income or spending.
 - **Transactions** — record income and expenses, preview transfers with optional fees and confirm a negative balance before saving.
 - **Categories and sources** — organize expenses into categories and subcategories, and track income by source.

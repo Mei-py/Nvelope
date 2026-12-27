@@ -5,6 +5,8 @@
   {% include "transactions/entry_assets.html" %}
   <link rel="stylesheet" href="{% static 'accounts/opening.css' %}">
   <link rel="stylesheet" href="{% static 'transactions/reconciliation.css' %}">
+  <link rel="stylesheet" href="{% static 'accounts/lifecycle.css' %}">
+  <script defer src="{% static 'accounts/lifecycle.js' %}"></script>
   <script defer src="{% static 'accounts/overview.js' %}"></script>
   <script defer src="{% static 'accounts/opening.js' %}"></script>
   <script defer src="{% static 'transactions/reconciliation.js' %}"></script>
@@ -40,24 +42,7 @@
 {% block content %}
   {% with total=overview.totals.total|rub budget=overview.totals.budget|rub %}
   <div class="banner{% if total|length > 10 or budget|length > 10 %} long-amounts{% endif %}">
-    <svg class="art" viewBox="20 18 590 540" aria-hidden="true">
-      <defs>
-        <clipPath id="baksik-outline">
-          <path d="M43 375 C29 242 165 235 193 335 C206 380 193 433 249 448
-            Q249 394 280 358 Q244 353 229 333 Q211 330 208 292 L195 300
-            Q186 277 211 259 Q193 255 190 237 L231 230
-            C109 220 173 17 291 98 Q302 84 328 89 Q324 61 297 47
-            C321 29 370 51 378 96 C463 26 549 158 465 216
-            L465 221 L486 224 L482 236 Q504 240 506 268 L497 263
-            Q507 289 489 314 L551 300 Q574 294 571 318 L570 347
-            C598 354 597 397 568 404 Q569 417 559 420 L489 443 L485 463
-            C537 482 523 538 458 531 Q412 532 398 514 L360 518
-            C350 545 267 540 248 524 C143 544 54 472 43 375Z"/>
-        </clipPath>
-      </defs>
-      <image href="{% static 'accounts/baksik.png' %}" x="-315" y="-390" width="4608"
-             clip-path="url(#baksik-outline)"/>
-    </svg>
+    <img class="art" src="{% static 'accounts/11-wallet.png' %}" alt="">
     <p class="metric">Всего на счетах<b>{{ total }}</b></p>
     <p class="metric">Средства в бюджете<b>{{ budget }}</b></p>
   </div>
@@ -89,6 +74,7 @@
           <article class="tile">
             <button type="button" class="edit-account" aria-haspopup="dialog" disabled
                     aria-label="Редактировать счёт «{{ account.name }}»" data-account-id="{{ account.pk }}"
+                    data-removal-url="{% url 'account_lifecycle' account.pk %}"
                     data-edit-url="{% url 'account_edit' account.pk %}"
                     data-opening-url="{% url 'account_opening' account.pk %}"
                     data-validate-url="{% url 'validate_account_edit' account.pk %}"></button>
@@ -133,13 +119,14 @@
     </div>
   {% endfor %}
   </div>
-  <button type="button" class="archive" disabled>
+  <a class="archive" href="{% url 'account_archive' %}">
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"/></svg>
     Архив ({{ archive_count }})
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
-  </button>
+  </a>
   {% include "accounts/create.html" with form=create_form %}
   {% include "accounts/opening.html" %}
+  {% include "accounts/lifecycle.html" %}
   {% include "transactions/entry_dialogs.html" with from_accounts=True %}
   {% include "transactions/reconciliation.html" %}
   {% include "shared/confirm.html" with dialog_id="discard-dialog" title="Отменить изменения?" description="Несохранённые изменения будут потеряны." submit="Не сохранять" %}

@@ -59,7 +59,7 @@ def test_overview_reads_all_active_cards_once_and_sums_independent_switches(owne
     Account.objects.filter(pk=newer.pk).update(created_at=older.created_at)
     newest = add(owner, "Отдельная", "4.04", include_in_total=False, include_in_budget=False)
     add(owner, "Накопления", "5.05", account_type="savings")
-    archived = add(owner, "Архив", 200, account_type="other")
+    archived = add(owner, "Архив", 0, account_type="other")
     Account.objects.filter(pk=archived.pk).update(archived_at=timezone.now())
     add(create_user("igor_example"), "Основная", 800)
     with CaptureQueriesContext(connection) as queries:

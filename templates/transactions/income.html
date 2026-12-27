@@ -62,6 +62,8 @@
         </span>
       </label>
       <button type="button" class="btn btn-secondary" data-create="account" hidden>Создать первый счёт</button>
+      <a class="btn btn-secondary" href="{% url 'account_archive' %}" target="_blank" rel="noopener"
+         data-restore-account hidden>Восстановить счёт ↗</a>
       <p class="income-excluded" hidden>Доход будет учтён в статистике, но не будет доступен для распределения по конвертам.</p>
       <input class="expense-comment" type="text" name="comment" autocomplete="off"
              aria-label="Комментарий" placeholder="Комментарий (необязательно)">

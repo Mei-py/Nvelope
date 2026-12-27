@@ -55,14 +55,18 @@ def test_account_banner_fits_viewport(home_page, live_server):
     page = home_page
     page.goto(live_server.url + "/accounts/")
     page.evaluate("document.fonts.ready")
-    for width in (320, 390, 565, 760, 761, 1440):
+    artwork = page.locator(".banner img.art")
+    assert artwork.get_attribute("src").endswith("/accounts/11-wallet.png")
+    assert artwork.evaluate("image => image.naturalWidth > 0")
+    for width in (320, 390, 565, 760, 761, 1024, 1279, 1280, 1440, 1920):
         page.set_viewport_size({"width": width, "height": 850})
         banner = page.locator(".banner").bounding_box()
-        art = page.locator(".art").bounding_box()
+        art = artwork.bounding_box()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-        assert banner["x"] <= art["x"]
-        assert banner["y"] <= art["y"]
-        assert art["y"] + art["height"] <= banner["y"] + banner["height"] + 1
+        assert art["x"] >= 0
+        if width >= 1280:
+            assert 24 <= banner["y"] - art["y"] <= 34
+        assert art["y"] + art["height"] <= banner["y"] + banner["height"] + 12
         for metric in page.locator(".metric").all():
             box = metric.bounding_box()
             assert art["x"] + art["width"] <= box["x"] + 1

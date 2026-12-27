@@ -155,8 +155,8 @@ def test_archived_recipient_and_reassignment_to_another_budget_are_rejected(acco
     with pytest.raises(ValidationError):
         transfer.save()
 
-    recipient = accounts[1]
-    new_rows = legs(accounts)
+    recipient = account(accounts[0].budget.owner, "Архив", 0)
+    new_rows = legs((accounts[0], recipient))
     recipient.archived_at = timezone.now()
     recipient.save(update_fields=["archived_at"])
     with pytest.raises(ValidationError):

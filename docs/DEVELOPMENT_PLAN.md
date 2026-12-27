@@ -99,10 +99,12 @@ Django modules: `budgets` (Budget), `accounts` (Account, AccountMovement) and `c
 
 **Stage 3.2 · Reconciliation.** The owner approved the [dialog designs](UI_UX.md#account-reconciliation-archive-and-details) and [storage model](DATABASE.md#reconciliation-storage-in-stage-32-d321). Models and migrations passed [local storage checks](TESTING.md#reconciliation-storage-32). The [confirmation service](../transactions/reconciliation.py) passed [local posting checks](TESTING.md#reconciliation-service-322). The dialog and HTTP endpoints passed [local checks](TESTING.md#reconciliation-dialog-323). The owner verified the working dialog.
 
+**Stage 3.3 · Account archive.** The owner verified [archiving, deletion and restoration](UI_UX.md#account-archive). PostgreSQL enforces a zero balance for archived accounts. The [services](ARCHITECTURE.md#accounts) require signed confirmation and preserve transaction history. Opening filtered history from an archive row follows in 4.1.
+
 1. **Income and expenses.** Build atomic writes, ownership checks, duplicate submission protection and balance reconstruction. Record income and single-line expenses. Test missing income entry from an expense draft and explicit overdraft confirmation (D277), retries and concurrent edits. Resume income or expense entry after first-account creation (D218, D292). Preserve the expense draft and select the new account.
 2. **Initial Home (D276, D298, D299, D300, D303).** Offer first-account creation, today’s account total, a monthly summary with income, spending and their difference, the five latest transactions in the selected month and quick income and expense entry. Open a read-only dialog from each recent transaction. Refresh the affected amounts and list after saving.
-3. **Account operations.** Add transfers, fees, reconciliation, adjustments, balance history, chart and account archive. Test a transfer with a fee and a reconciliation difference. Verify that only the fee affects spending.
-4. **History.** Implement date navigation, search, filters, daily totals and supported edits and deletions. Add “Редактировать” and “Удалить” to the Home transaction dialog in this block (D304). Preserve the selected month and year when opening history from “Все операции” on Home (D305). Verify totals over all matching rows and reversal of linked changes. Extend history with split lines in 0.3.0.
+3. **Account operations.** Add transfers, fees, reconciliation, adjustments, account archiving and restoration. Verify the [archive and deletion rules](BUSINESS_LOGIC.md#archiving), including replacement of the default account. Test a transfer with a fee and a reconciliation difference. Verify that only the fee affects spending.
+4. **History.** In 4.1 add date navigation, search, filters and daily totals. Open Transactions filtered to the selected account from its card (D322). In 4.2 add supported edits and deletions. Add “Редактировать” and “Удалить” to the Home transaction dialog in this block (D304). Preserve the selected month and year when opening history from “Все операции” on Home (D305). Verify totals over all matching rows and reversal of linked changes. Extend history with split lines in 0.3.0.
 
 ## 0.3.0 · Envelopes and funding
 
@@ -128,7 +130,7 @@ Django modules: `budgets` (Budget), `accounts` (Account, AccountMovement) and `c
 ## 0.7.0 · Home and reports
 
 1. Connect the full dashboard, quick actions, favorites, recent transactions, upcoming bills and prioritized warnings. Verify each shortcut, incomplete budgets and manual warning navigation.
-2. Add monthly analytics and navigation back to filtered transactions or envelope history. Reconcile category totals, savings, plan variances and earlier corrections across views. Verify the approved light and dark layouts.
+2. Add the account balance chart (D322), monthly analytics and navigation back to filtered transactions or envelope history. Reconcile category totals, savings, plan variances and earlier corrections across views. Verify the approved light and dark layouts.
 
 ## 0.8.0 · Personal MVP verification and private release
 
