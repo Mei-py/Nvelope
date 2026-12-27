@@ -102,7 +102,7 @@ def test_revisit_accounts_from_main_navigation(account_page):
         expect(page.get_by_role("button", name="Карточки")).to_have_attribute(
             "aria-pressed", "true"
         )
-        for name in ("Перевести средства", "Сверить балансы", "Список", "Архив (0)"):
+        for name in ("Перевод", "Сверить балансы", "Список", "Архив (0)"):
             control = page.get_by_role("button", name=name, exact=True)
             expect(control).to_be_visible()
             expect(control).to_be_disabled()

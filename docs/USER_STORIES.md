@@ -22,7 +22,7 @@ I can select a month to compare income and spending and see the difference. The 
 
 ## Home · Review recent activity
 
-On Home, I can see the five latest transactions in the selected month. If that month has fewer than five transactions, I see only those entries. Each row shows only an icon, a name and an amount. For income, I see the source name or “Доход” if I left the source blank. I can select a row to check the date, time, account and any comment without leaving Home or losing the selected month. Once transaction history is available, I can edit a supported transaction or confirm its deletion directly from the Home dialog. When I select “Все операции”, I see all transactions for the month and year I selected on Home.
+On Home, I can see the five latest transactions in the selected month. If that month has fewer than five transactions, I see only those entries. Income and expense rows show only an icon, a name and an amount. I see a transfer only if it is among those five transactions. As in history, I see the sending and receiving accounts, a blue amount without a plus or minus sign and any fee below it (D313). For income, I see the source name or “Доход” if I left the source blank. I can select a row to check the date, time, account and any comment without leaving Home or losing the selected month. Once transaction history is available, I can edit a supported transaction or confirm its deletion directly from the Home dialog. When I select “Все операции”, I see all transactions for the month and year I selected on Home.
 
 ## Home · Customize favorites and savings
 
@@ -236,11 +236,17 @@ The first visit opens cards. I can collapse a nonempty group while browsing, and
 
 ## US-09 · Move money between accounts
 
-I can select two accounts, enter an amount and optionally add a fee with a funding envelope. Only the fee appears in expenses. Editing or deleting the transfer updates both accounts together.
+I can start a transfer from Home, Accounts or Transactions without leaving the page I am using (D307). If I have fewer than two active accounts, I can see the transfer button but cannot open the dialog (D308).
 
-My transfer form preselects the default account or the account whose details I opened. I can swap sender and recipient, view their balances and projected amounts, enter the actual date and time and add a comment. I can categorize an optional fee and choose its funding source. When transferring across the budget boundary, I see the appropriate purpose choices. If a real transfer overdrew my account, I can record it after acknowledging the warning.
+If I start from an account card or its details, that account is the sender. Otherwise my default account is selected. With two active accounts, the other one is selected as the recipient. With more than two, I choose the recipient myself (D309).
 
-I can accept the suggested envelope for a fee category or choose a different funding source. I explicitly choose the purpose of a transfer when it changes budget treatment. If I transfer 10,000 RUB composed of 6,000 RUB in already assigned savings and 4,000 RUB in other funds, I can record both portions within one transfer.
+The transfer starts with the current date and time. I can change the date to a past day without losing the time or edit the time myself. Even if I choose a later time today, both balances update as soon as I save (D314).
+
+I can enter a transfer amount without seeing fee fields. If I turn on “Есть комиссия”, I enter only the fee amount. A transfer fee has no category (D311). I see one history entry with the fee below the transfer amount. Only the fee counts toward total spending (D312). Editing or deleting the transfer updates both accounts together.
+
+My transfer form preselects the default account or the account whose details I opened. I can swap sender and recipient, view their balances and projected amounts, enter the actual date and time and add a comment. When transferring across the budget boundary, I see the appropriate purpose choices. If a real transfer overdrew my account, I can record it after acknowledging the warning.
+
+From 0.3.0, I can choose a funding source for the fee independently of categories. I explicitly choose the purpose of a transfer when it changes budget treatment. If I transfer 10,000 RUB composed of 6,000 RUB in already assigned savings and 4,000 RUB in other funds, I can record both portions within one transfer.
 
 If I transfer money to a savings account outside the budget without a linked envelope, unallocated funds cover the amount first. If necessary, I choose which existing envelopes release the remaining amount. When I move those savings back into a budget-eligible account, the money becomes unallocated and I can distribute it.
 

@@ -45,6 +45,7 @@ def operations(request: HttpRequest) -> HttpResponse:
         {
             **shell_context(request, "transactions"),
             **transaction_forms(budget),
+            "can_transfer": budget.accounts.filter(archived_at__isnull=True)[1:2].exists(),
             "month": selected_month(request, budget.local_date()).isoformat()[:7],
         },
     )

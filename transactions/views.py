@@ -1,3 +1,4 @@
+from dataclasses import asdict
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 
@@ -13,12 +14,20 @@ from django.views.decorators.http import require_http_methods, require_POST
 from accounts.models import MovementType
 from budgets.selectors import get_budget
 
-from .forms import ExpenseForm, ExpensePreviewForm, IncomeForm, MovementForm
+from .forms import (
+    ExpenseForm,
+    ExpensePreviewForm,
+    IncomeForm,
+    MovementForm,
+    PostingForm,
+    TransferForm,
+)
 from .services import new_submission_key, post_expense, post_income, preview_expense, preview_income
+from .transfers import post_transfer, preview_transfer
 
 
 @sensitive_variables()
-def _draft(request: HttpRequest) -> dict[str, object]:
+def _draft(request: HttpRequest, *, transfer: bool = False) -> dict[str, object]:
     budget = get_budget(request.user)
     now = timezone.localtime(timezone=ZoneInfo(budget.timezone))
     accounts = (
@@ -30,6 +39,28 @@ def _draft(request: HttpRequest) -> dict[str, object]:
         )
         .order_by("-is_default", "created_at", "pk")
     )
+    draft: dict[str, object] = {
+        "revision": str(budget.revision),
+        "submission_key": new_submission_key(),
+        "effective_date": now.date(),
+        "effective_time": now.strftime("%H:%M"),
+        "accounts": [
+            {
+                "id": str(account.pk),
+                "name": account.name,
+                "balance": account.current_balance,
+                "opening_date": account.opening_date,
+                "is_default": account.is_default,
+                "include_in_budget": account.include_in_budget,
+                "icon_id": account.icon_id,
+                "color_id": account.color_id,
+            }
+            for account in accounts
+        ],
+    }
+    if transfer:
+        return draft
+
     window = (now.date() - timedelta(days=89), now.date())
     recent = Q(
         expense_lines__movement__account__budget=budget,
@@ -71,24 +102,8 @@ def _draft(request: HttpRequest) -> dict[str, object]:
         .order_by("-frequency", "-last_use", "-created_at", "-pk")
     )
     return {
-        "revision": str(budget.revision),
-        "submission_key": new_submission_key(),
+        **draft,
         "income_key": new_submission_key(),
-        "effective_date": now.date(),
-        "effective_time": now.strftime("%H:%M"),
-        "accounts": [
-            {
-                "id": str(account.pk),
-                "name": account.name,
-                "balance": account.current_balance,
-                "opening_date": account.opening_date,
-                "is_default": account.is_default,
-                "include_in_budget": account.include_in_budget,
-                "icon_id": account.icon_id,
-                "color_id": account.color_id,
-            }
-            for account in accounts
-        ],
         "categories": [
             {
                 "id": str(category.pk),
@@ -112,7 +127,7 @@ def _draft(request: HttpRequest) -> dict[str, object]:
     }
 
 
-def _errors(request: HttpRequest, form: MovementForm, error: ValidationError) -> JsonResponse:
+def _errors(request: HttpRequest, form: PostingForm, error: ValidationError) -> JsonResponse:
     if hasattr(error, "error_dict"):
         for field, errors in error.error_dict.items():
             form.add_error(field if field in form.fields else None, errors)
@@ -120,7 +135,8 @@ def _errors(request: HttpRequest, form: MovementForm, error: ValidationError) ->
         form.add_error(None, error)
     data = {"errors": form.errors.get_json_data()}
     if "revision" in form.errors:
-        return JsonResponse({**data, "draft": _draft(request)}, status=409)
+        draft = _draft(request, transfer=isinstance(form, TransferForm))
+        return JsonResponse({**data, "draft": draft}, status=409)
     return JsonResponse(data, status=422)
 
 
@@ -212,3 +228,53 @@ def income_preview(request: HttpRequest) -> JsonResponse:
     return JsonResponse(
         {"current_balance": preview.current_balance, "projected_balance": preview.projected_balance}
     )
+
+
+@sensitive_variables()
+def _transfer_response(request: HttpRequest, *, save: bool) -> JsonResponse:
+    form = TransferForm(request.POST)
+    if not form.is_valid():
+        return JsonResponse({"errors": form.errors.get_json_data()}, status=422)
+    values = form.cleaned_data.copy()
+    values.pop("has_fee")
+    confirmation = values.pop("confirmation")
+    if save:
+        # An exact retry must recover the transfer before checking the revision.
+        try:
+            result = post_transfer(request.user, confirmation=confirmation, **values)
+        except ValidationError as error:
+            if confirmation or "confirmation" not in getattr(error, "error_dict", {}):
+                return _errors(request, form, error)
+        else:
+            return JsonResponse({"id": str(result.pk)}, status=201)
+
+    try:
+        preview = preview_transfer(request.user, **values)
+    except ValidationError as error:
+        return _errors(request, form, error)
+    data = {
+        "source": asdict(preview.source),
+        "destination": asdict(preview.destination),
+        "total_debit": preview.total_debit,
+    }
+    if save:
+        return JsonResponse({**data, "confirmation": preview.confirmation}, status=409)
+    return JsonResponse(data)
+
+
+@never_cache
+@login_required
+@sensitive_post_parameters()
+@require_http_methods(["GET", "POST"])
+def transfer(request: HttpRequest) -> JsonResponse:
+    if request.method == "GET":
+        return JsonResponse(_draft(request, transfer=True))
+    return _transfer_response(request, save=True)
+
+
+@never_cache
+@login_required
+@sensitive_post_parameters()
+@require_POST
+def transfer_preview(request: HttpRequest) -> JsonResponse:
+    return _transfer_response(request, save=False)

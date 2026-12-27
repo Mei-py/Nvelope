@@ -7,6 +7,8 @@
   <link rel="stylesheet" href="{% static 'accounts/overview.css' %}">
   <link rel="stylesheet" href="{% static 'accounts/create.css' %}">
   <link rel="stylesheet" href="{% static 'accounts/opening.css' %}">
+  <link rel="stylesheet" href="{% static 'transactions/expense.css' %}">
+  {% include "transactions/transfer_assets.html" %}
   <script defer src="{% static 'accounts/overview.js' %}"></script>
   <script defer src="{% static 'shared/icon_picker.js' %}"></script>
   <script defer src="{% static 'shared/palette.js' %}"></script>
@@ -34,9 +36,7 @@
     <button type="button" class="btn create-account{% if not groups %} btn-secondary{% endif %}" data-open-dialog="create-account" disabled>
       <svg aria-hidden="true"><use href="#account-plus"/></svg>Создать счёт
     </button>
-    <button type="button" class="btn" disabled>
-      <svg aria-hidden="true"><use href="#transactions"/></svg>Перевести средства
-    </button>
+    {% include "transactions/transfer_button.html" %}
     <button type="button" class="btn" disabled>
       <svg aria-hidden="true"><use href="#account-scales"/></svg>Сверить балансы
     </button>
@@ -146,6 +146,7 @@
   </button>
   {% include "accounts/create.html" with form=create_form %}
   {% include "accounts/opening.html" %}
+  {% include "transactions/transfer.html" %}
   {% include "shared/confirm.html" with dialog_id="discard-dialog" title="Отменить изменения?" description="Несохранённые изменения будут потеряны." submit="Не сохранять" %}
   {% include "shared/confirm.html" with dialog_id="refresh-account-draft" title="Обновить данные?" description="Текущий черновик будет потерян. Открой счёт заново и проверь актуальные данные." submit="Обновить" %}
 {% endblock %}

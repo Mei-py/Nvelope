@@ -25,8 +25,14 @@ class MovementType(models.TextChoices):
     OPENING = "opening", "Начальный остаток"
     INCOME = "income", "Доход"
     EXPENSE = "expense", "Расход"
+    TRANSFER_OUT = "transfer_out", "Исходящий перевод"
+    TRANSFER_IN = "transfer_in", "Входящий перевод"
+    TRANSFER_FEE = "transfer_fee", "Комиссия за перевод"
 
 
+CREDIT_TYPES = (MovementType.INCOME, MovementType.TRANSFER_IN)
+DEBIT_TYPES = (MovementType.EXPENSE, MovementType.TRANSFER_OUT, MovementType.TRANSFER_FEE)
+NO_COMMENT_TYPES = (MovementType.TRANSFER_IN, MovementType.TRANSFER_FEE)
 MAX_MONEY = Decimal("9999999999.99")
 DIGEST_PATTERN = r"^[0-9a-f]{64}$"
 
@@ -144,8 +150,8 @@ class AccountMovement(TimestampedModel):
                 condition=Q(amount__lte=MAX_MONEY)
                 & (
                     Q(movement_type=MovementType.OPENING, amount__gte=0)
-                    | Q(movement_type=MovementType.INCOME, amount__gt=0)
-                    | Q(movement_type=MovementType.EXPENSE, amount__lt=0)
+                    | Q(movement_type__in=CREDIT_TYPES, amount__gt=0)
+                    | Q(movement_type__in=DEBIT_TYPES, amount__lt=0)
                 ),
                 name="movement_valid_amount",
             ),
@@ -157,6 +163,10 @@ class AccountMovement(TimestampedModel):
             models.CheckConstraint(
                 condition=Q(movement_type=MovementType.INCOME) | Q(income_source__isnull=True),
                 name="movement_valid_source",
+            ),
+            models.CheckConstraint(
+                condition=~Q(movement_type__in=NO_COMMENT_TYPES) | Q(comment=""),
+                name="movement_transfer_comment",
             ),
             models.CheckConstraint(
                 condition=LessThanOrEqual(Length("comment"), 1000), name="movement_comment_limit"
@@ -177,15 +187,17 @@ class AccountMovement(TimestampedModel):
                 self.amount = parse_money(self.amount)
                 if self.movement_type == MovementType.OPENING and self.amount < 0:
                     raise ValidationError("Начальный остаток не может быть отрицательным.")
-                if self.movement_type == MovementType.INCOME and self.amount <= 0:
-                    raise ValidationError("Доход должен быть больше нуля.")
-                if self.movement_type == MovementType.EXPENSE and self.amount >= 0:
+                if self.movement_type in CREDIT_TYPES and self.amount <= 0:
+                    raise ValidationError("Зачисление должно быть больше нуля.")
+                if self.movement_type in DEBIT_TYPES and self.amount >= 0:
                     raise ValidationError("Списание должно быть отрицательным.")
             except ValidationError as error:
                 raise ValidationError({"amount": error}) from error
         super().clean_fields(exclude=exclude)
 
     def clean(self) -> None:
+        if self.movement_type in NO_COMMENT_TYPES and self.comment:
+            raise ValidationError({"comment": "Укажите комментарий в исходящем переводе."})
         if self.movement_type == MovementType.OPENING:
             if self.effective_time is not None:
                 raise ValidationError(

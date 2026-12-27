@@ -17,23 +17,24 @@ from accounts.services import create_account, new_creation_key
 from categories.models import ExpenseCategory, IncomeSource, SpendingType
 from transactions.models import ExpenseLine, Submission
 from transactions.services import new_submission_key, post_expense, post_income, preview_expense
+from transactions.transfers import post_transfer, preview_transfer
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
 OPENING = date(2020, 1, 1)
 
 
-def open_account(owner):
+def open_account(owner, name="Карта", revision=0):
     return create_account(
         owner,
-        name="Карта",
+        name=name,
         account_type="debit",
         icon_id="finance-card",
         color_id="01",
         opening_amount=800,
         opening_date=OPENING,
         creation_key=new_creation_key(),
-        revision=0,
+        revision=revision,
     )
 
 
@@ -375,3 +376,81 @@ def test_racing_purchases_serialize_at_budget_revision(owner, account, purchase,
     movement = account.movements.get(movement_type="expense")
     assert results.count(movement.pk) == (2 if same_key else 1)
     assert_state(account, 300, expenses=1)
+
+
+def test_same_submission_key_is_independent_across_budgets(owner):
+    key = new_submission_key()
+    transfers = []
+    for user in (owner, create_user("posting_second")):
+        source = open_account(user)
+        destination = open_account(user, "Второй", revision=1)
+        data = draft(source, revision=2, submission_key=key)
+        data["source_id"] = data.pop("account_id")
+        transfer = post_transfer(user, destination_id=destination.pk, **data)
+        transfers.append(transfer.pk)
+        assert transfer.outgoing.account_id == source.pk
+        assert transfer.incoming.account_id == destination.pk
+        assert source.budget.submissions.get(key=key).result_id == transfer.pk
+    assert len(set(transfers)) == 2
+
+
+def test_income_and_transfer_racing_with_one_key_only_post_once(owner, account):
+    destination = open_account(owner, "Второй", revision=1)
+    income = draft(account, revision=2)
+    transfer = income.copy()
+    transfer["source_id"] = transfer.pop("account_id")
+    transfer["destination_id"] = destination.pk
+    start = Barrier(2, timeout=10)
+
+    def submit(action, data):
+        try:
+            start.wait()
+            return action(owner, **data).pk
+        except ValidationError as error:
+            assert "submission_key" in error.message_dict
+            return None
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        receipt = pool.submit(submit, post_income, income)
+        sent = pool.submit(submit, post_transfer, transfer)
+    account.refresh_from_db()
+    destination.refresh_from_db()
+    saved = account.budget.submissions.get()
+    assert account.budget.revision == 3
+    if saved.action == "income":
+        assert (receipt.result(), sent.result()) == (saved.result_id, None)
+        assert (account.current_balance, destination.current_balance) == (1300, 800)
+    else:
+        assert saved.action == "transfer"
+        assert (receipt.result(), sent.result()) == (None, saved.result_id)
+        assert (account.current_balance, destination.current_balance) == (300, 1300)
+
+
+def test_backdated_transfer_uses_current_balances_after_income_and_expense(owner, account):
+    recipient = open_account(owner, "Второй", revision=1)
+    post_income(owner, **draft(account, revision=2))
+    post_expense(owner, **draft(recipient, category_id=groceries(account.budget).pk, revision=3))
+    data = dict(
+        source_id=account.pk,
+        destination_id=recipient.pk,
+        amount=1000,
+        fee=50,
+        effective_date=OPENING,
+        effective_time=time(10),
+        revision=4,
+        submission_key=new_submission_key(),
+    )
+    preview = preview_transfer(owner, **data)
+    # The historical debit exceeds the opening balance, but today's balance covers it.
+    assert preview.confirmation is None
+    assert (preview.source.current_balance, preview.source.projected_balance) == (1300, 250)
+    assert (preview.destination.current_balance, preview.destination.projected_balance) == (
+        300,
+        1300,
+    )
+    post_transfer(owner, **data)
+    account.refresh_from_db()
+    recipient.refresh_from_db()
+    assert (account.current_balance, recipient.current_balance) == (250, 1300)

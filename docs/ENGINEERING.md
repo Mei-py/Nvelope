@@ -56,7 +56,7 @@ python -m ruff format --check .
 
 Use `python -m ruff format path/to/file.py` to format a changed file. Review the diff before committing. Ruff checks the presence of annotations on public functions and parameters. It does not check type compatibility or verify accounting behavior.
 
-For integration tests, prepare [local settings](../README.md#local-startup) and run `docker compose up --wait db`. Use a disposable development database with permission to create test databases. With Python 3.13 and the virtual environment active, load the simple key=value file in PowerShell.
+For integration tests, prepare [local settings](DEPLOYMENT.md#local-startup) and run `docker compose up --wait db`. Use a disposable development database with permission to create test databases. With Python 3.13 and the virtual environment active, load the simple key=value file in PowerShell.
 
 ```powershell
 Get-Content .env | ForEach-Object {

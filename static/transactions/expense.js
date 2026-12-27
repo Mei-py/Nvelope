@@ -118,6 +118,9 @@ function setupMovementForm(type) {
 
   function populate(data, accountId, choiceId) {
     draft = data;
+    for (const button of document.querySelectorAll("[data-open-transfer]")) {
+      button.disabled = data.accounts.length < 2;
+    }
     day.max = data.effective_date;
     account.replaceChildren(...data.accounts.map(entry => new Option(entry.name, entry.id)));
     account.value = accountId || data.accounts[0]?.id || "";

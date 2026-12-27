@@ -2,7 +2,7 @@
 
 ## Implemented architecture
 
-[Local Compose](../compose.yaml) runs Django and PostgreSQL 17. See the [Python dependencies](../requirements.txt) for pinned versions. The application provides database readiness checks, authentication, protected navigation and per-user themes. Accounts and Settings have dedicated pages. Other financial sections use placeholders.
+[Local Compose](../compose.yaml) runs Django and PostgreSQL 17. See the [Python dependencies](../requirements.txt) for pinned versions. The application provides database readiness checks, authentication, protected navigation and per-user themes. Home, Accounts, Transactions and Settings have dedicated pages. Home reads monthly totals and recent activity from the account journal. The three financial pages share transaction dialogs.
 
 ## API scope
 
@@ -55,6 +55,14 @@ The [inline editors](../static/transactions/inline.js) reuse account and catalog
 All linked financial changes must commit in a single database transaction. Recheck current balances on the server as part of the write. When concurrent activity creates a shortfall, return the updated balance and offer coverage before proceeding. Identify each submission independently of its values. A retry must recover the previous result or execute once if the original failed. Two intentional submissions with identical values remain distinct.
 
 ### Accounts
+
+**Transfer posting in 0.2.0.** The [transfer service](../transactions/transfers.py) exposes a read-only `preview_transfer` and an atomic `post_transfer`. Both accept the owner, source and destination account IDs, amount, budget-local date and time, revision, submission key, optional fee and comment. Omit the fee or pass `None` for a transfer without a fee. The preview shows both current and projected balances and the total debit. The preview rechecks the budget revision after reading both journals to detect concurrent changes. If the debit would leave the sender below zero, the preview supplies a confirmation bound to that draft.
+
+Under the budget lock, resolve retries before checking the revision. For new submissions, lock both active accounts in primary key order and recheck the [financial rules](BUSINESS_LOGIC.md#transfers-between-owned-accounts) against both journals. Commit the linked movements, transfer, account balances, one revision increment and one submission result together. Home, Accounts and Operations share one [transfer dialog](../templates/transactions/transfer.html). An uncached GET to `/transactions/transfer/` loads the owner's active accounts and a fresh draft. POST to `/transactions/transfer/preview/` checks both projected balances without writing. POST to `/transactions/transfer/` saves the transfer. Preserve the submission key and payload when retrying after an uncertain response.
+
+Home aggregates expenses and transfer fees across the entire selected month. The recent list uses the outgoing movement to show each transfer once, with its linked fee below the amount.
+
+**Transfer storage (D316).** The transactions app owns [Transfer](DATABASE.md#transfer-storage-in-stage-31-d316). Its protected references point to movements in accounts. The schema adds no reverse migration dependency from accounts to transactions. The balance check joins the linked movements in one statement. It counts each journal entry once and reports discrepancies without exposing account details.
 
 **Account storage (D255).** [Account and AccountMovement](../accounts/models.py) store current balances and dated journal entries. The [database constraints](DATABASE.md#block-4-ownership-and-migrations) enforce uniqueness under concurrent inserts. They do not synchronize balances. Keep these models out of Django admin. Do not populate them through standalone saves in application code.
 

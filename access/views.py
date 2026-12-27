@@ -24,6 +24,7 @@ class SignInView(LoginView):
         response = super().form_valid(form)
         expiry = now() + timedelta(days=30) if form.cleaned_data["remember_me"] else 0
         self.request.session.set_expiry(expiry)
+
         return response
 
 
@@ -37,14 +38,17 @@ class ChangePasswordView(PasswordChangeView):
 
     def form_valid(self, form: PasswordChangeForm) -> HttpResponse:
         response = super().form_valid(form)
+
         if self._is_ajax():
             return JsonResponse({"message": self.success_message})
+
         messages.success(self.request, self.success_message)
         return response
 
     def form_invalid(self, form: PasswordChangeForm) -> HttpResponse:
         if self._is_ajax():
             return JsonResponse({"errors": form.errors.get_json_data()}, status=422)
+
         return super().form_invalid(form)
 
     def get_context_data(self, **kwargs: object) -> dict[str, object]:

@@ -1,10 +1,9 @@
 from calendar import monthrange
 from datetime import date, timedelta
-from decimal import Decimal
 
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import Q, Sum, Window
+from django.db.models import F, Q, Sum
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.utils.formats import date_format
@@ -31,13 +30,22 @@ def recent_rows(budget: Budget, movements: list[AccountMovement]) -> list[dict[s
     categories = {line.movement_id: line.category for line in lines}
     rows = []
     for movement in movements:
+        transfer = (
+            movement.outgoing_transfer
+            if movement.movement_type == MovementType.TRANSFER_OUT
+            else None
+        )
+        destination = transfer.incoming.account.name if transfer else None
         category = categories.get(movement.pk)
         label = category or movement.income_source
+        name = label.name if label else movement.get_movement_type_display()
         rows.append(
             {
                 "id": movement.pk,
-                "name": label.name if label else movement.get_movement_type_display(),
-                "amount": movement.amount,
+                "name": f"{movement.account.name} → {destination}" if transfer else name,
+                "destination": destination,
+                "fee": -transfer.fee.amount if transfer and transfer.fee else None,
+                "amount": -movement.amount if transfer else movement.amount,
                 "account_name": movement.account.name,
                 "date": movement.effective_date,
                 "time": movement.effective_time,
@@ -54,30 +62,48 @@ def recent_rows(budget: Budget, movements: list[AccountMovement]) -> list[dict[s
 def home_summary(budget: Budget, first: date, today: date) -> dict[str, object]:
     last = first.replace(day=monthrange(first.year, first.month)[1])
     accounts = list(budget.accounts.filter(archived_at__isnull=True))
-    # Window totals cover the entire month before the five-row limit is applied.
+    journal = AccountMovement.objects.filter(
+        account__budget=budget, effective_date__range=(first, last)
+    ).filter(Q(income_source=None) | Q(income_source__budget=budget))
+    # Sum all fees even when their transfers have left the five most recent events.
+    totals = journal.aggregate(
+        income=Sum("amount", filter=Q(movement_type=MovementType.INCOME), default=0),
+        spending=Sum(
+            "amount",
+            filter=Q(movement_type__in=(MovementType.EXPENSE, MovementType.TRANSFER_FEE)),
+            default=0,
+        ),
+    )
+    income, spending = totals["income"], -totals["spending"]
+
+    # Only the outgoing movement represents a transfer in the mixed activity list.
+    outgoing = Q(
+        movement_type=MovementType.TRANSFER_OUT,
+        outgoing_transfer__incoming__account__budget=budget,
+        outgoing_transfer__incoming__movement_type=MovementType.TRANSFER_IN,
+    ) & (
+        Q(outgoing_transfer__fee=None)
+        | Q(
+            outgoing_transfer__fee__account_id=F("account_id"),
+            outgoing_transfer__fee__movement_type=MovementType.TRANSFER_FEE,
+        )
+    )
     movements = list(
-        AccountMovement.objects.filter(
-            account__budget=budget,
-            effective_date__range=(first, last),
-            movement_type__in=(MovementType.INCOME, MovementType.EXPENSE),
+        journal.filter(Q(movement_type__in=(MovementType.INCOME, MovementType.EXPENSE)) | outgoing)
+        .select_related(
+            "account",
+            "income_source",
+            "outgoing_transfer__incoming__account",
+            "outgoing_transfer__fee",
         )
-        .filter(Q(income_source=None) | Q(income_source__budget=budget))
-        .annotate(
-            income=Window(Sum("amount", filter=Q(movement_type=MovementType.INCOME))),
-            expenses=Window(Sum("amount", filter=Q(movement_type=MovementType.EXPENSE))),
-        )
-        .select_related("account", "income_source")
         .order_by("-effective_date", "-effective_time", "-pk")[:5]
     )
-    income = spending = Decimal("0.00")
-    if movements:
-        income = movements[0].income or income
-        spending = -(movements[0].expenses or spending)
 
     day = timedelta(days=1)
     return {
         "total": account_totals(accounts).total,
         "has_accounts": bool(accounts),
+        "can_transfer": len(accounts) >= 2,
         "income": income,
         "spending": spending,
         "difference": income - spending,
@@ -114,5 +140,6 @@ def home(request: HttpRequest) -> HttpResponse:
             **shell_context(request, "home"),
             **transaction_forms(budget),
             "home": summary,
+            "can_transfer": summary["can_transfer"],
         },
     )

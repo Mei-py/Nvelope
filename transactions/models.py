@@ -4,7 +4,7 @@ from typing import Any
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
 
 from accounts.models import DIGEST_PATTERN, MAX_MONEY, AccountMovement, MovementType
 from accounts.validators import parse_money
@@ -84,9 +84,86 @@ class ExpenseLine(TimestampedModel):
         super().save(*args, **kwargs)
 
 
+class Transfer(TimestampedModel):
+    outgoing = models.OneToOneField(
+        AccountMovement, on_delete=models.PROTECT, related_name="outgoing_transfer"
+    )
+    incoming = models.OneToOneField(
+        AccountMovement, on_delete=models.PROTECT, related_name="incoming_transfer"
+    )
+    fee = models.OneToOneField(
+        AccountMovement,
+        on_delete=models.PROTECT,
+        related_name="fee_transfer",
+        null=True,
+        blank=True,
+    )
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=~Q(outgoing=F("incoming"))
+                & ~Q(fee=F("outgoing"))
+                & ~Q(fee=F("incoming")),
+                name="transfer_distinct_movements",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Transfer {self.pk}"
+
+    def clean(self) -> None:
+        roles = {
+            "outgoing": (self.outgoing_id, MovementType.TRANSFER_OUT),
+            "incoming": (self.incoming_id, MovementType.TRANSFER_IN),
+        }
+        if self.fee_id is not None:
+            roles["fee"] = (self.fee_id, MovementType.TRANSFER_FEE)
+
+        # Re-read persisted rows together. Cached relations may predate an edit or archive.
+        ids = [pk for pk, _ in roles.values() if isinstance(pk, int)]
+        if len(ids) != len(roles):
+            raise ValidationError("Укажите движения перевода.")
+        movements = (
+            AccountMovement.objects.select_related("account")
+            .filter(account__archived_at__isnull=True, expense_lines__isnull=True)
+            .in_bulk(ids)
+        )
+        for field, (pk, kind) in roles.items():
+            if pk not in movements or movements[pk].movement_type != kind:
+                raise ValidationError({field: "Недопустимое движение для перевода."})
+
+        outgoing = movements[self.outgoing_id]
+        incoming = movements[self.incoming_id]
+        if outgoing.account_id == incoming.account_id:
+            raise ValidationError({"incoming": "Выберите другой счёт для зачисления."})
+        if outgoing.account.budget_id != incoming.account.budget_id:
+            raise ValidationError({"incoming": "Счета должны принадлежать одному бюджету."})
+        if self.pk is not None and (
+            Transfer.objects.filter(pk=self.pk)
+            .exclude(outgoing__account__budget_id=outgoing.account.budget_id)
+            .exists()
+        ):
+            raise ValidationError("Нельзя перенести перевод в другой бюджет.")
+        if outgoing.amount != -incoming.amount:
+            raise ValidationError({"incoming": "Суммы списания и зачисления должны совпадать."})
+        if self.fee_id is not None and movements[self.fee_id].account_id != outgoing.account_id:
+            raise ValidationError({"fee": "Комиссия списывается со счёта отправителя."})
+        if len({(m.effective_date, m.effective_time) for m in movements.values()}) != 1:
+            raise ValidationError("Дата и время всех движений перевода должны совпадать.")
+
+    def save(self, **kwargs: Any) -> None:
+        # Persist the same complete set of links that clean() validates.
+        if kwargs.get("update_fields") is not None:
+            raise ValidationError("Сохраняйте все движения перевода вместе.")
+        self.full_clean(validate_unique=False, validate_constraints=False)
+        super().save(**kwargs)
+
+
 class SubmissionAction(models.TextChoices):
     INCOME = "income", "Доход"
     EXPENSE = "expense", "Расход"
+    TRANSFER = "transfer", "Перевод"
 
 
 class Submission(models.Model):

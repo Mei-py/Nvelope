@@ -53,6 +53,7 @@ def overview(request: HttpRequest) -> HttpResponse:
         {
             **shell_context(request, "accounts"),
             "overview": data,
+            "can_transfer": sum(len(group.accounts) for group in data.groups.values()) >= 2,
             "groups": groups,
             "archive_count": archived_account_count(request.user),
             "bank_suggestions": bank_suggestions(request.user),

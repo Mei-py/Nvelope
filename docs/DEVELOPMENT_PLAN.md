@@ -93,6 +93,10 @@ Django modules: `budgets` (Budget), `accounts` (Account, AccountMovement) and `c
 
 **Initial Home.** The owner accepted the [locally verified screen](TESTING.md#initial-home-in-020) with the larger mascot and unchanged banner height. The [approved layouts](UI_UX.md#initial-home-in-020) keep three empty sections (D306). Operations receives the selected month. Full history and corrections remain in step 4.
 
+**Stage 3.1 · Transfer storage.** The owner approved the [transfer dialogs](UI_UX.md#transfer-entry-q483q491) and [schema](DATABASE.md#transfer-storage-in-stage-31-d316). Models and migrations are [verified locally](TESTING.md#transfer-storage-31).
+
+**Stage 3.1 · Transfer posting.** The [service](../transactions/transfers.py) previews and posts transfers with optional fees, confirms overdrafts, updates both balances and handles retries under the budget lock. [Local posting checks](TESTING.md#transfer-posting-31) passed. The shared form opens from Home, Accounts and Operations. Home shows transfers and includes fees in monthly spending. [Transfer entry checks](TESTING.md#transfer-entry-31) passed locally. Awaiting owner review.
+
 1. **Income and expenses.** Build atomic writes, ownership checks, duplicate submission protection and balance reconstruction. Record income and single-line expenses. Test missing income entry from an expense draft and explicit overdraft confirmation (D277), retries and concurrent edits. Resume income or expense entry after first-account creation (D218, D292). Preserve the expense draft and select the new account.
 2. **Initial Home (D276, D298, D299, D300, D303).** Offer first-account creation, today’s account total, a monthly summary with income, spending and their difference, the five latest transactions in the selected month and quick income and expense entry. Open a read-only dialog from each recent transaction. Refresh the affected amounts and list after saving.
 3. **Account operations.** Add transfers, fees, reconciliation, adjustments, balance history, chart and account archive. Test a transfer with a fee and a reconciliation difference. Verify that only the fee affects spending.
