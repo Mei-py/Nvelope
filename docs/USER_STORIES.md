@@ -12,9 +12,17 @@ I can tell what happened and what to do next from the message, amounts and actio
 
 I can still see the title and actions while scrolling a long form. I can find validation errors below the affected fields. While saving, I see progress and cannot submit again. If saving fails, I can retry without retyping. A successful action shows a three-second message in the bottom right. I can still see any unresolved financial warnings.
 
+## Home · Check the account total in 0.2.0
+
+I can create my first account or record income and expenses directly from Home. I see empty sections for favorite envelopes, savings and upcoming payments.
+
+I can see today’s “Всего на счетах” on Home. It matches the total in Accounts, where I can check individual balances.
+
+I can select a month to compare income and spending and see the difference. The banner still shows today’s account total.
+
 ## Home · Review recent activity
 
-I can see the five latest transactions on Home, or all available entries if there are fewer than five. Each row shows only the category and amount. I can select “Все операции” to review dates and other details in the full history.
+On Home, I can see the five latest transactions in the selected month. If that month has fewer than five transactions, I see only those entries. Each row shows only an icon, a name and an amount. For income, I see the source name or “Доход” if I left the source blank. I can select a row to check the date, time, account and any comment without leaving Home or losing the selected month. Once transaction history is available, I can edit a supported transaction or confirm its deletion directly from the Home dialog. When I select “Все операции”, I see all transactions for the month and year I selected on Home.
 
 ## Home · Customize favorites and savings
 

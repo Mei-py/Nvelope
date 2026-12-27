@@ -113,7 +113,7 @@ The paying account, date, time and comment belong to the purchase. A change to a
 
 Editing or removing a line recalculates the purchase total and updates the single account debit and affected funding movements together. Preserve sibling amounts, categories and funding choices. Preview the resulting balances before saving. Require confirmation for the selected deletion scope. Removing one line reverses its effects. Deleting the entire purchase reverses all its lines. Treat one surviving line as an ordinary expense, retaining its data and the shared purchase fields.
 
-For the Transactions summary, period difference = matching income − matching spending. Calculate daily income and spending and the period summary over all matching records regardless of how many rows are loaded. Exclude transfer principal, opening balances and balance adjustments from income and spending. Count a transfer fee once as spending. Keep allocation and reallocation entries in envelope histories. Purchases funded by an envelope remain searchable by that envelope.
+For the Transactions summary and the selected calendar month on Home, period difference = matching income − matching spending. Calculate daily income and spending and the period summary over all matching records regardless of how many rows are loaded. Exclude transfer principal, opening balances and balance adjustments from income and spending. Count a transfer fee once as spending. Keep allocation and reallocation entries in envelope histories. Purchases funded by an envelope remain searchable by that envelope.
 
 Require restoration of any archived account involved in a transaction before editing or deleting it. Keep its history readable.
 

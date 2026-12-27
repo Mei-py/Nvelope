@@ -84,7 +84,7 @@ def test_user_scope_and_password_change(client, anna, django_user_model):
     other_device.force_login(anna)
     second_user = Client()
     second_user.force_login(boris)
-    for path in ("/", "/settings/", "/profile/fragment/"):
+    for path in ("/settings/", "/profile/fragment/"):
         for browser, owner, other in ((client, anna, boris), (second_user, boris, anna)):
             response = browser.get(path, {"user_id": other.pk}, HTTP_HX_REQUEST="true")
             assert response.status_code == 200
@@ -228,7 +228,7 @@ def test_remembered_session_survives_restart_until_logout(
             expect(page.locator("h1")).to_have_text("Главная")
         with reopen() as browser:
             page = browser.new_page()
-            page.goto(live_server.url + "/")
+            page.goto(live_server.url + "/settings/")
             page.get_by_role("button", name="Выйти").click(timeout=5000)
             expect(page.locator("h1")).to_have_text("Вход")
         with reopen() as browser:
@@ -261,6 +261,8 @@ def test_access_journey(live_server, request, django_user_model, width, height):
             password.fill(PASSWORD)
             page.get_by_label("Запомнить меня").check()
             password.press("Enter")
+            expect(page.locator("h1")).to_have_text("Главная")
+            page.goto(live_server.url + "/settings/")
             page.get_by_role("link", name="Изменить пароль").click()
             page.get_by_label("Текущий пароль", exact=True).fill(PASSWORD)
             page.get_by_label("Новый пароль", exact=True).fill(NEW_PASSWORD)

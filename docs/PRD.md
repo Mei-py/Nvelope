@@ -93,7 +93,8 @@ See the [roadmap](ROADMAP.md) for milestone and release assignments.
 
 | Area | User outcome |
 | --- | --- |
-| Dashboard | See total funds in accounts, period income and spending, available budget, today's allowance, progress on up to three user-selected goals, the five latest transactions (category and amount only) and the next five payments by due date. Open the full lists of goals, transactions and payments from Home. |
+| Initial Home (0.2.0) | Show today’s account total in the [Home banner](UI_UX.md#initial-home-in-020) using the existing account inclusion settings. Keep empty sections for favorite envelopes, savings and upcoming payments (D298, D306). Show actual income, spending and their difference for the selected month (D299). List up to five of that month’s latest transactions (D300). Show only the icon, name and amount in each row (D301). Label income without a source “Доход” on Home (D302). Open a transaction dialog from each recent row (D303). Start with read-only details and add edit and delete actions with transaction history (D304). Open “Все операции” for the month and year selected on Home (D305). |
+| Dashboard | See total funds in accounts, period income and spending, available budget, today's allowance, progress on up to three user-selected goals, the five latest transactions in the selected month (icon, name and amount only) and the next five payments by due date. Open the full lists of goals, transactions and payments from Home. |
 | Home customization | Choose three to six favorite envelopes and up to three savings goals. Use an empty slot to search non-favorites or create an envelope. Open favorites in a centered dialog with balance, linked history and actions for funding, redistribution and expenses. Allow reordering only in edit mode. Show only selected goals and offer “Добавить цель” below the three-goal limit. |
 | Accounts | Choose a debit, cash, savings, credit card, term deposit, electronic wallet or custom account. Reconcile balances, review trends, archive and restore accounts. |
 | Money management | Enter income and expenses manually, manage multiple accounts and wallets, categorize spending with subcategories, transfer funds and review history. |
@@ -105,7 +106,7 @@ See the [roadmap](ROADMAP.md) for milestone and release assignments.
 
 ## Transaction management
 
-Open an editable transaction in its prefilled entry form from the list. Apply the [history and correction rules](BUSINESS_LOGIC.md#history-and-corrections) before saving or confirming deletion. Version 1.0 adds a separate details dialog and transaction change history.
+In Operations, open an editable transaction in its prefilled entry form from the list. Apply the [history and correction rules](BUSINESS_LOGIC.md#history-and-corrections) before saving or confirming deletion. Version 1.0 adds a separate details dialog and transaction change history.
 
 In the MVP, resume with individual checks and manual redistribution. In version 1.0, after 30 days of financial inactivity, require reconciliation of accounts and each savings and reserve envelope. Retain confirmed savings and reserves, reset other envelopes and make the remainder available for allocation. Users can plan from today without entering missed transactions. Active users can reconcile individual accounts. See [financial rules](BUSINESS_LOGIC.md) for details.
 

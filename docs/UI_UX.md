@@ -28,7 +28,7 @@ Offer manual switching between light and dark themes. Use balanced spacing and c
 
 Use consistent 1 px card outlines and matching corner radii across all pages, including Home. Use pale blue outlines with soft shadows in light mode and muted teal outlines with minimal shadows in dark mode.
 
-Keep Baksik at the right of the daily allowance banner at the scale of the first concept. Retain the folded-paper envelope design. Increase margins and spacing between sections. Show each new Baksik scene directly in the approved interface mockup (Q973). The [Home preview](design/home-baksik-v2.png) shows Baksik dropping a gold coin into a mint envelope. Use the revised grip shown in this preview.
+Keep Baksik at the right of the daily allowance banner at the scale of the first concept. Retain the folded-paper envelope design. Increase margins and spacing between sections. Show each new Baksik scene directly in the approved interface mockup (Q973). The [earlier Home preview](design/home-baksik-v2.png) is superseded by D306 for 0.2.0.
 
 Let users choose three to six favorite envelopes for Home. Provide a link to the full collection. Increase spacing between panels while preserving the amount of information shown.
 
@@ -54,9 +54,9 @@ Use [option Б, the center preview](design/mobile-navigation-options-v1.png). Ke
 
 ### Shell review scope (stages 3.3–3.4)
 
-The [shared template](../templates/shared/shell.html) uses the [theme variables](../static/shared/theme.css) and local Manrope and Fredoka fonts. At widths below 1140 CSS pixels the navigation moves to the bottom. The Home month selector resets on navigation or reload. Each section renders the signed-in user's saved theme on page load. Changes on another device appear on the next page load. The bell opens an empty notification panel.
+The [shared template](../templates/shared/shell.html) uses the [theme variables](../static/shared/theme.css) and local Manrope and Fredoka fonts. At widths below 1140 CSS pixels the navigation moves to the bottom. Home defaults to the current budget month. Its month selector sets the month query parameter so a reload preserves the selection. Each section renders the signed-in user's saved theme on page load. Changes on another device appear on the next page load. The bell opens an empty notification panel.
 
-Home and Settings retain the temporary profile actions. The other six protected sections show placeholders. No sample financial data is created.
+Use Settings for profile actions, password changes and sign-out. No sample financial data is created.
 
 ### Shared controls (D237)
 
@@ -76,9 +76,23 @@ Use [14B, bottom row](design/logo-14-comparison.png) in both themes. Keep the su
 
 Set the Nvelope wordmark in Fredoka 700 at normal width (100), paired with mark 14B in both themes. See row B of the [font specimen](design/logo-font-specimen.png) for the actual lettering. Use Manrope as the provisional interface typeface (D231). Review sizes and weights at actual scale on desktop and mobile.
 
+### Initial Home in 0.2.0
+
+Approved references (D306) · [Laptop light](design/home-020-laptop-light.png) · [Laptop dark](design/home-020-laptop-dark.png) · [Phone light](design/home-020-mobile-light.png) · [Phone dark](design/home-020-mobile-dark.png).
+
+Use the original [Baks with a piggy bank](../static/transactions/18-savings.png) in both themes. Keep the original banner height and let the ears extend slightly above the top edge. Keep the illustration clear of the month selector, balance and buttons. Offer first-account creation when there are no active accounts. Keep “Расход” and “Доход” available. Refresh Home when the last entry dialog closes after a save, including a missing income retained after cancelling an expense.
+
+Keep “Избранные конверты”, “Накопления” and “Ближайшие платежи” visible as empty sections. Do not offer actions for unavailable features.
+
+Until the daily allowance is available, show “Всего на счетах” in the banner using the same current total as Accounts. Keep the favorites area reserved for envelopes. Omit individual account cards (D298).
+
+Show “Доходы”, “Расходы” and “Разница” in “Сводка за месяц” using the [period difference rule](BUSINESS_LOGIC.md#history-and-corrections). Changing the month updates all three rows and leaves the banner on today’s balance (D299). Refresh “Последние операции” for the same month. Never fill unused rows with transactions from another month (D300).
+
 ### Desktop Home
 
-Use two columns on wide screens with generous spacing. Place all eight sections in a full-width top bar with an icon beside each label. Show the five latest transactions and a “Все операции” button opening the full history. Limit row text to the category and amount. Omit dates and account names on Home. The Operations section will carry the details.
+Use two columns on wide screens with generous spacing. Place all eight sections in a full-width top bar with an icon beside each label. Show up to five of the selected month’s latest transactions (D300) and a “Все операции” button opening the full history for the same month and year (D305). Show only an icon, a name and an amount in each row (D301). Use the category name for expenses. For income, show the source name if present or “Доход” if absent (D302). Omit dates and account names from these rows. Selecting a row opens a dialog over Home with the transaction name, amount, date, time, account and any comment (D303). Closing it preserves the selected month.
+
+The initial Home dialog is read-only. When transaction history ships in 0.2.0, add “Редактировать” and “Удалить” to the dialog for supported transactions (D304). Reuse the same correction rules and deletion confirmation as Operations.
 
 Use the [approved combined layout](design/home-five-favorites.png). Place the daily allowance and quick actions beside the monthly summary. Run one row of favorites across both columns. Below it, place recent activity and savings on the left and upcoming payments on the right. Place a shortfall warning directly above payments when applicable.
 
@@ -634,7 +648,7 @@ Keep “Удалить” disabled until a choice is made. Then turn it red and 
 
 In the MVP, record a missed item as a separate expense. Version 1.0 opens the full purchase, highlights the selected line and allows adding missing lines.
 
-**Q538.1.** Selecting an editable transaction opens its creation form populated with the saved values. Show “Удалить”, “Отмена” and “Сохранить” in the footer. Confirm deletion and enforce the applicable [correction rules](BUSINESS_LOGIC.md#history-and-corrections). Version 1.0 adds a separate details dialog.
+**Q538.1.** In Operations, selecting an editable transaction opens its creation form populated with the saved values. Show “Удалить”, “Отмена” and “Сохранить” in the footer. Confirm deletion and enforce the applicable [correction rules](BUSINESS_LOGIC.md#history-and-corrections). Version 1.0 adds a separate details dialog.
 
 For an archived funding envelope, require restoration before an amount change or deletion. Allow a comment-only change without restoring the envelope. Display the saved archived category and list only active alternatives. Before a financial correction, identify the affected completed months and preview the impact. For a date move across months, name both months. After saving, offer to review changed results again and show any deficit blocking confirmation. Follow the [correction rules](BUSINESS_LOGIC.md#history-and-corrections).
 

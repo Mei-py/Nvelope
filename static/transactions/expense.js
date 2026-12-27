@@ -279,6 +279,7 @@ function setupMovementForm(type) {
     }
     lock(false);
     if (code === 201) {
+      document.dispatchEvent(new CustomEvent("movement-saved", {detail: type}));
       if (again) start(data.draft, true);
       else {
         dialog.close();
@@ -313,10 +314,12 @@ function setupMovementForm(type) {
     } else report("Проверьте выбранные данные.");
   }
 
-  document.querySelector("[data-open-" + type + "]").addEventListener("click", () => {
-    dialog.showModal();
-    refresh();
-  });
+  for (const trigger of document.querySelectorAll("[data-open-" + type + "]")) {
+    trigger.addEventListener("click", () => {
+      dialog.showModal();
+      refresh();
+    });
+  }
   dialog.addEventListener("close", () => {
     invalidatePreview();
     // An inline source can commit even when the nested income is discarded.

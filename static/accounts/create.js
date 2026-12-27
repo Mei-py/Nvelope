@@ -15,7 +15,7 @@
     const hint = form.querySelector("#opening-hint");
     fields.opening_amount.setAttribute("aria-describedby", hint.id);
     function explainOpening() {
-      hint.textContent = fields.opening_date.value === purchase.date
+      hint.textContent = !purchase.standalone && fields.opening_date.value === purchase.date
         ? "Сколько денег было на счёте до этой операции?" : "Сколько денег было на счёте на дату открытия счёта?";
     }
     fields.opening_date.addEventListener("input", explainOpening);

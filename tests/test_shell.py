@@ -88,7 +88,7 @@ def test_desktop_shell(home_page):
     light.click()
     expect(page.locator("html")).to_have_attribute("data-theme", "light")
 
-    month = page.locator("output")
+    month = page.locator(".month output")
     initial = month.inner_text()
     page.get_by_role("button", name="Следующий месяц").click()
     expect(month).not_to_have_text(initial)
@@ -136,7 +136,7 @@ def test_shared_controls_in_every_section(home_page, live_server, width):
     page.set_viewport_size({"width": width, "height": 768})
     for path in SECTIONS:
         page.goto(live_server.url + path)
-        expect(page.locator("output")).to_have_count(int(path == "/"))
+        expect(page.locator(".month output")).to_have_count(int(path == "/"))
         page.get_by_role("button", name="Тёмная тема").click()
         expect(page.locator("html")).to_have_attribute("data-theme", "dark")
         page.get_by_role("button", name="Светлая тема").click()
@@ -145,6 +145,22 @@ def test_shared_controls_in_every_section(home_page, live_server, width):
         expect(page.locator("#notices")).to_be_visible()
         page.keyboard.press("Escape")
         expect(page.locator("#notices")).to_be_hidden()
+
+
+@pytest.mark.browser
+def test_month_waits_for_pending_theme_write(home_page):
+    page = home_page
+    pending = []
+    page.route("**/preferences/theme/", pending.append, times=1)
+    month = page.locator(".month output")
+    initial = month.inner_text()
+    with page.expect_request("**/preferences/theme/"):
+        page.get_by_role("button", name="Тёмная тема").click()
+    page.get_by_role("button", name="Следующий месяц").click()
+    expect(month).to_have_text(initial)
+    pending[0].continue_()
+    expect(month).not_to_have_text(initial)
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
 
 
 @pytest.mark.browser
@@ -170,6 +186,7 @@ def test_theme_survives_navigation_and_another_device(home_page, live_server):
     expect(phone.get_by_role("button", name="Тёмная тема")).to_have_attribute(
         "aria-pressed", "true"
     )
+    phone.goto(live_server.url + "/settings/")
     phone.get_by_role("button", name="Выйти").click()
     expect(phone.get_by_role("button", name="Войти")).to_be_visible()
     sign_in(phone)
@@ -195,8 +212,9 @@ def test_theme_failure_restores_previous_choice_and_allows_retry(home_page):
 
 
 @pytest.mark.browser
-def test_password_form_uses_saved_theme(home_page):
+def test_password_form_uses_saved_theme(home_page, live_server):
     page = home_page
+    page.goto(live_server.url + "/settings/")
     page.get_by_role("button", name="Тёмная тема").click()
     page.get_by_role("link", name="Изменить пароль").click()
     expect(page.locator("html")).to_have_attribute("data-theme", "dark")
@@ -271,8 +289,9 @@ def test_discard_confirmation_can_reopen_before_previous_close_event(home_page, 
 
 
 @pytest.mark.browser
-def test_password_dialog_failure_retry_and_success(home_page):
+def test_password_dialog_failure_retry_and_success(home_page, live_server):
     page = home_page
+    page.goto(live_server.url + "/settings/")
     page.get_by_role("link", name="Изменить пароль").click()
     modal = page.locator("#password-dialog")
     old = modal.get_by_label("Текущий пароль", exact=True)

@@ -1,4 +1,38 @@
 (() => {
+  const month = document.querySelector("form.month");
+  let changed = false;
+  if (month) {
+    document.querySelector("[data-home-account]")?.addEventListener("click", () => {
+      create(document.getElementById("create-account"), {
+        standalone: true, date: month.dataset.today, revision: month.dataset.revision,
+        done: () => location.reload(),
+      });
+    });
+    const saved = history.state?.homeSaved;
+    if (saved) {
+      const state = {...history.state};
+      delete state.homeSaved;
+      history.replaceState(state, "");
+      document.addEventListener("DOMContentLoaded", () => {
+        notifySuccess(saved === "income" ? "Доход сохранён" : "Расход сохранён");
+      });
+    }
+    let movement;
+    document.addEventListener("movement-saved", ({detail}) => {
+      changed = true;
+      movement = detail;
+    });
+    // Keep a pending expense or a repeat-entry draft open until the user finishes.
+    const entries = document.querySelectorAll("#expense-dialog, #income-dialog");
+    for (const entry of entries) {
+      entry.addEventListener("close", () => {
+        if (!changed || Array.from(entries).some(dialog => dialog.open)) return;
+        if (movement) history.replaceState({...history.state, homeSaved: movement}, "");
+        location.reload();
+      });
+    }
+  }
+
   function report(dialog, message) {
     const error = dialog.querySelector("#income-error, #expense-error");
     error.textContent = message;
@@ -36,7 +70,14 @@
   }
 
   function openRelated(parent, detail) {
-    if (detail.kind === "account") return create(document.getElementById("create-account"), detail);
+    if (detail.kind === "account") {
+      return create(document.getElementById("create-account"), {
+        ...detail, done(id) {
+          changed = true;
+          detail.done(id);
+        },
+      });
+    }
     const items = detail.kind === "category" ? detail.draft.categories : detail.draft.sources;
     return openEditor(detail.kind, parent, {...detail, items});
   }

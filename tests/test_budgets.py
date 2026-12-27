@@ -114,7 +114,7 @@ def test_missing_budget_fails_closed_without_reprovisioning(owner, client):
     with pytest.raises(PermissionDenied):
         get_budget(owner)
     client.force_login(owner)
-    assert client.get("/").status_code == 200
+    assert client.get("/").status_code == 403
     assert client.post(reverse("set_theme"), {"theme": "dark"}).status_code == 204
     assert not Budget.objects.exists()
 

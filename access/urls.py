@@ -1,11 +1,13 @@
 from django.contrib.auth.views import LogoutView
 from django.urls import path
 
+from transactions.home import home
+
 from . import views
 from .shell import SECTIONS
 
 urlpatterns = [
-    path("", views.index, name="index"),
+    path("", home, name="index"),
     path("login/", views.SignInView.as_view(), name="login"),
     path("logout/", LogoutView.as_view(), name="logout"),
     path("password/change/", views.ChangePasswordView.as_view(), name="password_change"),
