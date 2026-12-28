@@ -30,6 +30,8 @@ If a service is stopped, open its log volume in Docker Desktop or inspect its st
 
 For local Python commands and pgAdmin, connect to `127.0.0.1:25438`. The web container connects to `db:5432` on the Compose network. For an existing installation, set `POSTGRES_PORT=25438` in the local `.env`, rerun the startup command above and update any saved pgAdmin connection. Keep the existing credentials and database volume.
 
+For the 0.2.0 corrections upgrade, back up the database before applying [accounts migration 0006](DATABASE.md#reconciliation-storage-in-stage-32-d321). Rebuild the local app with `docker compose up --build --wait --no-deps web` when the database is running. Run `docker compose exec -T web python manage.py migrate --check` and `docker compose exec -T web python manage.py verify_balances`. Expect zero mismatches. After any reconciliation is voided, reversing 0006 would discard its status and is blocked. Prefer a forward fix. If a restore is necessary, preserve the current database separately before restoring a compatible backup and matching code.
+
 The development server applies migrations at startup. Expect HTTP 200 and `{"status":"ok"}` when PostgreSQL responds. A database failure returns HTTP 503. Compose keeps the database volume across shutdowns. Rebuild after source changes. See [local checks](ENGINEERING.md#local-checks) for tests.
 
 Run `docker compose exec web python manage.py verify_balances` to check all stored balances. Expect `checked=0 mismatches=0` on an empty installation. The command reports counts only and never modifies data. A nonzero exit indicates a discrepancy or a failed check.

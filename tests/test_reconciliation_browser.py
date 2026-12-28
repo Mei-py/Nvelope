@@ -79,6 +79,13 @@ def review(page, card, *, from_editor=False):
 def difference(dialog, expected):
     expect(dialog.locator("[data-reconciliation-difference]")).to_have_text(expected + " ₽")
     expect(dialog.locator("[type=submit]")).to_be_enabled()
+    hint = dialog.get_by_text(
+        "Корректировка изменит баланс счёта, но не повлияет на доходы и расходы.", exact=True
+    )
+    if expected == "0":
+        expect(hint).to_be_hidden()
+    else:
+        expect(hint).to_be_visible()
 
 
 def save(page, dialog):

@@ -83,7 +83,11 @@ def _saved_check(
     budget: Budget, result_id: int, account_id: int, observed: Decimal, adjust: bool, comment: str
 ) -> Reconciliation:
     checks = Reconciliation.objects.filter(
-        pk=result_id, account__budget=budget, account_id=account_id, observed_balance=observed
+        pk=result_id,
+        account__budget=budget,
+        account_id=account_id,
+        observed_balance=observed,
+        voided_at=None,
     )
     if adjust:
         checks = checks.filter(

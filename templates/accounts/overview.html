@@ -2,14 +2,14 @@
 {% load static account_display %}
 
 {% block styles %}
-  {% include "transactions/entry_assets.html" %}
+  {% include "transactions/entry_assets.html" with from_accounts=True %}
   <link rel="stylesheet" href="{% static 'accounts/opening.css' %}">
-  <link rel="stylesheet" href="{% static 'transactions/reconciliation.css' %}">
+  <link rel="stylesheet" href="{% static 'transactions/reconciliation.css' %}?v=hint">
   <link rel="stylesheet" href="{% static 'accounts/lifecycle.css' %}">
   <script defer src="{% static 'accounts/lifecycle.js' %}"></script>
   <script defer src="{% static 'accounts/overview.js' %}"></script>
   <script defer src="{% static 'accounts/opening.js' %}"></script>
-  <script defer src="{% static 'transactions/reconciliation.js' %}"></script>
+  <script defer src="{% static 'transactions/reconciliation.js' %}?v=corrections"></script>
 {% endblock %}
 
 {% block heading_actions %}
@@ -61,6 +61,11 @@
   <p id="edit-error" class="feedback-error" role="alert" hidden></p>
   <div class="account-groups">
   {% for group in groups %}
+    {% if not group.accounts %}
+    <section class="empty-type">
+      <h3 class="group-heading">{{ group.label }} <span class="count">0</span></h3>
+    </section>
+    {% else %}
     <section>
       <h3 class="group-heading">
         <button type="button" class="group" aria-expanded="true" aria-controls="group-{{ forloop.counter }}" disabled>
@@ -72,17 +77,13 @@
       <div class="account-grid" id="group-{{ forloop.counter }}">
         {% for account in group.accounts %}
           <article class="tile">
-            <button type="button" class="edit-account" aria-haspopup="dialog" disabled
-                    aria-label="Редактировать счёт «{{ account.name }}»" data-account-id="{{ account.pk }}"
-                    data-removal-url="{% url 'account_lifecycle' account.pk %}"
-                    data-edit-url="{% url 'account_edit' account.pk %}"
-                    data-opening-url="{% url 'account_opening' account.pk %}"
-                    data-validate-url="{% url 'validate_account_edit' account.pk %}"></button>
             <div class="pic" style="--light-icon: {{ account.color_id|account_color:'light' }}; --dark-icon: {{ account.color_id|account_color:'dark' }}">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="{{ account.icon_id|account_icon }}"/></svg>
             </div>
             <div class="identity">
-              <h4>{{ account.name }}
+              <h4>
+                <a class="account-history" href="{% url 'transactions' %}?account={{ account.pk }}"
+                   aria-label="Операции по счёту «{{ account.name }}»">{{ account.name }}</a>
                 {% if account.is_default %}<span class="tag">По умолчанию</span>{% endif %}
                 {% if not account.include_in_budget %}<span class="tag out">Вне бюджета</span>{% endif %}
               </h4>
@@ -95,11 +96,19 @@
               </button>
               <span>{{ account.current_balance|rub }}</span>
             </div>
-            <svg class="arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+            <button type="button" class="edit-account" aria-haspopup="dialog" disabled
+                    aria-label="Редактировать счёт «{{ account.name }}»" data-account-id="{{ account.pk }}"
+                    data-removal-url="{% url 'account_lifecycle' account.pk %}"
+                    data-edit-url="{% url 'account_edit' account.pk %}"
+                    data-opening-url="{% url 'account_opening' account.pk %}"
+                    data-validate-url="{% url 'validate_account_edit' account.pk %}">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 16 16 4a3 3 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></svg>
+            </button>
           </article>
         {% endfor %}
       </div>
     </section>
+    {% endif %}
   {% empty %}
     <div class="empty">
       <div class="illus" aria-hidden="true">

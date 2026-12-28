@@ -12,6 +12,7 @@ from django.views.decorators.http import require_http_methods, require_safe
 
 from access.shell import shell_context
 from budgets.selectors import get_budget
+from transactions.history import last_history_date
 
 from .lifecycle import (
     archive_account,
@@ -39,7 +40,14 @@ _MAX_BIGINT = 2**63 - 1
 @require_safe
 def account_archive(request: HttpRequest) -> HttpResponse:
     budget = get_budget(request.user)
-    archived = budget.accounts.filter(archived_at__isnull=False).order_by("-archived_at", "-pk")
+    archived = (
+        budget.accounts.filter(archived_at__isnull=False)
+        .annotate(last_event=last_history_date(budget))
+        .order_by("-archived_at", "-pk")
+    )
+    for account in archived:
+        day = account.last_event or budget.local_date(account.archived_at)
+        account.history_month = day.isoformat()[:7]
     return render(
         request,
         "accounts/archive.html",

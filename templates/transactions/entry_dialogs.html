@@ -1,4 +1,15 @@
   {% if not from_accounts %}
+    <dialog class="modal expense" id="operation-detail" aria-labelledby="operation-title" data-home-details></dialog>
+    <dialog class="modal confirm" id="offer-reconciliation" aria-labelledby="offer-title">
+      <div class="modal-body">
+        <h2 id="offer-title">Сверить балансы заново?</h2>
+        <p>Операция изменила данные прошлой сверки. Проверьте остатки на счетах.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close>Позже</button>
+        <a class="btn" href="{% url 'accounts' %}#reconcile">Сверить балансы</a>
+      </div>
+    </dialog>
     {% include "accounts/create.html" with form=create_form inline=True %}
     {% include "shared/confirm.html" with dialog_id="discard-dialog" title="Отменить изменения?" description="Несохранённые изменения будут потеряны." submit="Не сохранять" %}
     {% include "shared/confirm.html" with dialog_id="refresh-account-draft" title="Обновить данные?" description="Черновик счёта будет закрыт. Данные операции сохранятся." submit="Обновить" %}

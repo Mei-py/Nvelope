@@ -1,0 +1,16 @@
+<div class="history-period" data-period-controls data-custom-range="{{ custom_range|yesno:'true,false' }}" data-current-month="{{ month }}">
+  {% if not custom_range %}
+    <button type="button" data-month="{{ previous_month|default:'' }}" aria-label="Предыдущий месяц"{% if not previous_month %} disabled{% endif %}>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>
+    </button>
+  {% endif %}
+  <button type="button" data-period aria-haspopup="dialog" aria-controls="history-period">
+    <svg aria-hidden="true"><use href="#planning"/></svg>
+    <span data-period-label>{{ month_label }}</span>
+  </button>
+  {% if not custom_range %}
+    <button type="button" data-month="{{ next_month|default:'' }}" aria-label="Следующий месяц"{% if not next_month %} disabled{% endif %}>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+    </button>
+  {% endif %}
+</div>

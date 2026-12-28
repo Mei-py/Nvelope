@@ -1,0 +1,18 @@
+{% load account_display static %}
+<div class="history-banner" data-summary>
+  <dl class="history-summary{% if history.totals.income|rub|length > 9 or history.totals.spending|rub|length > 9 or history.totals.difference|rub|length > 8 %} history-summary-long{% endif %}" aria-label="Итоги за период" aria-live="polite" aria-atomic="true">
+    <div>
+      <dt>Доходы</dt>
+      <dd class="history-credit" data-income>{{ history.totals.income|rub }}</dd>
+    </div>
+    <div>
+      <dt>Расходы</dt>
+      <dd data-spending>{{ history.totals.spending|rub }}</dd>
+    </div>
+    <div>
+      <dt>Разница</dt>
+      <dd data-difference{% if history.totals.difference < 0 %} class="history-negative"{% endif %}>{% if history.totals.difference > 0 %}+{% endif %}{{ history.totals.difference|rub }}</dd>
+    </div>
+  </dl>
+  <img class="history-mascot" src="{% static 'transactions/21-receipt.png' %}" alt="">
+</div>

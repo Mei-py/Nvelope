@@ -258,6 +258,7 @@ class AccountMovement(TimestampedModel):
 class Reconciliation(models.Model):
     account = models.ForeignKey(Account, on_delete=models.PROTECT, related_name="reconciliations")
     confirmed_at = models.DateTimeField(default=timezone.now)
+    voided_at = models.DateTimeField(null=True, blank=True)
     recorded_balance = models.DecimalField(max_digits=12, decimal_places=2)
     observed_balance = models.DecimalField(max_digits=12, decimal_places=2)
     adjustment = models.OneToOneField(
@@ -275,8 +276,15 @@ class Reconciliation(models.Model):
                 name="reconciliation_finite_balances",
             ),
             models.CheckConstraint(
-                condition=Q(recorded_balance=F("observed_balance"), adjustment__isnull=True)
-                | (~Q(recorded_balance=F("observed_balance")) & Q(adjustment__isnull=False)),
+                condition=Q(
+                    recorded_balance=F("observed_balance"),
+                    adjustment__isnull=True,
+                    voided_at__isnull=True,
+                )
+                | (
+                    ~Q(recorded_balance=F("observed_balance"))
+                    & (Q(adjustment__isnull=False) | Q(voided_at__isnull=False))
+                ),
                 name="reconciliation_adjustment_presence",
             ),
         ]
@@ -327,6 +335,11 @@ class Reconciliation(models.Model):
         ):
             return
         difference = self.observed_balance - self.recorded_balance
+        if self.voided_at is not None:
+            if self._state.adding or not difference:
+                raise ValidationError({"voided_at": "Нельзя отменить эту сверку."})
+            if self.adjustment_id is None:
+                return
         if not difference:
             if self.adjustment_id is not None:
                 raise ValidationError({"adjustment": "Балансы совпадают. Уберите корректировку."})
@@ -337,9 +350,10 @@ class Reconciliation(models.Model):
             pk=self.adjustment_id,
             account_id=self.account_id,
             movement_type=MovementType.ADJUSTMENT,
-            amount=difference,
             expense_lines__isnull=True,
         )
+        if self.voided_at is None:
+            adjustments = adjustments.filter(amount=difference)
         # Later time zone changes must not invalidate historical checks.
         if self._state.adding:
             adjustments = adjustments.filter(

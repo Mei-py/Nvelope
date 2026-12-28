@@ -22,7 +22,7 @@ I can select a month to compare income and spending and see the difference. The 
 
 ## Home · Review recent activity
 
-On Home, I can see the five latest transactions in the selected month. If that month has fewer than five transactions, I see only those entries. Income and expense rows show only an icon, a name and an amount. I see a transfer only if it is among those five transactions. As in history, I see the sending and receiving accounts, a blue amount without a plus or minus sign and any fee below it (D313). For income, I see the source name or “Доход” if I left the source blank. I can select a row to check the date, time, account and any comment without leaving Home or losing the selected month. Once transaction history is available, I can edit a supported transaction or confirm its deletion directly from the Home dialog. When I select “Все операции”, I see all transactions for the month and year I selected on Home.
+On Home, I can see the five latest transactions in the selected month. If that month has fewer than five transactions, I see only those entries. Income and expense rows show only an icon, a name and an amount. I see a transfer only if it is among those five transactions. As in history, I see the sending and receiving accounts, a blue amount without a plus or minus sign and any fee below it (D313). For income, I see the source name or “Доход” if I left the source blank. I can select a row to check the date, time, account and any comment without leaving Home or losing the selected month. I can edit a supported transaction or confirm its deletion directly from the Home dialog. When I select “Все операции”, I see all transactions for the month and year I selected on Home.
 
 ## Home · Customize favorites and savings
 
@@ -218,7 +218,7 @@ I can change the chart period while keeping the same history month and vice vers
 
 I can see how much entered and left the account each day, including transfers. I see today’s balance by default and can request the balance on a specific date.
 
-I can choose debit, cash, savings or “Другой”, then select an icon, color and inclusion settings. I can open any account with zero or a positive amount. A negative amount blocks creation. I can correct the opening amount or date before any other movement on the account and review the new totals before confirming. My opening funds appear in eligible totals without increasing monthly income. If my bank shows a different balance, I can save a separate adjustment or enter missing expenses, income or transfers one at a time. The account is preselected and I enter each amount myself. After each save I return to the updated difference without retyping the observed balance. If I cancel the review, my saved transactions remain, the draft adjustment is discarded and the last check date stays unchanged.
+I can choose debit, cash, savings or “Другой”, then select an icon, color and inclusion settings. I can open any account with zero or a positive amount. A negative amount blocks creation. I can correct the opening amount or date before any other movement on the account and review the new totals before confirming. My opening funds appear in eligible totals without increasing monthly income. If my bank shows a different balance, I can save a separate adjustment or enter missing expenses, income or transfers one at a time. When balances differ, I see that an adjustment changes my balance without counting as income or spending. In future Analytics I can review adjustments on a separate row (D341). For a missing transaction the account is preselected and I enter each amount myself. After each save I return to the updated difference without retyping the observed balance. If I cancel the review, my saved transactions remain, the draft adjustment is discarded and the last check date stays unchanged.
 
 I can see the effect of my name, type, color, icon and settings in a live card preview, enter the observed opening date and reuse a bank name previously entered. My new savings account starts outside the budget. I can make another account the default, open a positive budget-eligible account and distribute its opening money now or later, and use a separate reconciliation action when editing its displayed balance.
 
@@ -230,9 +230,9 @@ I can see the headline balance and the amount available to the budget, create an
 
 I can confirm matching balances without retyping them, see when I last checked each account and investigate discrepancies without losing my observations. In 0.2.0 I can review the difference and comment before saving an adjustment. From 0.3.0 I can also preview the allocation impact and select funding sources for shortfalls. Version 1.0 lets me review and save several checks together.
 
-When I select an account card, Transactions opens with that account selected. I can search its movements and change the period. I can review the balance trend in Analytics or request a balance for a specific date. Selected overdrafts reduce my displayed total. If a transaction predates opening, I can review the opening date first.
+When I select an account card, Transactions opens with that account selected. The pencil opens account settings and the eye toggles balance visibility. I can search its movements and change the period. I can review the balance trend in Analytics or request a balance for a specific date. Selected overdrafts reduce my displayed total. If a transaction predates opening, I can review the opening date first.
 
-The first visit opens cards. I can collapse a nonempty group while browsing, and all groups expand when I return. I can find the archive link with its count, and one visibility control hides every monetary amount on the page, including the group and overview totals.
+The first visit opens cards. On a laptop I see fixed debit, savings and cash columns once I have an active account. Empty types show a zero count and disappear on phones. I can collapse a nonempty group while browsing, and all groups expand when I return. I can find the archive link with its count, and one visibility control hides every monetary amount on the page, including the group and overview totals.
 
 ## US-09 · Move money between accounts
 
@@ -252,7 +252,7 @@ If I transfer money to a savings account outside the budget without a linked env
 
 ## US-10 · Retire an account
 
-I can delete a mistaken account with only an opening balance. Before I confirm, I see the amount I would lose from my records. Any later movement or confirmed reconciliation limits me to archiving. I can transfer a positive balance or settle an overdraft before archiving. I replace scheduled references individually. Version 1.0 adds bulk replacement and a transfer within the archive flow. I see recently archived accounts first and can inspect their transactions in read-only mode. I can confirm restoration from the archive, choosing a new name only on conflict. The account returns at zero with its settings and applicable default status.
+I can delete a mistaken account with only an opening balance. Before I confirm, I see the amount I would lose from my records. Any later movement or confirmed reconciliation limits me to archiving. I can transfer a positive balance or settle an overdraft before archiving. I replace scheduled references individually. Version 1.0 adds bulk replacement and a transfer within the archive flow. I see recently archived accounts first and can inspect their transactions in read-only mode. I land on the month of the last visible transaction or the archive month if there are none. I can confirm restoration from the archive, choosing a new name only on conflict. The account returns at zero with its settings and applicable default status.
 
 ## US-11 · Confirm a planned payment
 
@@ -288,15 +288,19 @@ When I move a purchase between months, I see the effect on both before confirmin
 
 ## Transactions · Review account activity
 
+My opening balance is included in the account balance. It stays out of Transactions even when I filter by that account. When I select expenses only, transfer fees disappear with their transfers from both the list and the totals.
+
 I can recognize lines from the same purchase and see which account sent a transfer and which received it. I can open and reset filters above the list while keeping matching transactions in view.
 
-I can see the number of active filters and review updated totals as I change them. I keep my place and filters after editing a transaction. When I return through the main navigation, I see all transactions for the current month.
+I can remove the selected account chip without losing my dates, search or other filters. I can see the number of active filters and review updated totals as I change them. I keep my place and filters after editing a transaction. When I return through the main navigation, I see all transactions for the current month.
 
-I can browse the current month, switch months or select dates. I can combine type, account, category, envelope, amount and comment filters. I see daily income and spending and the full filtered period totals and difference while loading more rows. I can find purchases by envelope and inspect allocations in the envelope itself. I can start an expense, income or transfer from the list.
+I can browse the current month, switch months or select dates. I can search by part of a comment, category, subcategory or income source name regardless of case. I use the account filter to choose a specific account. I can combine search with type, account and amount filters and the shared category or income source selector. With all types selected, I see both groups in the same list. I can select Transport to see its direct expenses and all its subcategories, or Taxi to see only taxi expenses. From 0.3.0 I can also filter by envelope. On my laptop I can scan spending on the left and income on the right. On my phone I see amounts in one column. I can load 50 more operations at a time. I can see the net gain or loss for each day at a glance. When I select one account, I see its net change from the matching movements. When a day continues across pages, its net amount stays the same. The filtered period totals and difference stay the same. I can find purchases by envelope and inspect allocations in the envelope itself. I can start an expense, income or transfer from the list.
 
 ## US-18 · Correct a transaction
 
 When correcting a split expense, I see the line count and can change the category in a dropdown. I see a warning only when I select another paying account. I can compare the old and new line amounts, purchase totals and balances in one table. I can confirm deletion of one line or the entire purchase in one dialog showing both amounts. Neither option is preselected. A single remaining line appears as an ordinary expense. I see a brief success message after an edit or deletion. In the MVP I record a missed item separately. I see the saved amounts and can check the projected balances before deleting. Canceling returns me to my unsaved edits. For an ordinary expense I see the confirmation immediately.
+
+I can change a balance adjustment amount or comment or delete the adjustment. I can see when a change affects a prior reconciliation and start another check. I must explicitly accept a new or increased overdraft even when reducing or moving income. The receipt deletion checks still apply. To correct a transaction type I delete the old entry and record a new one.
 
 I can select a purchase, receipt or transfer in the list and correct it in the same form I used to create it. I can cancel edits or confirm deletion of a duplicate when the financial rules allow it.
 

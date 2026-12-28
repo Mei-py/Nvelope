@@ -166,14 +166,15 @@ def test_transfer_to_excluded_account_reduces_budget_but_only_fee_is_spending(cl
 def test_home_retries_when_a_write_splits_the_read(client, owner, account, monkeypatch):
     from transactions import home
 
-    original = home.recent_rows
+    original = home.home_activity
 
-    def commit_income(budget, movements):
-        monkeypatch.setattr(home, "recent_rows", original)
+    def commit_income(budget, first, last):
+        result = original(budget, first, last)
+        monkeypatch.setattr(home, "home_activity", original)
         post_income(owner, **entry(account, date(2024, 1, 1), 100))
-        return original(budget, movements)
+        return result
 
-    monkeypatch.setattr(home, "recent_rows", commit_income)
+    monkeypatch.setattr(home, "home_activity", commit_income)
     summary = client.get("/", {"month": "2024-01"}).context["home"]
     assert summary["total"] == 600
     assert summary["income"] == 100
@@ -271,7 +272,7 @@ def test_home_refresh_details_and_month_navigation(account, home_page):
     for text in ("Карта", "11:30", "Обед", "2024"):
         expect(details).to_contain_text(text)
     for text in ("Редактировать", "Удалить"):
-        expect(details).not_to_contain_text(text)
+        expect(details.get_by_role("button", name=text, exact=True)).to_be_visible()
     page.keyboard.press("Escape")
     expect(details).to_be_hidden()
     expect(page.get_by_role("link", name="Все операции")).to_have_attribute(
@@ -282,3 +283,45 @@ def test_home_refresh_details_and_month_navigation(account, home_page):
     expect(page.get_by_text("Декабрь 2023", exact=True)).to_be_visible()
     expect(rows).to_have_count(0)
     expect(page.locator("[data-home-total]")).to_contain_text("575")
+    page.get_by_label("Следующий месяц", exact=True).click()
+    expect(rows).to_have_count(2)
+    page.get_by_role("link", name="Все операции").click()
+    expect(page.locator("[data-period-controls]")).to_have_attribute(
+        "data-current-month", "2024-01"
+    )
+    expect(page.locator("#history-form [name=account]")).to_have_value("")
+    expect(page.locator("[data-row]")).to_have_count(2)
+    expect(page.locator("[data-row]").first).to_contain_text("Обед")
+
+
+@pytest.fixture
+def january_income(owner, account):
+    return post_income(owner, **entry(account, date(2024, 1, 15), 200))
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("home_page", ["mobile"], indirect=True)
+def test_home_edit_then_delete_preserves_month_and_refreshes_summary(january_income, home_page):
+    page = home_page
+    page.goto(page.url + "?month=2024-01")
+    row = page.locator("[data-home-operation]")
+    row.click()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_role("button", name="Редактировать", exact=True).click()
+    dialog.locator("[name=amount]").fill("350")
+    dialog.get_by_role("button", name="Сохранить", exact=True).click()
+    dialog.get_by_role("button", name="Подтвердить", exact=True).click()
+    expect(dialog).to_be_hidden()
+    expect(row).to_have_count(1)
+    expect(row).to_contain_text("350")
+    expect(page.locator("[data-home-total]")).to_contain_text("850")
+    expect(page.locator("[data-home-income]")).to_contain_text("350")
+    row.click()
+    dialog.get_by_role("button", name="Удалить", exact=True).click()
+    expect(dialog.locator("[data-deleting]")).to_be_visible()
+    dialog.get_by_role("button", name="Удалить", exact=True).click()
+    expect(dialog).to_be_hidden()
+    expect(row).to_have_count(0)
+    expect(page.locator(".month output")).to_have_text("Январь 2024")
+    expect(page.locator("[data-home-total]")).to_contain_text("500")
+    expect(page.locator("[data-home-income]")).to_have_text("0 ₽")

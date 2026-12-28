@@ -2,7 +2,7 @@
 {% load static tz account_display %}
 
 {% block styles %}
-  <link rel="stylesheet" href="{% static 'accounts/archive.css' %}?v=cards">
+  <link rel="stylesheet" href="{% static 'accounts/archive.css' %}?v=history">
   <link rel="stylesheet" href="{% static 'accounts/lifecycle.css' %}">
   <script defer src="{% static 'accounts/lifecycle.js' %}"></script>
 {% endblock %}
@@ -39,7 +39,8 @@
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="{{ account.icon_id|account_icon }}"/></svg>
               </span>
               <div>
-                <span id="archive-name-{{ account.pk }}">{{ account.name }}</span>
+                <a class="archive-history" href="{% url 'transactions' %}?account={{ account.pk }}&amp;month={{ account.history_month }}"
+                   aria-label="Операции по счёту «{{ account.name }}»"><span id="archive-name-{{ account.pk }}">{{ account.name }}</span></a>
                 <span class="archive-meta">
                   {% if account.bank_name %}{{ account.bank_name }} · {% endif %}{{ account.get_account_type_display }}
                 </span>

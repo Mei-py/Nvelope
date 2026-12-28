@@ -53,6 +53,7 @@
 .reconciliation-delta strong { color: var(--income); }
 .reconciliation-delta strong.negative { color: var(--expense); }
 .reconciliation-actions { margin-top: -14px; }
+.reconciliation-hint { margin: 10px 0 0; color: var(--muted); font-size: 15px; line-height: 1.4; }
 [data-reconciliation-add] { font-size: 19px; color: var(--primary); padding-inline: 3px; }
 #reconciliation-actions:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 #reconciliation-actions button { background: var(--selected); color: var(--primary); flex: 1; }

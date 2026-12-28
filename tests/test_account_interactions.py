@@ -1,4 +1,6 @@
+import os
 from datetime import date
+from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect, sync_playwright
@@ -79,6 +81,31 @@ def test_account_visibility_and_collapse_last_one_visit(account_page):
     expect(hide_card).to_be_enabled()
     expect(card).to_contain_text("120 ₽")
     expect(page.locator(".metric b")).to_have_text(["350 ₽", "350 ₽"])
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize(
+    "account_page", [[("debit", "Карта", 16500), ("debit", "Запас", 0)]], indirect=True
+)
+def test_single_type_keeps_desktop_columns(account_page):
+    page = account_page
+    columns = page.locator(".account-groups > section")
+    empty = columns.filter(has_not=page.locator("article"))
+    expect(empty).to_have_text(["Накопительные 0", "Наличные 0"])
+    expect(empty.locator("button, svg, b")).to_have_count(0)
+    for width in (1024, 1625, 390):
+        page.set_viewport_size({"width": width, "height": 864})
+        for theme in ("light", "dark"):
+            page.locator(f'[data-choice="{theme}"]').click()
+            expect(page.locator("html")).to_have_attribute("data-theme", theme)
+            expect(page.locator(".empty-type:visible")).to_have_count(0 if width == 390 else 2)
+            if width >= 1024:
+                boxes = [column.bounding_box() for column in columns.all()]
+                assert len({box["y"] for box in boxes}) == 1
+                assert max(box["width"] for box in boxes) <= width / 3
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            if folder := os.environ.get("ACCOUNT_SCREENSHOTS"):
+                page.screenshot(path=Path(folder) / f"accounts-{width}-{theme}.png")
 
 
 @pytest.mark.browser

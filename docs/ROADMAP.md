@@ -14,13 +14,14 @@ Follow the [character references](UI_UX.md#visual-direction). The smaller forehe
 
 ### MVP illustration inventory (Q972)
 
-Keep the Q972 identifiers for the eight MVP page placements.
+Keep the Q972 identifiers for the nine MVP page placements.
 
 - 01 Sign-in — [waving Baksik](design/sign-in-baksik-v1.png), provisional
 - 02 Home — [Baks with a piggy bank](../static/transactions/18-savings.png), approved for [initial Home](UI_UX.md#initial-home-in-020)
 - 03 Accounts — [Baksik with a wallet](../static/accounts/11-wallet.png), replacing the [original bank card scene](design/accounts-baksik-v1.png)
 - 04 Envelopes — [calculator](design/envelopes-baksik-v1.png), approved concept, artwork reference only. Use the combined total and sidebar in the [layout rules](UI_UX.md#envelopes)
 - 05 Income distribution — [three envelopes](design/allocation-baksik-v1.png), approved preview
+- 06 Transactions — [Baksik with a receipt](../static/transactions/21-receipt.png), approved for the [history summary](UI_UX.md#history) in 0.2.0 (D330)
 - 07 Planning — [calendar and pencil](design/planning-baksik-v1.png), approved preview
 - 08 Savings — [piggy bank](design/savings-baksik-v1.png), approved preview
 - 09 Analytics — [paper chart](design/analytics-baksik-v1.png), approved preview
@@ -31,7 +32,7 @@ Item 12 ([empty budget](design/home-empty-v1.png)) was approved during first use
 
 **10 Settings/Profile.** Reuse the [neutral Baksik](design/baksik-neutral.png) as a Profile placeholder in both themes during the MVP (D274).
 
-**After MVP.** Defer dedicated artwork for 06 Transactions, 10 Settings/Profile, 11 initial setup, 13–16 first actions for accounts, envelopes, income and planning, and 17–18 empty archives. Share one box scene across both archives later. These decisions affect artwork only.
+**After MVP.** Defer dedicated artwork for 10 Settings/Profile, 11 initial setup, 13–16 first actions for accounts, envelopes, income and planning, and 17–18 empty archives. Share one box scene across both archives later. These decisions affect artwork only.
 
 ## Agreed release stages
 
@@ -51,7 +52,7 @@ The [MVP scope](PRD.md) defines included features. Start locally and move to a s
 | Milestone | Working result to verify |
 | --- | --- |
 | 0.1.0 | **Complete.** Sign in, manage accounts, expense categories and income sources, and verify isolation between users. |
-| 0.2.0 | Record income and expenses, then use the initial Home screen to create the first account, see today’s account total, inspect recent transactions in a dialog and add transactions. Verify transfers, reconciliation, account archiving and filtered transaction history. |
+| 0.2.0 | **Accepted locally.** Record income and expenses, then use the initial Home screen to create the first account, see today’s account total, inspect recent transactions in a dialog and add transactions. Verify transfers, reconciliation, account archiving, filtered transaction history and corrections to income, expenses, transfers and balance adjustments. |
 | 0.3.0 | Allocate and reallocate funds, split purchases across envelopes and review movements. |
 | 0.4.0 | Plan a calendar month, compare actuals and copy the plan forward. |
 | 0.5.0 | Fund and withdraw from goals and check progress against the monthly plan. |

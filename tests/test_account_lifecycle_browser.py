@@ -1,6 +1,7 @@
 import re
 from contextlib import contextmanager
-from datetime import date
+from datetime import date, time
+from uuid import uuid4
 
 import pytest
 from django.urls import reverse
@@ -12,6 +13,7 @@ from accounts.lifecycle import archive_account, preview_account_archive
 from accounts.models import Account, AccountMovement
 from accounts.services import create_account, new_creation_key
 from budgets.models import Budget
+from transactions.transfers import post_transfer
 
 pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.browser]
 
@@ -121,8 +123,16 @@ def test_archive_last_and_restore_after_cancel(owner, visit, live_server, width,
         expect(dialog).to_be_hidden()
     row.refresh_from_db()
     assert row.archived_at is not None
+    archive_month = owner.budget.local_date(row.archived_at).strftime("%Y-%m")
     with visit() as page:
         page.goto(live_server.url + reverse("account_archive"))
+        page.get_by_role("link", name=f"Операции по счёту «{row.name}»").click()
+        expect(page.locator("[data-period-controls]")).to_have_attribute(
+            "data-current-month", archive_month
+        )
+        expect(page.locator("#history-form [name=account]")).to_have_value(str(row.pk))
+        expect(page.locator("[data-history-empty]")).to_be_visible()
+        page.go_back()
         page.locator("tbody").get_by_role("button", name="Восстановить").click()
         dialog = page.locator("#account-lifecycle")
         dialog.get_by_role("button", name="Восстановить", exact=True).click()
@@ -131,6 +141,40 @@ def test_archive_last_and_restore_after_cancel(owner, visit, live_server, width,
         expect(page.locator("article.tile")).to_contain_text(row.name)
     row.refresh_from_db()
     assert row.is_default and row.archived_at is None and row.reconciliations.count() == 1
+
+
+def test_archive_history_opens_last_transfer_month(owner, visit, live_server):
+    main = add(owner, "Основной")
+    old = add(owner, "Для поездок", amount=500)
+    for revision, day in enumerate((date(2023, 12, 30), date(2024, 1, 2)), start=2):
+        post_transfer(
+            owner,
+            source_id=old.pk,
+            destination_id=main.pk,
+            amount=250,
+            effective_date=day,
+            effective_time=time(10),
+            submission_key=uuid4(),
+            revision=revision,
+        )
+    token = preview_account_archive(owner, old.pk, revision=4).token
+    archive_account(owner, old.pk, revision=4, confirmation=token)
+    with visit() as page:
+        page.goto(live_server.url + reverse("account_archive"))
+        page.get_by_role("link", name=f"Операции по счёту «{old.name}»").press("Enter")
+        expect(page.locator("[data-period-controls]")).to_have_attribute(
+            "data-current-month", "2024-01"
+        )
+        expect(page.locator("#history-form [name=account]")).to_have_value(str(old.pk))
+        expect(page.locator("[data-clear-account]")).to_be_visible()
+        expect(page.locator("[data-clear-account]")).to_have_text(f"{old.name} (архив)")
+        expect(page.locator("[data-row]")).to_have_count(1)
+        expect(page.locator("[data-day-net]")).to_have_text("-250 ₽")
+        page.locator('[data-period-controls] [data-month="2023-12"]').click()
+        expect(page.locator('[data-day="2023-12-30"]')).to_be_visible()
+        expect(page.locator("#history-form [name=account]")).to_have_value(str(old.pk))
+    old.refresh_from_db()
+    assert old.archived_at is not None
 
 
 def test_delete_opening_warning_and_cancel(owner, visit, live_server):

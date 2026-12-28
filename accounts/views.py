@@ -43,11 +43,12 @@ def _creation_token(budget: Budget, first: bool) -> str:
 @require_safe
 def overview(request: HttpRequest) -> HttpResponse:
     data = account_overview(request.user)
-    groups = [
-        {"label": label, "accounts": group.accounts, "total": group.total}
-        for kind, label in GROUP_LABELS.items()
-        if (group := data.groups.get(kind))
-    ]
+    groups = []
+    for kind, label in GROUP_LABELS.items():
+        if group := data.groups.get(kind):
+            groups.append({"label": label, "accounts": group.accounts, "total": group.total})
+        elif data.groups and kind != AccountType.OTHER:
+            groups.append({"label": label, "accounts": ()})
     return render(
         request,
         "accounts/overview.html",

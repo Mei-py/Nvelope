@@ -1,0 +1,69 @@
+<form id="history-form" action="{% url 'history_results' %}" method="post" autocomplete="off">
+  {% csrf_token %}
+  <div class="history-search">
+    <svg aria-hidden="true"><use href="#search-icon"/></svg>
+    <input type="search" name="q" placeholder="Поиск по операциям" aria-label="Поиск по операциям">
+  </div>
+  <button type="button" data-clear-account hidden>
+    <svg aria-hidden="true"><use href="#accounts"/></svg>
+    <span></span>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+  </button>
+  <button type="button" class="btn btn-secondary" data-toggle-filters aria-controls="history-filters" aria-expanded="false">
+    <svg aria-hidden="true" viewBox="0 0 24 24">
+      <path d="M3 5h4m4 0h10M3 12h10m4 0h4M3 19h6m4 0h8"/>
+      <circle cx="9" cy="5" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="11" cy="19" r="2"/>
+    </svg>
+    Фильтры
+    <span data-filter-count hidden></span>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></svg>
+  </button>
+  <div id="history-filters" class="card" data-filters hidden>
+    <label>Тип операции
+      <select name="kind">
+        <option value="">Все</option>
+        <option value="expense">Расход</option>
+        <option value="income">Доход</option>
+        <option value="transfer">Перевод</option>
+        <option value="adjustment">Корректировка баланса</option>
+      </select>
+    </label>
+    <label>Счёт
+      <select name="account">
+        <option value="">Все</option>
+        {% for account in accounts %}
+          <option value="{{ account.pk }}"{% if account.pk == account_id %} selected{% endif %}>{{ account.name }}{% if account.archived_at %} (архив){% endif %}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label data-label-filter>
+      <span data-label-title>Категория или источник</span>
+      <select name="label">
+        <option value="">Все</option>
+        <optgroup label="Категории расходов" data-group="category">
+          {% for category in categories %}
+            <option value="category:{{ category.pk }}">{% if category.parent_id %}&nbsp;&nbsp;↳ {% endif %}{{ category.name }}{% if category.archived_at %} (архив){% endif %}</option>
+          {% endfor %}
+        </optgroup>
+        <optgroup label="Источники доходов" data-group="source">
+          {% for source in sources %}
+            <option value="source:{{ source.pk }}">{{ source.name }}{% if source.archived_at %} (архив){% endif %}</option>
+          {% endfor %}
+        </optgroup>
+      </select>
+    </label>
+    <fieldset>
+      <legend>Сумма, ₽</legend>
+      <div>
+        <input name="min_amount" inputmode="decimal" placeholder="От" aria-label="Сумма от">
+        <input name="max_amount" inputmode="decimal" placeholder="До" aria-label="Сумма до">
+      </div>
+    </fieldset>
+    <button type="button" class="history-link" data-reset>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10a9 9 0 0 1 16-4l2 3m0-6v6h-6M21 14a9 9 0 0 1-16 4l-2-3m0 6v-6h6"/></svg>
+      Сбросить
+    </button>
+  </div>
+  <p role="alert" data-history-error></p>
+  <button type="submit" class="history-link" data-retry-history hidden>Обновить список</button>
+</form>

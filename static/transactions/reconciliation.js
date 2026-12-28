@@ -258,6 +258,10 @@
     trigger.addEventListener("click", () => open(trigger.dataset.accountId));
   }
   document.addEventListener("reconcile-account", ({detail}) => open(detail.accountId));
+  if (location.hash === "#reconcile") {
+    history.replaceState(history.state, "", location.pathname + location.search);
+    document.querySelector("[data-open-reconciliation]")?.click();
+  }
   dialog.addEventListener("close", event => {
     if (dialog.open) return event.stopImmediatePropagation();
     clear();
