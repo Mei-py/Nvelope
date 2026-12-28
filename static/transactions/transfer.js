@@ -13,7 +13,10 @@
   const find = selector => form.querySelector(selector);
   const {source_id: source, destination_id: destination, effective_date: day, effective_time: hour,
     amount, has_fee: hasFee, fee} = form.elements;
+  setupAccountPicker(source);
+  setupAccountPicker(destination);
   const swap = find("[data-swap]");
+  const { panel, showSettings } = setupMovementSettings(form);
   const submit = find("[type=submit]");
   const retry = find("[data-retry]");
   const error = find("#transfer-error");
@@ -27,6 +30,7 @@
   let timer;
   let generation = 0;
   let confirmation;
+  let feeDraft = "";
 
   const grouped = value => value.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 
@@ -75,14 +79,12 @@
   function accountRow(field, row) {
     const entry = draft.accounts.find(item => item.id === field.value);
     const label = field.closest("label");
-    for (const target of [label, row]) {
-      const holder = target.querySelector(".expense-icon");
-      const icon = icons.get(entry?.icon_id);
-      holder.hidden = !icon;
-      if (icon) {
-        holder.replaceChildren(icon.cloneNode(true));
-        holder.style.cssText = colors.get(entry.color_id)?.style.cssText || "";
-      }
+    const holder = label.querySelector(".expense-icon");
+    const icon = icons.get(entry?.icon_id);
+    holder.hidden = !icon;
+    if (icon) {
+      holder.replaceChildren(icon.cloneNode(true));
+      holder.style.cssText = colors.get(entry.color_id)?.style.cssText || "";
     }
     const balance = label.querySelector("strong");
     balance.hidden = !entry;
@@ -103,7 +105,7 @@
     }
     swap.disabled = !source.value || !destination.value;
     submit.disabled = draft.accounts.length < 2;
-    find("#transfer-fee-field").hidden = fee.disabled = !hasFee.checked;
+    fee.disabled = !hasFee.checked;
   }
 
   function showPreview(data) {
@@ -136,8 +138,11 @@
   function showErrors(errors) {
     const known = {};
     for (const [key, items] of Object.entries(errors)) {
-      if (form.elements.namedItem(key)) known[key] = items;
-      else report(items.map(item => item.message).join(" "));
+      const field = form.elements.namedItem(key);
+      if (field) {
+        if (panel.contains(field)) showSettings(true);
+        known[key] = items;
+      } else report(items.map(item => item.message).join(" "));
     }
     if (Object.keys(known).length) {
       feedback(known);
@@ -189,6 +194,7 @@
     for (const field of [source, destination]) {
       const prompt = new Option("Выберите счёт", "");
       prompt.disabled = true;
+      prompt.hidden = true;
       field.replaceChildren(prompt, ...data.accounts.map(item => new Option(item.name, item.id)));
     }
     source.value = data.accounts.some(item => item.id === from) ? from : "";
@@ -291,6 +297,8 @@
 
   function openTransfer(sourceId, fromReview = false) {
     reviewing = fromReview;
+    feeDraft = "";
+    showSettings(false);
     form.reset();
     populate({accounts: [], effective_date: ""}, "", "");
     for (const field of [source, destination, day, hour]) field.dataset.initialValue = "";
@@ -310,6 +318,10 @@
     draft = null;
   }, {capture: true});
   form.addEventListener("input", event => {
+    if (event.target === hasFee) {
+      if (!hasFee.checked) feeDraft = fee.value;
+      fee.value = hasFee.checked ? feeDraft : "";
+    }
     if (event.target === source && (source.value === destination.value || draft.accounts.length === 2)) {
       destination.value = draft.accounts.length === 2
         ? draft.accounts.find(item => item.id !== source.value).id : "";

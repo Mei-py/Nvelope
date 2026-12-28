@@ -14,7 +14,7 @@ I can still see the title and actions while scrolling a long form. I can find va
 
 ## Home · Check the account total in 0.2.0
 
-I can create my first account or record income and expenses directly from Home. I see empty sections for favorite envelopes, savings and upcoming payments.
+I can create my first account or record income and expenses directly from Home. I see empty sections for favorite envelopes, savings, warnings and upcoming payments. I can see where I will allocate money once funding is available.
 
 I can see today’s “Всего на счетах” on Home. It matches the total in Accounts, where I can check individual balances.
 
@@ -96,7 +96,7 @@ When a move would create a payment shortfall, I must acknowledge the warning mys
 
 ## US-02a · Budget with variable earnings
 
-I can edit the time beside the date. Below the sources I see a checkbox for the nearest open payout only when one exists. I can uncheck an exact match. I choose whether to wait for the remainder or close the payout. Only waiting asks me for a date. I see any excess without another confirmation. Unchecking the link hides the comparison and lets me record a separate receipt while keeping the payout open. I can check my revised allowance after early payment. From Home I can confirm, move or skip an overdue payout without changing future dates. I can correct a receipt link later. When I delete a linked receipt, the amount still due reflects any other receipts. I see additional earnings in the usual comparison of actual and planned income.
+I can save a new receipt with the current date and time. I can open “Доп. настройки” to change either value or add a comment. Below the sources I see a checkbox for the nearest open payout only when one exists. I can uncheck an exact match. I choose whether to wait for the remainder or close the payout. Only waiting asks me for a date. I see any excess without another confirmation. Unchecking the link hides the comparison and lets me record a separate receipt while keeping the payout open. I can check my revised allowance after early payment. From Home I can confirm, move or skip an overdue payout without changing future dates. I can correct a receipt link later. When I delete a linked receipt, the amount still due reflects any other receipts. I see additional earnings in the usual comparison of actual and planned income.
 
 I can create an income source by entering a name and choosing its icon and color manually. I see a neutral preview before choosing a style. My choices persist when I rename or restore the source (D273).
 
@@ -116,7 +116,7 @@ When I open a new income or expense form directly, I see the current date and ti
 
 Before I create envelopes, I can select a category and spend unallocated money. If it falls short, I choose envelopes for the difference. When spending from an empty envelope, I can confirm coverage from unallocated money. When bills exhaust today's funds, I see zero available and any payment gap separately. After archiving my last account I can still plan and read history. I can restore or create an account to record transactions.
 
-I see my newest categories until frequent categories fill all six shortcuts in one row. The selected tile has a mint outline and tint. I can keep a manually selected envelope when changing categories and schedule future payments. I can type the amount immediately, pick a frequent category or search by name, and save with a parent category. I see the paying account, funding source, date and optional comment. When I start from an envelope, its linked categories appear first. I can change the time beside the date and compare balances and today's allowance side by side before saving. For consecutive expenses I can keep the account and date and enter fresh purchase details. When I save and add another expense, I see the current time for today or the previous purchase time for a past date. I can edit the time in either case.
+I see my newest categories until frequent categories fill three shortcuts. I see the paying account beside the amount. I can open “Все” to search without moving the form or its buttons. If I choose another category, I see it in the third slot for this entry. The selected tile has a mint outline and tint. I can keep a manually selected envelope when changing categories and schedule future payments. I can type the amount immediately, pick a frequent category or search by name, and save with a parent category. I see the funding source. When I start from an envelope, its linked categories appear first. I can open “Доп. настройки” to change the date or time and add a comment. I can compare balances and today's allowance side by side before saving. For consecutive expenses I can keep the account and date and enter fresh purchase details. When I save and add another expense, the next purchase uses the current time for today or the previous purchase time for a past date. I can edit the time in either case.
 
 I can create my first category while entering a purchase. When I save the category, it is already selected and everything else I entered is still there. If I cancel the expense, I can still use the saved category next time. If the name already belongs to an active category or subcategory, I can select it right there and keep my draft. If my search finds no category, I can edit the suggested name copied from my search. I can switch to a subcategory just as in Settings and keep the name I typed or edited.
 
@@ -242,7 +242,7 @@ If I start a transfer for a specific account, that account is the sender. Otherw
 
 The transfer starts with the current date and time. I can change the date to a past day without losing the time or edit the time myself. Even if I choose a later time today, both balances update as soon as I save (D314).
 
-I can enter a transfer amount without seeing fee fields. If I turn on “Есть комиссия”, I enter only the fee amount. A transfer fee has no category (D311). I see one history entry with the fee below the transfer amount. Only the fee counts toward total spending (D312). Editing or deleting the transfer updates both accounts together.
+I see a disabled zero fee when I start a transfer. I can enable the fee, enter its amount and check the total debit. Switching it off excludes the fee. A transfer fee has no category (D311). I see one history entry with the fee below the transfer amount. Only the fee counts toward total spending (D312). Editing or deleting the transfer updates both accounts together.
 
 My transfer form preselects the default account or the account whose details I opened. I can swap sender and recipient, view their balances and projected amounts, enter the actual date and time and add a comment. When transferring across the budget boundary, I see the appropriate purpose choices. If a real transfer overdrew my account, I can record it after acknowledging the warning.
 

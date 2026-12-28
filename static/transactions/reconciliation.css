@@ -40,7 +40,6 @@
   width: auto;
   min-width: 1ch;
 }
-.reconciliation .expense-pair input:focus-visible { outline: none; }
 .reconciliation .expense-pair .expense-field { cursor: text; height: 54px; gap: .25em; }
 .reconciliation .expense-pair b { font-weight: inherit; }
 .reconciliation-delta {

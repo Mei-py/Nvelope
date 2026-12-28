@@ -10,6 +10,27 @@ A clean local copy of main at `3f28836` (PR #5) passed all 440 tests with Python
 
 Run the [local checks](ENGINEERING.md#local-checks) on a fresh database. For this run, use `python manage.py makemigrations --check --dry-run` to check model drift and `python -m pytest -q --browser-channel msedge` for the full suite. Dependency checks, Ruff lint and formatting, Django checks, fresh migrations and the pending migration check all passed. Verify the optional walkthrough in 0.8.0 (D275).
 
+## Review after 0.2.0
+
+- Open a saved sign-in URL with an active session. Check the Home fallback for self-references, including a relative URL and encoded path segments. Keep a safe Accounts destination. Reject an external destination. After signing out, reopen the bookmark and check the sign-in form.
+- Compare Profile at 320, 390, 1140, 1440 and 1630 px with short and long logins in both themes. Check equal action widths, readable labels and a clear gap between the text and illustration.
+
+## Account form review (D350–D352)
+
+- Toggle between appearance and settings during creation and editing. Check that the dialog, preview and toggle stay in place, the switches have a 44 px row height and the panel fits without horizontal scrolling. Tab through the visible controls. With reduced motion enabled, verify that the panel switches immediately.
+
+- Create and edit an account. Check that the empty type prompt is absent from the opened list. Verify that “Доп. настройки” starts collapsed, retains draft values when toggled and opens for an invalid comment. Save a change of default account with the section collapsed and check the confirmation.
+- Focus the empty name and open “Доп. настройки” with one pointer click. Verify that the bank is inside the section, survives collapse and is excluded for cash. Check all 80 colors on desktop.
+- Repeat on a narrow screen using the keyboard. Check that expanding settings keeps the action buttons visible.
+
+## Entry layout review (D349)
+
+- In income, expense, both transfer account fields and balance reconciliation, click the account arrow twice. The second click closes the list and keeps the selected account. Repeat on a narrow screen. Open the list from the balance and check that choosing another account closes it and updates the preview.
+- On narrow and wide screens, open each Operations filter and each account, category or income source selector in the expense, income and transfer editors. Click the arrow again and verify the list closes with the original value.
+- Verify equal amount and account widths for income and expenses. Open “Все”, search, select an item and repeat with Escape and an outside click. Check that the dialog and footer retain their bounds. On short screens check the bottom sheet. Scroll long lists independently.
+- With three active accounts, verify that “Выберите счёт” appears only in the empty recipient field and never as an option in either open list.
+- Verify paired transfer accounts, equal amount and fee widths and the total debit below the preview. Check both themes and narrow screens.
+
 ## Version 0.2.0 local verification
 
 The transaction history branch ran the [local checks](ENGINEERING.md#local-checks) with Python 3.13, PostgreSQL 17 and Playwright in Edge. The final split runs passed 704 non-browser tests and 124 browser cases. The expanded expense editor check then passed all four combinations of light and dark themes at 390 and 1366 px, bringing coverage to 126 distinct browser cases. After owner feedback, 13 focused account checks and 27 reconciliation and history checks passed. These focused runs overlap earlier checks.
@@ -124,7 +145,13 @@ Run `python -m pytest -q tests/test_expense_form.py --browser-channel msedge` wi
 
 ## Initial Home in 0.2.0
 
-Run `python -m pytest -q tests/test_home.py tests/test_shell.py --browser-channel msedge`. Verify first-account creation, both entry dialogs, the refreshed total and confirmation, read-only details and month navigation during a theme save. Check the three empty sections in both themes against the [approved layouts](UI_UX.md#initial-home-in-020).
+- Open and collapse “Фильтры” and “Доп. настройки” in the transfer and movement editor. Sample the start, middle and end of expansion and collapse. Check that the top fields stay put and the form body has no vertical overflow when its expanded content fits. Reverse a transition, try keyboard navigation, verify reduced motion and retain typed values. Check that each empty filter shows “Все” only when closed and can be cleared independently. Compare mouse hover and keyboard focus on the period control.
+
+- Compare summary heights and mascot sizes on Home, Accounts and Transactions at the same viewport width. Check side-by-side cards above 860 px and stacked cards at smaller widths. Check long amounts, both themes, account visibility, history filtering, failed refresh and retry. Keep the action buttons accessible throughout.
+
+- With two active accounts, compare Expense, Income and Transfer on Home and Transactions. Check Transfer on Accounts too. Verify matching colors, borders, corners, shadows and icons on desktop and mobile in both themes.
+
+Run `python -m pytest -q tests/test_home.py tests/test_shell.py --browser-channel msedge`. Verify first-account creation, both entry dialogs, the refreshed total and confirmation, read-only details and month navigation during a theme save. Check the [four empty sections](UI_UX.md#initial-home-in-020) in both themes. Confirm warnings sit above payments. Check that transfer becomes available with a second active account and allocation stays disabled.
 
 With an opening balance of 500 RUB, add 200 RUB of income and spend 125 RUB. Expect a current total of 575 RUB and a monthly difference of 75 RUB. Switch to an empty month. The total stays at 575 RUB while all summary rows become zero and recent activity clears. Check that the Operations URL carries the selected month. The history list is a later block.
 
@@ -431,23 +458,23 @@ Check the limit and one character beyond it for each 100, 150 and 1,000 characte
 
 ## Income entry
 
-- Schedule two payouts for one source. Verify only the nearest open payout appears. Match date and amount, decline the preselection and verify the payout stays open. Link and unlink the saved receipt without changing cash. Move one overdue payout from Home and verify its original date and all subsequent dates are preserved. Check the clock beside the date and the checkbox below the source tiles. Clear the source or choose one without open payouts and verify the whole link row disappears.
+- Schedule two payouts for one source. Verify only the nearest open payout appears. Match date and amount, decline the preselection and verify the payout stays open. Link and unlink the saved receipt without changing cash. Move one overdue payout from Home and verify its original date and all subsequent dates are preserved. Check the date and time under “Доп. настройки” and the checkbox below the source tiles. Clear the source or choose one without open payouts and verify the whole link row disappears.
 - Against 80,000 RUB expected, record 60,000 RUB. Verify the choice to schedule the remaining 20,000 RUB or close the occurrence. In the first case receive the remainder, then successfully delete that receipt. Expect 20,000 RUB outstanding and 60,000 RUB received. Verify a blocked deletion preserves the match. Edit a full receipt down to 60,000 RUB and repeat the partial-payment check.
 - Start a new linked partial receipt. Verify neither choice is selected and no date appears. Require a choice, reveal the date only when waiting and check that switching to closure removes the date requirement. Uncheck the link and verify all discrepancy controls disappear. Save independently and check that the payout remains open and cash increases once.
 - Receive 85,000 RUB early against 80,000 RUB. Check closure, a 5,000 RUB excess, the original plan and the updated payday horizon and allowance. Record an independent bonus and verify it increases actual income once in the existing comparison without a separate unplanned-income label. Verify the excess message needs no confirmation and disappears immediately if the link is cleared before saving.
 
-- Open from Home and from an account. Check amount focus, account defaults, optional comment, editable time and a single save action. Check the newest six sources without history and frequency ranking over 90 days with recency as the tie-breaker. Create a source with a name, icon and color without scheduling a payout. Save another receipt without a source and verify “Без источника” in reports.
+- Open from Home and from an account. Check amount focus, account defaults, optional comment, editable time and a single save action. Check the newest three sources without history and frequency ranking over 90 days with recency as the tie-breaker. Create a source with a name, icon and color without scheduling a payout. Save another receipt without a source and verify “Без источника” in reports.
 - Preview a 50,000 RUB receipt with 15,000 RUB on the account and 2,000 RUB unallocated. Expect 65,000 RUB and 52,000 RUB. Repeat on an excluded account and expect 65,000 RUB and 2,000 RUB, an explanation, actual income recorded once and no allocation prompt.
 - Choose a future date and create an expectation. Verify zero impact on cash. Open “Получено” from the plan and verify the source, expected amount and today's date. Change the actual amount and confirm once. Separately test declining a suggested match and verify the expectation stays open.
 
 ## Quick expense entry
 
-- With no purchases, show up to six newest user-created categories. With two frequent categories, fill four remaining slots from recent active categories without duplicates. With sufficient purchase history, rank categories over 90 days and break a tie by latest use. Change category after manually selecting funding and verify the choice survives. Try a future date and verify scheduling is offered without a debit.
+- With no purchases, show up to three newest user-created categories. With two frequent categories, fill the remaining slot from recent active categories without duplicates. With sufficient purchase history, rank categories over 90 days and break a tie by latest use. Change category after manually selecting funding and verify the choice survives. Try a future date and verify scheduling is offered without a debit.
 - Start a split without a total. Enter 2,000.25 RUB and 999.75 RUB for groceries from different envelopes and 500 RUB for household goods. Expect a live 3,500 RUB total, three linked rows and one debit. Filter by groceries and verify two rows totaling 3,000 RUB and a single grocery subtotal in analytics. Verify the form has no receipt input or remainder shortcut. Before posting, test canceling and confirming the return to simple entry and verify retained fields.
 - Add enough lines to overflow the split form. Scroll to the last item and edit it. Verify only the items scroll, the total updates in place and the footer buttons remain visible.
 - Fund two different categories from one envelope with 8,000 RUB. Enter 1,500 and 500 RUB. Verify two editable lines and a single envelope preview from 8,000 to 6,000 RUB.
 
-- Open from Home and from a different account. Check initial focus, the correct account and balance, grouped digits and kopecks, today's date, current time editable via the clock beside the date and a visible optional comment. Verify six frequent shortcuts with sufficient history and search for another category.
+- Open from Home and from a different account. Check initial focus, the correct account and balance, grouped digits and kopecks, and today’s date and current time. Expand “Доп. настройки” below the category shortcuts to enter a comment. Collapse the panel and verify all three values survive saving. Verify three frequent shortcuts, open “Все”, select a fourth category and check that it replaces the third shortcut for this entry.
 - In both themes, check six labeled tiles in one row, a mint outline and tint on the selection and branching arrows for splitting. Compare “Сейчас” and “Будет” in “После покупки”. Check normal text for positive balances and red for a negative projected account balance.
 - Save using a parent category alone. Check an envelope with one linked category and another with several. Verify selection and ordering, allow overrides and require a funding choice when neither a default nor an originating envelope applies.
 - With 25,000 RUB in the account, 8,000 RUB in an eligible grocery envelope and 2,300 RUB available today, preview a 1,500 RUB purchase today. Expect 23,500 RUB, 6,500 RUB and 800 RUB. Change amount, account and envelope and verify projections refresh without posting. Cancel and check original balances.
@@ -523,7 +550,7 @@ Run `python -m pytest -q tests/test_transaction_corrections.py tests/test_histor
 
 - Open the shared dialog from Home, Accounts and Transactions. Disable the action below two active accounts. With two, preselect both. With more, select the default sender and leave the recipient blank. Reject identical accounts. Swap accounts and check both projections.
 - Start at the current budget date and time. Preserve time on a date change. Reject future dates. A later time today takes effect immediately on save (D314). Require confirmation before an overdraft. Cancel without changing balances.
-- Use the [posting example](#transfer-posting-31) with and without a fee. Enabling the fee reveals only the amount. An empty expense catalogue stays empty. Verify the preview and saved balances agree.
+- Use the [posting example](#transfer-posting-31) with and without a fee. Check that the fee is visible and disabled at zero. Enable it, enter a fee and switch it off again. Verify the total and saved debit exclude the disabled fee. An empty expense catalogue stays empty. Verify the preview and saved balances agree.
 - On Home, show one recent transfer with the sender and recipient in order, the unsigned 10,000 RUB amount in blue and any fee below it (D313). Add five newer transactions in the month. The transfer leaves the list while the fee still counts in spending.
 - With both accounts in the headline total and only the sender in the budget, the fee example should leave 52,900 RUB in total, 34,900 RUB in the budget and 100 RUB in spending.
 

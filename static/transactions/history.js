@@ -35,6 +35,9 @@
   }
 
   function updateFilters() {
+    for (const button of panel.querySelectorAll("[data-clear-choice]")) {
+      button.hidden = !fields[button.dataset.clearChoice].value;
+    }
     const account = fields.account.selectedOptions[0];
     clearAccount.hidden = !account?.value;
     if (!clearAccount.hidden) {
@@ -65,7 +68,7 @@
   }
 
   function replacePage(html) {
-    for (const selector of ["[data-summary]", "[data-results]"]) {
+    for (const selector of ["[data-net-summary]", "[data-summary]", "[data-results]"]) {
       find(selector).replaceWith(find(selector, html));
     }
     const next = find("[data-period-controls]", html);
@@ -158,6 +161,7 @@
       if (!signal.aborted) {
         if (error.textContent) {
           find("[data-results]").hidden = true;
+          find("[data-net-summary]").hidden = true;
           find("[data-summary]").hidden = true;
           retry.hidden = false;
         }
@@ -168,9 +172,14 @@
     }
   }
 
-  toggle.addEventListener("click", () => {
-    panel.hidden = !panel.hidden;
-    toggle.setAttribute("aria-expanded", String(!panel.hidden));
+  setupDisclosure(toggle, panel);
+  panel.addEventListener("click", event => {
+    const button = event.target.closest("[data-clear-choice]");
+    if (!button) return;
+    const field = fields[button.dataset.clearChoice];
+    field.value = "";
+    field.focus({preventScroll: true});
+    field.dispatchEvent(new Event("input", {bubbles: true}));
   });
   form.addEventListener("submit", event => {
     event.preventDefault();

@@ -4,12 +4,12 @@
 {% block styles %}
   {% include "transactions/entry_assets.html" with from_accounts=True %}
   <link rel="stylesheet" href="{% static 'accounts/opening.css' %}">
-  <link rel="stylesheet" href="{% static 'transactions/reconciliation.css' %}?v=hint">
+  <link rel="stylesheet" href="{% static 'transactions/reconciliation.css' %}?v=field-focus">
   <link rel="stylesheet" href="{% static 'accounts/lifecycle.css' %}">
   <script defer src="{% static 'accounts/lifecycle.js' %}"></script>
   <script defer src="{% static 'accounts/overview.js' %}"></script>
   <script defer src="{% static 'accounts/opening.js' %}"></script>
-  <script defer src="{% static 'transactions/reconciliation.js' %}?v=corrections"></script>
+  <script defer src="{% static 'transactions/reconciliation.js' %}?v=account-picker"></script>
 {% endblock %}
 
 {% block heading_actions %}
@@ -28,23 +28,46 @@
   <button type="button" class="eye" aria-label="Скрыть все суммы" data-show="Показать все суммы" disabled>
     <svg aria-hidden="true"><use href="#balance-eye"/></svg>
   </button>
-  <div class="actions">
-    <button type="button" class="btn create-account{% if not groups %} btn-secondary{% endif %}" data-open-dialog="create-account" disabled>
-      <svg aria-hidden="true"><use href="#account-plus"/></svg>Создать счёт
-    </button>
-    {% include "transactions/transfer_button.html" %}
-    <button type="button" class="btn" data-open-reconciliation aria-haspopup="dialog"{% if not groups %} disabled{% endif %}>
-      <svg aria-hidden="true"><use href="#account-scales"/></svg>Сверить балансы
-    </button>
-  </div>
 {% endblock %}
 
 {% block content %}
   {% with total=overview.totals.total|rub budget=overview.totals.budget|rub %}
-  <div class="banner{% if total|length > 10 or budget|length > 10 %} long-amounts{% endif %}">
-    <img class="art" src="{% static 'accounts/11-wallet.png' %}" alt="">
-    <p class="metric">Всего на счетах<b>{{ total }}</b></p>
-    <p class="metric">Средства в бюджете<b>{{ budget }}</b></p>
+  <div class="summary-grid banner">
+    <section class="card summary-banner">
+      <div class="summary-balance">
+        <div class="metric summary-metric">
+          <h2>Всего на счетах</h2>
+          <b style="--digits: {{ total|length }}">{{ total }}</b>
+        </div>
+        <img class="art" src="{% static 'accounts/11-wallet.png' %}" alt="">
+      </div>
+      <div class="summary-actions account-actions">
+        <button type="button" class="btn btn-quick create-account{% if not groups %} btn-secondary{% endif %}" data-open-dialog="create-account" disabled>
+          <svg aria-hidden="true"><use href="#account-plus"/></svg>Создать счёт
+        </button>
+        {% include "transactions/transfer_button.html" %}
+        <button type="button" class="btn btn-quick btn-secondary" data-open-reconciliation aria-haspopup="dialog"{% if not groups %} disabled{% endif %}>
+          <svg aria-hidden="true"><use href="#account-scales"/></svg>Сверить балансы
+        </button>
+      </div>
+    </section>
+    <section class="card summary-details">
+      <h2>Сводка по счетам</h2>
+      <dl>
+        <div class="metric">
+          <dt><svg aria-hidden="true"><use href="#accounts"/></svg>Средства в бюджете</dt>
+          <dd><b>{{ budget }}</b></dd>
+        </div>
+        <div>
+          <dt><svg aria-hidden="true"><use href="#account-scales"/></svg>Активные счета</dt>
+          <dd>{{ active_count }}</dd>
+        </div>
+        <div>
+          <dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"/></svg>В архиве</dt>
+          <dd>{{ archive_count }}</dd>
+        </div>
+      </dl>
+    </section>
   </div>
   {% endwith %}
   <div class="account-heading">

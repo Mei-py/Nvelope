@@ -4,6 +4,8 @@ The MVP uses Django admin for user creation. Users sign in with a username and p
 
 “Запомнить меня” sets a 30-day session lifetime. Otherwise use a browser-session cookie. Explicit sign-out ends the session in either mode.
 
+With an active session, `/login/` redirects to Home or a safe local `next` destination. A return to the sign-in page itself falls back to Home. After sign-out, the same bookmark shows the sign-in form.
+
 ## Approved MVP requirements (Q1044–Q1052)
 
 **Personal budgets (D256).** Pass the authenticated user to [get_budget](../budgets/selectors.py). It denies anonymous and inactive users and fails closed if the budget is missing. As financial features ship, scope pages, fragments, form choices, bank suggestions, totals, previews and writes to that budget. Recheck all referenced records, including category parents and replacement defaults. Reject foreign identifiers without disclosing records. Keep financial models out of Django admin and protect budgets against cascading user deletion. Do not provision financial data on GET or theme changes.

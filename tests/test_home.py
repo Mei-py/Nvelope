@@ -214,7 +214,7 @@ def home_page(live_server, request, settings, owner, client):
 @pytest.mark.parametrize("home_page", ["desktop"], indirect=True)
 def test_create_first_account_directly(home_page):
     page = home_page
-    for key in ("envelopes", "savings", "payments"):
+    for key in ("envelopes", "savings", "warnings", "payments"):
         expect(page.locator(f'[data-home-placeholder="{key}"]')).to_be_visible()
     expect(page.locator('img[src*="18-savings.png"]')).to_be_visible()
     page.locator("[data-home-account]").click()
@@ -230,6 +230,35 @@ def test_create_first_account_directly(home_page):
     expect(page.locator("[data-home-total]")).to_contain_text("500")
     expect(page.locator("[data-home-account]")).to_be_hidden()
     expect(page.locator("[data-home-operation]")).to_have_count(0)
+    expect(page.locator(".home-actions [data-open-transfer]")).to_be_disabled()
+
+
+@pytest.fixture
+def two_accounts(owner, account):
+    account.budget.refresh_from_db()
+    seed(owner, name="Второй счёт", revision=account.budget.revision)
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize(
+    "home_page, expected_gap, expected_rows",
+    [("mobile", 18, 2), ("desktop", 32, 1)],
+    indirect=["home_page"],
+)
+def test_home_actions_and_warnings(two_accounts, home_page, expected_gap, expected_rows):
+    actions = home_page.locator(".home-actions")
+    expect(actions.get_by_role("button", name="Перевод")).to_be_enabled()
+    expect(actions.get_by_role("button", name="Распределить")).to_be_disabled()
+    warnings = home_page.locator('[data-home-placeholder="warnings"]')
+    payments = home_page.locator('[data-home-placeholder="payments"]')
+    expect(warnings).to_be_visible()
+    expect(payments).to_be_visible()
+    box = warnings.bounding_box()
+    gap = payments.bounding_box()["y"] - (box["y"] + box["height"])
+    assert gap == expected_gap
+    buttons = actions.get_by_role("button").all()
+    rows = {button.bounding_box()["y"] for button in buttons}
+    assert len(rows) == expected_rows
 
 
 @pytest.mark.browser
@@ -242,6 +271,7 @@ def test_home_refresh_details_and_month_navigation(account, home_page):
     page.locator("[data-open-income]").first.click()
     dialog = page.locator("#income-dialog")
     dialog.locator("[name=amount]").fill("200")
+    dialog.get_by_role("button", name="Доп. настройки").click()
     dialog.locator("[name=effective_date]").fill("2024-01-02")
     dialog.get_by_role("button", name="Сохранить", exact=True).click()
     expect(page.locator("[data-home-income]")).to_contain_text("200")
@@ -251,8 +281,8 @@ def test_home_refresh_details_and_month_navigation(account, home_page):
     dialog = page.locator("#expense-dialog")
     dialog.locator("[name=amount]").fill("125")
     dialog.get_by_role("button", name="Продукты", exact=True).click()
+    dialog.get_by_role("button", name="Доп. настройки").click()
     dialog.locator("[name=effective_date]").fill("2024-01-03")
-    dialog.get_by_role("button", name="Изменить время").click()
     dialog.locator("[name=effective_time]").fill("11:30")
     dialog.locator("[name=comment]").fill("Обед")
     dialog.get_by_role("button", name="Сохранить", exact=True).click()
@@ -308,6 +338,11 @@ def test_home_edit_then_delete_preserves_month_and_refreshes_summary(january_inc
     row.click()
     dialog = page.get_by_role("dialog")
     dialog.get_by_role("button", name="Редактировать", exact=True).click()
+    expect(dialog.locator("[name=comment]")).to_be_hidden()
+    dialog.get_by_role("button", name="Доп. настройки").click()
+    expect(dialog.locator("[name=effective_date]")).to_be_visible()
+    dialog.locator("[name=comment]").fill("Премия за январь")
+    dialog.get_by_role("button", name="Доп. настройки").click()
     dialog.locator("[name=amount]").fill("350")
     dialog.get_by_role("button", name="Сохранить", exact=True).click()
     dialog.get_by_role("button", name="Подтвердить", exact=True).click()
@@ -317,6 +352,9 @@ def test_home_edit_then_delete_preserves_month_and_refreshes_summary(january_inc
     expect(page.locator("[data-home-total]")).to_contain_text("850")
     expect(page.locator("[data-home-income]")).to_contain_text("350")
     row.click()
+    dialog.get_by_role("button", name="Редактировать", exact=True).click()
+    expect(dialog.locator("[name=comment]")).to_be_visible()
+    expect(dialog.locator("[name=comment]")).to_have_value("Премия за январь")
     dialog.get_by_role("button", name="Удалить", exact=True).click()
     expect(dialog.locator("[data-deleting]")).to_be_visible()
     dialog.get_by_role("button", name="Удалить", exact=True).click()

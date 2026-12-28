@@ -49,6 +49,7 @@ def overview(request: HttpRequest) -> HttpResponse:
             groups.append({"label": label, "accounts": group.accounts, "total": group.total})
         elif data.groups and kind != AccountType.OTHER:
             groups.append({"label": label, "accounts": ()})
+    active_count = sum(len(group.accounts) for group in data.groups.values())
     return render(
         request,
         "accounts/overview.html",
@@ -57,7 +58,8 @@ def overview(request: HttpRequest) -> HttpResponse:
             "overview": data,
             "category_form": CategoryForm(auto_id="id_category_%s"),
             "source_form": IncomeSourceForm(auto_id="id_source_%s"),
-            "can_transfer": sum(len(group.accounts) for group in data.groups.values()) >= 2,
+            "active_count": active_count,
+            "can_transfer": active_count >= 2,
             "groups": groups,
             "archive_count": archived_account_count(request.user),
             "bank_suggestions": bank_suggestions(request.user),

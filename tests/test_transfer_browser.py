@@ -73,8 +73,48 @@ def open_transfer(page, source):
     dialog = page.locator("#transfer-dialog")
     expect(dialog.locator("[name=source_id]")).to_have_value(str(source.pk))
     expect(dialog.locator("[name=has_fee]")).not_to_be_checked()
-    expect(dialog.locator("[name=fee]")).to_be_hidden()
+    fee = dialog.locator("[name=fee]")
+    expect(fee).to_be_visible()
+    expect(fee).to_be_disabled()
+    expect(fee).to_have_attribute("placeholder", "0")
     return dialog
+
+
+@pytest.mark.parametrize("mobile", [False, True])
+def test_quick_actions_match_across_pages(owner, visit, live_server, mobile):
+    accounts(owner)
+    with visit("index", mobile=mobile) as page:
+
+        def appearance(selector):
+            return page.locator(selector).first.evaluate(
+                """button => {
+                    const style = getComputedStyle(button);
+                    const icon = button.querySelector('svg');
+                    return [style.background, style.color, style.border, style.borderRadius,
+                            style.boxShadow, getComputedStyle(icon).color, icon.innerHTML];
+                }"""
+            )
+
+        def banner_height():
+            return page.locator(".summary-banner").bounding_box()["height"]
+
+        height = banner_height()
+        home = {
+            action: appearance(f"[data-open-{action}]")
+            for action in ("expense", "income", "transfer")
+        }
+        assert home["expense"][0] != home["income"][0]
+        page.goto(live_server.url + reverse("transactions"))
+        assert banner_height() == height
+        for action, expected in home.items():
+            assert appearance(f"[data-open-{action}]") == expected
+        page.goto(live_server.url + reverse("accounts"))
+        assert banner_height() == height
+        assert appearance("[data-open-transfer]") == home["transfer"]
+        assert appearance(".account-actions .create-account")[:-1] == home["expense"][:-1]
+        assert (
+            appearance(".account-actions [data-open-reconciliation]")[:-1] == home["transfer"][:-1]
+        )
 
 
 @pytest.mark.parametrize("count", [0, 1, 2])
@@ -93,6 +133,59 @@ def test_fewer_than_two_active_accounts_disables_all_entry_points(owner, visit, 
             expect(page.locator("#transfer-dialog")).to_be_hidden()
 
 
+def test_transfer_settings_expand_down_and_reopen_cleanly(owner, visit):
+    source, _ = accounts(owner)
+    with visit("index") as page:
+        page.set_viewport_size({"width": 1366, "height": 960})
+        dialog = open_transfer(page, source)
+        button = dialog.locator(".expense-settings-toggle")
+        panel = dialog.locator(".movement-settings")
+        top = dialog.bounding_box()["y"]
+        height = dialog.bounding_box()["height"]
+        button.click()
+        expect(panel).to_be_visible()
+        panel.evaluate("el => Promise.all(el.getAnimations().map(animation => animation.finished))")
+        assert dialog.bounding_box()["y"] == pytest.approx(top, abs=1)
+        assert dialog.bounding_box()["height"] > height
+        button.click()
+        button.click()
+        expect(button).to_have_attribute("aria-expanded", "true")
+        expect(panel).to_be_visible()
+        page.emulate_media(reduced_motion="reduce")
+        button.click()
+        expect(panel).to_be_hidden()
+        assert panel.evaluate("el => el.getAnimations().length") == 0
+        assert dialog.bounding_box()["height"] == pytest.approx(height, abs=1)
+
+
+@pytest.mark.parametrize("mobile", [False, True])
+def test_transfer_account_arrows_and_placeholder(owner, visit, mobile):
+    source, destination, other = accounts(owner, count=3)
+    with visit("index", mobile=mobile) as page:
+        dialog = open_transfer(page, source)
+        recipient = dialog.locator("[name=destination_id]")
+        expect(recipient).to_have_value("")
+        for selector in (dialog.locator("[name=source_id]"), recipient):
+            if selector.evaluate("el => getComputedStyle(el).appearance !== 'base-select'"):
+                pytest.skip("This browser uses a system account picker")
+            initial = selector.input_value()
+            arrow = selector.locator("..").locator(":scope > svg").bounding_box()
+            x = arrow["x"] + arrow["width"] / 2
+            y = arrow["y"] + arrow["height"] / 2
+            page.mouse.click(x, y)
+            expect(dialog.locator("select:open")).to_have_count(1)
+            expect(selector.locator("option:visible")).to_have_count(3, timeout=1000)
+            expect(selector.locator('option[value=""]')).to_be_hidden()
+            page.mouse.click(x, y)
+            expect(dialog.locator("select:open")).to_have_count(0, timeout=1000)
+            expect(selector).to_have_value(initial)
+        dialog.locator("#transfer-destination").click()
+        recipient.locator(f'option[value="{destination.pk}"]').click()
+        expect(dialog.locator("select:open")).to_have_count(0, timeout=1000)
+        dialog.locator("[name=source_id]").select_option(str(other.pk))
+        expect(recipient).to_have_value(str(destination.pk))
+
+
 def test_home_swap_and_fee_toggle_then_save_without_fee(owner, visit):
     source, destination = accounts(owner)
     with visit("index") as page:
@@ -103,12 +196,28 @@ def test_home_swap_and_fee_toggle_then_save_without_fee(owner, visit):
         expect(dialog.locator("[name=destination_id]")).to_have_value(str(source.pk))
         dialog.locator("[data-swap]").click()
         dialog.locator("[name=amount]").fill("10000")
-        toggle = dialog.get_by_text("Есть комиссия", exact=True)
+        toggle = dialog.get_by_role("switch", name="Есть комиссия")
+        fields = dialog.locator(".expense-account .expense-field")
+        source_box = fields.first.bounding_box()
+        destination_box = fields.last.bounding_box()
+        assert source_box["x"] + source_box["width"] < destination_box["x"]
+        assert source_box["width"] == pytest.approx(destination_box["width"], abs=1)
+        assert source_box["y"] == pytest.approx(destination_box["y"], abs=1)
+        amount_box = dialog.locator(".expense-amount .expense-field").bounding_box()
+        fee = dialog.locator("[name=fee]")
+        fee_box = fee.locator("..").bounding_box()
+        assert amount_box["y"] > source_box["y"] + source_box["height"]
+        assert amount_box["width"] == pytest.approx(fee_box["width"], abs=1)
+        assert amount_box["x"] + amount_box["width"] < fee_box["x"]
+        assert fee_box["y"] == pytest.approx(amount_box["y"], abs=1)
+        expect(dialog.locator("[data-total]")).to_contain_text(re.compile(r"10\s*000"))
         toggle.click()
-        dialog.locator("[name=fee]").fill("100")
+        expect(fee).to_be_enabled()
+        fee.fill("100")
         expect(dialog.locator("[data-total]")).to_contain_text(re.compile(r"10\s*100"))
         toggle.click()
-        expect(dialog.locator("[name=fee]")).to_be_hidden()
+        expect(fee).to_be_visible()
+        expect(fee).to_be_disabled()
         expect(dialog.locator("[data-total]")).to_contain_text(re.compile(r"10\s*000"))
         expect(dialog.locator("[data-source] [data-projected]")).to_contain_text(
             re.compile(r"35\s*000")
@@ -129,10 +238,16 @@ def test_accounts_mobile_manual_recipient_fee_and_uncertain_retry(owner, visit):
         expect(recipient).to_have_value("")
         recipient.select_option(str(destination.pk))
         dialog.locator("[name=amount]").fill("10000")
+        settings = dialog.get_by_role("button", name="Доп. настройки")
+        expect(settings).to_have_attribute("aria-expanded", "false")
+        expect(dialog.locator("[name=effective_date]")).to_be_hidden()
+        expect(dialog.locator("[name=effective_time]")).to_be_hidden()
+        expect(dialog.locator("[name=comment]")).to_be_hidden()
+        settings.click()
         dialog.locator("[name=effective_time]").fill("14:30")
         dialog.locator("[name=effective_date]").fill("2024-04-10")
         expect(dialog.locator("[name=effective_time]")).to_have_value("14:30")
-        dialog.get_by_text("Есть комиссия", exact=True).click()
+        dialog.get_by_role("switch", name="Есть комиссия").click()
         dialog.locator("[name=fee]").fill("100")
         dialog.locator("[name=comment]").fill("На покупки")
         expect(dialog.locator("[data-source] [data-projected]")).to_contain_text(
@@ -173,7 +288,7 @@ def test_operations_cancel_then_confirm_overdraft(owner, visit):
         dialog = open_transfer(page, source)
         expect(dialog.locator("[name=amount]")).to_have_value("")
         dialog.locator("[name=amount]").fill("45000")
-        dialog.get_by_text("Есть комиссия", exact=True).click()
+        dialog.get_by_role("switch", name="Есть комиссия").click()
         dialog.locator("[name=fee]").fill("100")
         dialog.locator("[type=submit]").click()
         expect(dialog.locator("[data-confirm]")).to_be_visible()
@@ -188,11 +303,14 @@ def test_home_transfer_preserves_month_and_shows_fee_once(owner, visit):
     with visit("index", mobile=True) as page:
         page.goto(page.url + "?month=2024-04")
         dialog = open_transfer(page, source)
+        dialog.get_by_role("button", name="Доп. настройки").click()
         dialog.locator("[name=effective_date]").fill("2024-04-10")
         dialog.locator("[name=amount]").fill("10000")
         dialog.locator("[name=has_fee]").check()
         dialog.locator("[name=fee]").fill("100")
         dialog.locator("[name=comment]").fill("На покупки")
+        dialog.get_by_role("button", name="Доп. настройки").click()
+        expect(dialog.locator("[name=comment]")).to_be_hidden()
         dialog.locator("[type=submit]").click()
         row = page.locator("[data-home-operation]")
         expect(row).to_have_count(1)
@@ -216,6 +334,7 @@ def test_reopening_after_discard_never_shows_old_draft_on_load_error(owner, visi
     source, _ = accounts(owner)
     with visit("transactions") as page:
         dialog = open_transfer(page, source)
+        dialog.get_by_role("button", name="Доп. настройки").click()
         dialog.locator("[name=comment]").fill("Отменённый перевод")
         dialog.locator("[name=amount]").fill("500")
         page.keyboard.press("Escape")
@@ -230,6 +349,7 @@ def test_reopening_after_discard_never_shows_old_draft_on_load_error(owner, visi
         dialog.locator("[data-retry]").click()
         expect(dialog.locator("[name=source_id]")).to_have_value(str(source.pk))
         expect(dialog.locator("[name=amount]")).to_be_enabled()
+        expect(dialog.locator("[name=comment]")).to_be_hidden()
     assert not Transfer.objects.exists()
 
 
@@ -258,7 +378,19 @@ def test_small_phone_keyboard_and_fee_errors(owner, visit):
         expect(fee).to_be_focused()
         fee.fill("0,25")
         page.keyboard.press("Tab")
+        settings = dialog.get_by_role("button", name="Доп. настройки")
+        expect(settings).to_be_focused()
+        page.keyboard.press("Enter")
+        expect(settings).to_have_attribute("aria-expanded", "true")
+        page.keyboard.press("Tab")
+        expect(dialog.locator(".expense-calendar")).to_be_focused()
+        page.keyboard.press("Tab")
+        expect(dialog.locator("[name=effective_date]")).to_be_focused()
         comment = dialog.locator("[name=comment]")
+        for _ in range(10):
+            page.keyboard.press("Tab")
+            if comment.evaluate("el => el === document.activeElement"):
+                break
         expect(comment).to_be_focused()
         expect(comment).to_be_in_viewport()
         expect(dialog.locator("[data-total]")).to_contain_text(re.compile(r"10\s000,50"))

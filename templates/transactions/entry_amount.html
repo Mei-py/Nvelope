@@ -1,0 +1,37 @@
+<div class="entry-row">
+  <label class="expense-amount">Сумма
+    <span class="expense-field">
+      <input type="text" name="amount" inputmode="decimal" aria-label="Сумма в рублях"
+             placeholder="0" autocomplete="off" required autofocus>
+      <b>₽</b>
+    </span>
+  </label>
+  <label class="expense-account">{{ account_label }}
+    <span class="expense-field">
+      <span class="expense-icon" aria-hidden="true"></span>
+      <select name="account_id" aria-label="{{ account_label }}" required></select>
+      <strong></strong>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </span>
+  </label>
+</div>
+<div class="entry-choice">
+  <h3>{{ label }}{% if kind == "income" %} <span>(необязательно)</span>{% endif %}</h3>
+  <div class="entry-shortcuts">
+    <div class="expense-tiles" role="group" aria-label="Частые {% if kind == 'income' %}источники{% else %}категории{% endif %}"></div>
+    <button type="button" class="expense-all" popovertarget="{{ kind }}-picker" aria-controls="{{ kind }}-picker"
+            aria-label="{{ prompt }}" data-field-name="{{ field_name }}" data-initial-value="">
+      Все
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+  </div>
+  <input type="hidden" name="{{ field_name }}">
+  <div class="entry-picker" id="{{ kind }}-picker" popover>
+    <input type="search" aria-label="{{ search }}" placeholder="{{ search }}" autocomplete="off">
+    <div class="expense-results"></div>
+    <p class="entry-empty" aria-live="polite" hidden>Ничего не найдено</p>
+    {% if kind == "income" %}
+      <button type="button" class="btn btn-secondary" data-without-source>Без источника</button>
+    {% endif %}
+  </div>
+</div>

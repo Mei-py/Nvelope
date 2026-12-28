@@ -204,6 +204,44 @@ def select_style(dialog):
 
 
 @pytest.mark.browser
+def test_income_settings_keep_fields_still_without_transient_scroll(open_income, account):
+    with open_income() as (page, dialog):
+        page.set_viewport_size({"width": 1366, "height": 960})
+        expect(dialog.locator("[name=account_id]")).to_have_value(str(account.pk))
+        page.emulate_media(reduced_motion="no-preference")
+        page.evaluate("document.fonts.ready")
+        geometry = dialog.evaluate(
+            """async dialog => {
+                const body = dialog.querySelector(".modal-body");
+                const toggle = dialog.querySelector(".expense-settings-toggle");
+                const panel = dialog.querySelector(".movement-settings");
+                const amount = dialog.querySelector("[name=amount]");
+                function measure() {
+                    const {x, y, width} = amount.getBoundingClientRect();
+                    return [x, y, width, body.scrollHeight - body.clientHeight];
+                }
+                const samples = [measure()];
+                for (const expanded of [true, false]) {
+                    toggle.click();
+                    const slide = panel.getAnimations()[0];
+                    slide.pause();
+                    for (const fraction of [0, 0.1, 0.5, 0.9]) {
+                        slide.currentTime = fraction * slide.effect.getTiming().duration;
+                        samples.push(measure());
+                    }
+                    const done = new Promise(resolve => slide.addEventListener("finish", resolve));
+                    slide.finish();
+                    await done;
+                }
+                return samples;
+            }"""
+        )
+        assert geometry[0][-1] == 0
+        for frame in geometry:
+            assert frame == pytest.approx(geometry[0], abs=1)
+
+
+@pytest.mark.browser
 def test_mobile_optional_source_and_lost_response(open_income, account):
     account.include_in_budget = False
     account.save(update_fields=["include_in_budget"])
@@ -211,17 +249,55 @@ def test_mobile_optional_source_and_lost_response(open_income, account):
         source(account, f"Выплата {i}")
     with open_income(mobile=True) as (page, dialog):
         expect(dialog.locator(".income-excluded")).to_be_visible()
-        expect(dialog.locator(".expense-tiles button")).to_have_count(6)
-        button(dialog, "Выплата 6").click()
-        button(dialog, "Выплата 6").click()
+        shortcuts = dialog.locator(".expense-tiles button")
+        expect(shortcuts).to_have_count(3)
+        amount = dialog.locator(".expense-amount .expense-field").bounding_box()
+        destination = dialog.locator(".expense-account .expense-field").bounding_box()
+        assert amount["x"] + amount["width"] < destination["x"]
+        assert destination["width"] == pytest.approx(amount["width"], abs=1)
+        assert destination["y"] == pytest.approx(amount["y"], abs=1)
+        assert shortcuts.first.bounding_box()["y"] > amount["y"] + amount["height"]
+        initial = shortcuts.all_text_contents()
+        before = dialog.bounding_box()
+        button(dialog, "Все источники").click()
+        search = dialog.get_by_label("Поиск источника")
+        expect(search).to_be_focused()
+        assert dialog.bounding_box() == pytest.approx(before, abs=1)
+        button(dialog, "Все источники").click()
+        expect(search).to_be_hidden()
+        button(dialog, "Все источники").click()
+        expect(search).to_be_focused()
+        results = dialog.locator(".expense-results button")
+        expect(results).to_have_count(7)
+        choices = dialog.locator(".expense-results")
+        assert choices.evaluate("el => el.scrollHeight > el.clientHeight")
+        results.last.scroll_into_view_if_needed()
+        assert choices.evaluate("el => el.scrollTop > 0")
+        assert dialog.bounding_box() == pytest.approx(before, abs=1)
+        fourth = results.nth(3).inner_text()
+        search.fill(fourth)
+        expect(results).to_have_count(1)
+        results.first.click()
+        expect(search).to_be_hidden()
+        expect(shortcuts).to_have_text([*initial[:2], fourth])
+        expect(shortcuts.last).to_have_attribute("aria-pressed", "true")
+        shortcuts.last.click()
+        expect(shortcuts).to_have_text(initial)
         expect(dialog.locator("[name=income_source_id]")).to_have_value("")
         dialog.locator("[name=amount]").fill("250")
+        settings = button(dialog, "Доп. настройки")
+        expect(settings).to_have_attribute("aria-expanded", "false")
+        expect(dialog.locator("[name=effective_date]")).to_be_hidden()
+        expect(dialog.locator("[name=effective_time]")).to_be_hidden()
+        expect(dialog.locator("[name=comment]")).to_be_hidden()
+        settings.click()
         dialog.locator("[name=comment]").fill("Возврат")
-        button(dialog, "Изменить время").click()
         dialog.locator("[name=effective_time]").fill("11:30")
         dialog.locator("[name=effective_date]").fill("2024-01-02")
         expect(dialog.locator("[name=effective_time]")).to_have_value("11:30")
         expect(dialog.locator("[data-projected]")).to_contain_text("250")
+        settings.click()
+        expect(dialog.locator("[name=comment]")).to_be_hidden()
 
         def lose_response(route):
             assert route.fetch().status == 201
@@ -234,6 +310,7 @@ def test_mobile_optional_source_and_lost_response(open_income, account):
         expect(dialog).to_be_hidden()
     movement = account.movements.get(movement_type="income")
     assert movement.income_source_id is None and movement.effective_time == time(11, 30)
+    assert movement.effective_date == date(2024, 1, 2) and movement.comment == "Возврат"
     account.refresh_from_db()
     assert account.current_balance == 15250
 
@@ -242,6 +319,7 @@ def test_mobile_optional_source_and_lost_response(open_income, account):
 def test_first_account_and_source_survive_cancel(open_income, owner):
     with open_income() as (page, dialog):
         dialog.locator("[name=amount]").fill("250")
+        button(dialog, "Доп. настройки").click()
         dialog.locator("[name=comment]").fill("За май")
         dialog.locator("[name=effective_date]").fill("2024-01-02")
         button(dialog, "Создать первый счёт").click()

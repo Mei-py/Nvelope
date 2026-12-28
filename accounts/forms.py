@@ -16,7 +16,12 @@ from .validators import parse_money
 
 
 class AccountFields(forms.Form):
-    name = forms.CharField(label="Название", max_length=100, strip=False)
+    name = forms.CharField(
+        label="Название",
+        max_length=100,
+        strip=False,
+        widget=forms.TextInput(attrs={"autocomplete": "off"}),
+    )
     account_type = forms.ChoiceField(
         label="Тип счёта",
         choices=[("", "Выбери тип счёта"), *AccountType.choices],

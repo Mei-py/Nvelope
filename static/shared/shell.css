@@ -35,7 +35,15 @@ svg {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.wrap { width: min(96%, 1512px); margin-inline: auto; }
+.wrap {
+  --section-row-gap: 32px;
+  --section-column-gap: 20px;
+  width: min(96%, 1512px);
+  margin-inline: auto;
+}
+@media (max-width: 860px) {
+  .wrap { --section-row-gap: 18px; }
+}
 header { background: var(--nav); color: var(--nav-text); }
 .bar, nav, #secondary, .heading, .tools, .month, .themes {
   display: flex;
@@ -53,14 +61,40 @@ nav [aria-current], .more[aria-expanded=false]:has(+ #secondary [aria-current]),
   background: var(--primary);
   color: var(--on-primary);
 }
-.heading { margin: 32px 0; gap: 24px; flex-wrap: wrap; }
+.heading { margin: 32px 0 var(--section-row-gap); gap: 24px; flex-wrap: wrap; }
 h1, h2, p { margin: 0; }
 h1 { font-size: 2rem; font-weight: 800; }
 h2 { font-size: 1.375rem; }
 .tools { margin-left: auto; gap: 12px; }
 .month, .themes { background: var(--nav); color: var(--nav-text); border-radius: 25px; }
-.month button, .themes button { border-radius: inherit; }
+.month button { border-radius: inherit; }
 .month output { text-align: center; font-weight: 700; min-width: 9em; }
+.themes {
+  position: relative;
+  isolation: isolate;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+.themes::before {
+  content: "";
+  position: absolute;
+  inset: 4px 50% 4px 4px;
+  z-index: -1;
+  background: var(--primary);
+  border-radius: inherit;
+}
+[data-theme="dark"] .themes::before { transform: translateX(100%); }
+.themes button {
+  width: 44px;
+  padding: 0;
+  border-radius: inherit;
+  background: transparent;
+}
+.themes button:not(.btn):hover { box-shadow: none; }
+.themes:hover { box-shadow: inset 0 0 0 1px var(--primary); }
+.themes svg { width: 21px; height: 21px; }
+@media (prefers-reduced-motion: no-preference) {
+  .themes::before { transition: transform 180ms ease-in-out; }
+}
 #notices, .card {
   background: var(--surface);
   color: var(--text);
@@ -84,7 +118,7 @@ h2 { font-size: 1.375rem; }
   .bar { min-height: 68px; }
   .brand { gap: 4px; }
   .brand img { width: 34px; height: 34px; }
-  .heading { margin: 18px 0; gap: 12px; }
+  .heading { margin-top: 18px; gap: 12px; }
   h1 { font-size: 1.5rem; }
   h2 { font-size: 1.25rem; }
   .tools { position: absolute; top: 12px; right: max(3%, 50vw - 450px); gap: 4px; }

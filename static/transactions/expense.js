@@ -1,3 +1,32 @@
+function setupMovementSettings(form) {
+  const toggle = form.querySelector(".expense-settings-toggle");
+  const panel = form.querySelector(".movement-settings");
+  const day = form.elements.effective_date;
+  const showSettings = setupDisclosure(toggle, panel);
+  panel.querySelector(".expense-calendar")?.addEventListener("click", () => {
+    day.focus();
+    day.showPicker?.();
+  });
+  return { panel, showSettings };
+}
+
+function setupAccountPicker(account) {
+  const accountField = account.closest(".expense-field");
+  let accountWasOpen = false;
+  accountField.addEventListener("pointerdown", () => {
+    // The browser dismisses the picker on pointerup, before our click handler runs.
+    accountWasOpen = CSS.supports("selector(select:open)") && account.matches(":open");
+  });
+  accountField.addEventListener("click", event => {
+    // Clicks on options bubble through the select when it uses base-select.
+    if (account.contains(event.target) || account.disabled || !account.showPicker) return;
+    event.preventDefault();
+    if (accountWasOpen && event.detail) return;
+    account.focus();
+    account.showPicker();
+  });
+}
+
 function setupMovementForm(type) {
   const income = type === "income";
   const itemType = income ? "source" : "category";
@@ -11,7 +40,7 @@ function setupMovementForm(type) {
   const all = find(".expense-all");
   const picker = find("#" + type + "-picker");
   const search = find("[type=search]");
-  const clock = find(".expense-clock");
+  const { panel, showSettings } = setupMovementSettings(form);
   const error = find("#" + type + "-error");
   const status = find("[role=status]");
   const warning = find(".expense-warning");
@@ -21,6 +50,10 @@ function setupMovementForm(type) {
   const colors = new Map([...document.querySelectorAll(".swatch input")]
     .map(input => [input.value, input.closest(".swatch")]));
   const createChoice = find("[data-create=" + itemType + "]");
+  // Keep the empty-catalogue action in flow while search is open.
+  const createResult = createChoice.cloneNode(true);
+  createResult.hidden = false;
+  picker.append(createResult);
   const unavailableSource = find("[data-source-unavailable]");
   let missing;
   let reviewAccount;
@@ -59,22 +92,29 @@ function setupMovementForm(type) {
     money(find("[data-projected]"), amount.value ? null : entry?.balance);
   }
 
+  function choiceButton(item, shortcut) {
+    const name = item.parent_name ? item.parent_name + " / " + item.name : item.name;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.title = name;
+    button.setAttribute("aria-pressed", String(item.id === choice.value));
+    const icon = document.createElement("span");
+    icon.className = "expense-icon";
+    setIcon(icon, item);
+    const caption = document.createElement("span");
+    caption.textContent = shortcut ? item.name : name;
+    button.append(icon, caption);
+    button.addEventListener("click", () => {
+      selectChoice(income && choice.value === item.id ? "" : item.id);
+    });
+    return button;
+  }
+
   function showTiles() {
     const selected = draft[list].find(item => item.id === choice.value);
-    const choices = draft[list].slice(0, 6);
-    if (selected && !choices.includes(selected)) choices[5] = selected;
-    tiles.hidden = !choices.length;
-    tiles.replaceChildren(...choices.map(item => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.setAttribute("aria-pressed", String(item === selected));
-      const icon = document.createElement("span");
-      icon.className = "expense-icon";
-      setIcon(icon, item);
-      button.append(icon, item.name);
-      button.addEventListener("click", () => selectChoice(income && selected === item ? "" : item.id));
-      return button;
-    }));
+    const shortcuts = draft[list].slice(0, 3);
+    if (selected && !shortcuts.includes(selected)) shortcuts[2] = selected;
+    tiles.replaceChildren(...shortcuts.map(item => choiceButton(item, true)));
     all.value = choice.value;
   }
 
@@ -82,7 +122,7 @@ function setupMovementForm(type) {
     if (income) unavailableSource.hidden = true;
     choice.value = id;
     showTiles();
-    togglePicker(false);
+    picker.hidePopover();
     (tiles.querySelector('[aria-pressed=true]') || all).focus({ preventScroll: true });
     changed();
   }
@@ -93,30 +133,44 @@ function setupMovementForm(type) {
     for (const item of draft[list]) {
       const name = item.parent_name ? item.parent_name + " / " + item.name : item.name;
       if (!name.toLocaleLowerCase("ru").includes(query)) continue;
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = name;
-      button.addEventListener("click", () => selectChoice(item.id));
-      results.push(button);
+      results.push(choiceButton(item, false));
     }
     find(".expense-results").replaceChildren(...results);
+    find(".entry-empty").hidden = results.length > 0;
   }
 
-  function togglePicker(open) {
-    picker.hidden = !open;
+  // The top layer escapes the scrolling modal body without changing its layout.
+  function positionPicker() {
+    const row = tiles.parentElement.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+    const available = bottom - row.bottom - 16;
+    const sheet = available < 250;
+    picker.classList.toggle("bottom-sheet", sheet);
+    picker.style.top = sheet ? "auto" : row.bottom + 8 + "px";
+    picker.style.bottom = sheet ? window.innerHeight - bottom + "px" : "auto";
+    picker.style.left = sheet ? "0" : row.left + "px";
+    picker.style.width = sheet ? "100%" : row.width + "px";
+    picker.style.maxHeight = (sheet ? (viewport?.height || window.innerHeight) - 16 : available) + "px";
+  }
+
+  picker.addEventListener("beforetoggle", event => {
+    const open = event.newState === "open";
     all.setAttribute("aria-expanded", String(open));
-    createChoice.hidden = !open && draft[list].length > 0;
+    createChoice.inert = open;
     if (open) {
+      search.value = "";
       filterChoices();
-      search.focus();
-    } else search.value = "";
-  }
-
-  function toggleTime(open) {
-    clock.setAttribute("aria-expanded", String(open));
-    hour.hidden = !open;
-    if (open) hour.focus();
-  }
+      positionPicker();
+      window.addEventListener("resize", positionPicker);
+      window.visualViewport?.addEventListener("resize", positionPicker);
+      find(".modal-body").addEventListener("scroll", positionPicker);
+    } else {
+      window.removeEventListener("resize", positionPicker);
+      window.visualViewport?.removeEventListener("resize", positionPicker);
+      find(".modal-body").removeEventListener("scroll", positionPicker);
+    }
+  });
 
   function populate(data, accountId, choiceId) {
     if (draft?.can_restore && data.accounts.length) {
@@ -137,7 +191,10 @@ function setupMovementForm(type) {
     choice.value = data[list].some(item => item.id === choiceId) ? choiceId : "";
     if (income && choiceId) unavailableSource.hidden = Boolean(choice.value);
     showTiles();
-    togglePicker(income && !unavailableSource.hidden);
+    picker.hidePopover();
+    tiles.hidden = !tiles.childElementCount;
+    createChoice.hidden = !tiles.hidden;
+    if (income && !unavailableSource.hidden) picker.showPopover({ source: all });
     renderAccount();
   }
 
@@ -149,7 +206,7 @@ function setupMovementForm(type) {
     if (income) unavailableSource.hidden = true;
     day.value = missing?.date ?? (keep ? previousDay : data.effective_date);
     hour.value = missing ? "" : (keep && previousDay !== data.effective_date ? previousTime : data.effective_time);
-    toggleTime(Boolean(missing));
+    showSettings(Boolean(missing) || (keep && previousDay !== data.effective_date));
     populate(data, missing?.accountId ?? (keep ? previousAccount : reviewAccount), "");
     for (const field of [day, hour, account]) field.dataset.initialValue = field.value;
     clearFeedback();
@@ -176,7 +233,8 @@ function setupMovementForm(type) {
     error.textContent = message;
     error.hidden = false;
     if (field) {
-      (field.closest(".expense-pair, .expense-account, .expense-category-heading") || field).after(error);
+      if (panel.contains(field)) showSettings(true);
+      (field.closest(".expense-pair, .expense-account, .entry-row") || field).after(error);
       field.setAttribute("aria-invalid", "true");
       field.setAttribute("aria-describedby", error.id);
     }
@@ -317,7 +375,6 @@ function setupMovementForm(type) {
       notice.focus({ preventScroll: true });
     } else if (data.errors) {
       const [name, errors] = Object.entries(data.errors)[0];
-      if (name === "effective_time") toggleTime(true);
       const fields = { account_id: draft.accounts.length ? account : find("[data-create=account]"),
         income_source_id: all, category_id: tiles.hidden ? createChoice : all,
         effective_date: day, effective_time: hour, amount, comment };
@@ -337,6 +394,7 @@ function setupMovementForm(type) {
     refresh();
   });
   dialog.addEventListener("close", () => {
+    picker.hidePopover();
     reviewAccount = null;
     restoreChannel?.close();
     invalidatePreview();
@@ -348,28 +406,20 @@ function setupMovementForm(type) {
     lock(false);
     clearFeedback();
   });
-  all.addEventListener("click", () => togglePicker(picker.hidden));
-  find(".expense-calendar").addEventListener("click", () => {
-    day.focus();
-    day.showPicker?.();
+  picker.addEventListener("toggle", () => {
+    if (picker.matches(":popover-open")) search.focus({ preventScroll: true });
   });
-  clock.addEventListener("click", () => toggleTime(hour.hidden));
   search.addEventListener("input", filterChoices);
   search.addEventListener("keydown", event => {
-    if (event.key === "Enter") {
+    if (event.key === "Enter" && !event.isComposing) {
       event.preventDefault();
-      (find(".expense-results button") || createChoice).click();
+      (find(".expense-results button") || createResult).click();
     }
   });
   form.addEventListener("input", event => {
     if (event.target !== search) changed();
   });
-  find(".expense-account .expense-field").addEventListener("click", event => {
-    if (event.target === account || account.disabled || !account.showPicker) return;
-    event.preventDefault();
-    account.focus();
-    account.showPicker();
-  });
+  setupAccountPicker(account);
   find("[data-switch]")?.addEventListener("click", () => {
     clearFeedback();
     account.focus();
@@ -396,12 +446,14 @@ function setupMovementForm(type) {
   for (const trigger of form.querySelectorAll("[data-create]")) {
     trigger.addEventListener("click", () => {
       const kind = trigger.dataset.create;
+      const query = trigger === createResult ? search.value : "";
+      picker.hidePopover();
       if (kind === "account" && (!day.value || day.value > day.max)) {
         report(income ? "Проверьте дату дохода." : "Проверьте дату расхода.", day);
         return;
       }
       document.dispatchEvent(new CustomEvent(type + ":create", { detail: {
-        kind, search: search.value, date: day.value, accountId: account.value,
+        kind, search: query, date: day.value, accountId: account.value,
         revision: draft.revision, draft, done: id => refresh(kind, id),
         setLoading(busy) {
           if (busy) invalidatePreview();
@@ -415,7 +467,7 @@ function setupMovementForm(type) {
     event.preventDefault();
     if (!draft || form.matches("[aria-busy=true]") || !retry.hidden) return;
     if (income && !unavailableSource.hidden) {
-      togglePicker(true);
+      picker.showPopover({ source: all });
       return;
     }
     again = event.submitter?.value === "again";

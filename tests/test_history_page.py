@@ -155,29 +155,24 @@ def history_page(live_server, request, settings, client, owner):
 def check_history_geometry(page, width):
     page.evaluate("document.fonts.ready")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    mascot = page.locator("[data-summary] img.history-mascot")
+    mascot = page.locator(".history-banner img.history-mascot")
     expect(mascot).to_be_visible()
     assert mascot.get_attribute("src").split("?")[0].endswith("/transactions/21-receipt.png")
     assert mascot.evaluate("img => img.naturalWidth > 0")
     art = mascot.bounding_box()
     assert art["width"] >= 60 and art["height"] >= 60
     assert art["x"] + art["width"] <= width
-    if width >= 1024:
-        banner = page.locator("[data-summary]").bounding_box()
-        assert 150 <= banner["height"] <= 160
-        assert page.locator(".history-summary dd").evaluate_all("""amounts => amounts.every(node => {
-            const size = parseFloat(getComputedStyle(node).fontSize);
-            return size >= 40 && size <= 42 &&
-                getComputedStyle(node).textAlign === "center" &&
-                getComputedStyle(node.previousElementSibling).textAlign === "center";
-        })""")
-    for metric in page.locator(".history-summary dt, .history-summary dd").all():
-        right = metric.evaluate("""node => {
-            const range = document.createRange();
-            range.selectNodeContents(node);
-            return range.getBoundingClientRect().right;
-        }""")
-        assert right <= art["x"] + 1
+    hero = page.locator(".summary-banner").bounding_box()
+    summary = page.locator("[data-summary]").bounding_box()
+    if width > 860:
+        assert hero["height"] == summary["height"]
+        assert summary["x"] + summary["width"] < hero["x"]
+    else:
+        assert hero["y"] >= summary["y"] + summary["height"]
+    if width >= 1280:
+        assert 260 <= hero["height"] <= 280
+        assert 230 <= art["height"] <= 260
+    assert art["x"] + art["width"] <= page.locator("[data-difference]").bounding_box()["x"] + 1
 
     def amount_edge(kind):
         return page.locator(f"[data-kind={kind}] .history-amount strong").first.evaluate(
@@ -198,6 +193,8 @@ def check_history_geometry(page, width):
         )
         assert expense < transfer < income
     for day in page.locator(".history-day").all():
+        card = page.locator(".history-list") if width > 800 else day.locator("..")
+        assert day.bounding_box()["width"] == pytest.approx(card.bounding_box()["width"] - 2, abs=1)
         net = day.locator("[data-day-net]")
         expect(net).to_be_visible()
         right = net.evaluate("node => node.getBoundingClientRect().right")
@@ -252,6 +249,7 @@ def test_history_layout_filters_and_reset(owner, april, history_page, theme, dev
     expect(page.locator("[data-filter-count]")).to_have_text("2")
     expect(page.locator("[data-day]")).to_have_count(1)
     expect(page.locator("[data-summary]")).to_contain_text("2 500")
+    expect(page.locator("[data-difference]")).to_have_text("-2 500 ₽")
     expect(net).to_have_text(["-2 500 ₽"])
     expect(page.locator(".history-columns span").last).to_have_text("Поступления")
     if device == "desktop":
@@ -268,7 +266,9 @@ def test_history_layout_filters_and_reset(owner, april, history_page, theme, dev
     form.locator("[name=account]").select_option(label="Копилка")
     expect(net).to_have_text(["+3 000 ₽"])
     expect(rows.locator(".history-amount")).to_have_attribute("data-side", "credit")
-    form.locator("[name=account]").select_option("")
+    form.locator("[data-clear-choice=account]").click()
+    expect(form.locator("[name=account]")).to_have_value("")
+    expect(form.locator("[name=kind]")).to_have_value("transfer")
     expect(net).to_have_text(["-50 ₽"])
     page.locator("[data-reset]").click()
     expect(rows).to_have_count(5)
@@ -332,9 +332,20 @@ def test_history_edit_and_delete_expense_keep_account_filter(april, history_page
     dialog = page.get_by_role("dialog")
     expect(dialog.locator("[name=category_id] option:checked")).to_contain_text("Продукты")
     expect(dialog.locator("[name=account_id]")).to_have_value(str(april.pk))
-    expect(dialog.locator("[name=effective_date]")).to_have_value("2024-04-10")
+    settings = dialog.get_by_role("button", name="Доп. настройки")
+    day = dialog.locator("[name=effective_date]")
+    clock = dialog.locator("[name=effective_time]")
+    comment = dialog.locator("[name=comment]")
+    expect(settings).to_have_attribute("aria-expanded", "false")
+    for field in (day, clock, comment):
+        expect(field).to_be_hidden()
     expect(dialog.locator("[data-details]")).to_be_hidden()
     check_layout(page, str(width), theme, "expense-editor")
+    settings.click()
+    expect(day).to_have_value("2024-04-10")
+    expect(clock).to_have_value("18:30")
+    comment.fill("Покупки на неделю")
+    settings.click()
     dialog.locator("[name=amount]").fill("1200")
     dialog.get_by_role("button", name="Сохранить", exact=True).click()
     dialog.get_by_role("button", name="Подтвердить", exact=True).click()
@@ -344,6 +355,15 @@ def test_history_edit_and_delete_expense_keep_account_filter(april, history_page
     expect(page.locator("[data-day-net]").first).to_have_text("-2 200 ₽")
     expect(page.locator("[data-summary]")).to_contain_text("2 250 ₽")
     purchase.click()
+    expect(settings).to_have_attribute("aria-expanded", "true")
+    expect(comment).to_be_visible()
+    expect(comment).to_have_value("Покупки на неделю")
+    expect(day).to_have_value("2024-04-10")
+    expect(clock).to_have_value("18:30")
+    day.fill("")
+    settings.click()
+    dialog.get_by_role("button", name="Сохранить", exact=True).click()
+    expect(day).to_be_focused()
     dialog.locator("[name=amount]").fill("900")
     dialog.get_by_role("button", name="Удалить", exact=True).click()
     expect(dialog.locator("[data-deleting]")).to_contain_text("1 200 ₽")
@@ -369,6 +389,9 @@ def test_transfer_edit_from_recipient_history_requires_overdraft_consent(reserve
     page.locator("[data-row]").click()
     dialog = page.get_by_role("dialog")
     expect(dialog.locator("[name=destination_id]")).to_have_value(str(reserve.pk))
+    expect(dialog.locator("[name=effective_date]")).to_be_hidden()
+    dialog.get_by_role("button", name="Доп. настройки").click()
+    expect(dialog.locator("[name=effective_time]")).to_have_value("16:20")
     expect(dialog.locator("[name=account_id] option:checked")).to_contain_text("Основной")
     dialog.locator("[name=amount]").fill("6000")
     dialog.locator("[name=fee]").fill("100")
@@ -402,6 +425,10 @@ def test_adjustment_history_edit_keeps_balance_change_out_of_income(adjustment, 
     page.goto(url.replace(APRIL, month) + f"&account={adjustment.account_id}")
     page.locator("[data-row]").click()
     dialog = page.get_by_role("dialog")
+    expect(dialog.locator("[name=comment]")).to_be_hidden()
+    dialog.get_by_role("button", name="Доп. настройки").click()
+    expect(dialog.locator("[name=comment]")).to_be_visible()
+    expect(dialog.locator("[name=effective_date]")).to_have_count(0)
     dialog.locator("[name=amount]").fill("125")
     dialog.get_by_role("button", name="Сохранить", exact=True).click()
     dialog.get_by_role("button", name="Подтвердить", exact=True).click()
@@ -458,7 +485,15 @@ def test_month_and_custom_period(april, history_page):
     expect(rows).to_have_count(0)
     page.locator('[data-period-controls] [data-month="2024-04"]').click()
     expect(rows).to_have_count(5)
-    page.locator("[data-period]").click()
+    picker = page.locator("[data-period]")
+    picker.hover()
+    expect(picker).to_have_css("box-shadow", "none")
+    picker.focus()
+    page.keyboard.press("Tab")
+    page.keyboard.press("Shift+Tab")
+    expect(picker).to_be_focused()
+    expect(picker).to_have_css("outline-style", "solid")
+    picker.click()
     period = page.locator("#history-period")
     period.locator("[name=start]").fill("2024-04-09")
     period.locator("[name=end]").fill("2024-04-09")
@@ -542,11 +577,59 @@ def test_history_refresh_error_hides_stale_rows_until_retry(april, history_page)
     page.locator("#history-form [name=kind]").select_option("expense")
     expect(page.locator("[data-history-error]")).to_be_visible()
     expect(page.locator("[data-results]")).to_be_hidden()
+    expect(page.locator("[data-net-summary]")).to_be_hidden()
+    expect(page.locator("[data-open-expense]").first).to_be_visible()
     expect(page.locator("[data-summary]")).to_be_hidden()
     page.locator("[data-retry-history]").click()
     expect(page.locator("[data-row]")).to_have_count(3)
     expect(page.locator("[data-summary]")).to_be_visible()
+    expect(page.locator("[data-net-summary]")).to_be_visible()
     expect(page.locator("[data-history-error]")).to_be_hidden()
+
+
+def check_dropdown_arrows(container, fields):
+    for name in fields:
+        select = container.locator(f"select[name={name}]")
+        expect(select).to_be_enabled()
+        if select.evaluate("el => getComputedStyle(el).appearance !== 'base-select'"):
+            pytest.skip("This browser uses a system picker")
+        previous = select.input_value()
+        select.scroll_into_view_if_needed()
+        box = select.bounding_box()
+        arrow = {"x": box["width"] - 16, "y": box["height"] / 2}
+        select.click(position=arrow)
+        expect(container.locator("select:open")).to_have_count(1, timeout=1000)
+        select.click(position=arrow)
+        expect(container.locator("select:open")).to_have_count(0, timeout=1000)
+        expect(select).to_have_value(previous)
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("width", [390, 1366])
+def test_repeated_arrow_click_in_filters_and_movement_editors(april, history_page, width):
+    page, url = history_page
+    page.set_viewport_size({"width": width, "height": 844})
+    page.goto(url)
+    filters = page.locator("[data-toggle-filters]")
+    filters.click()
+    for field in page.locator("#history-filters select").all():
+        expect(field.locator("option:checked")).to_have_text("Все")
+        expect(field.locator("option[value='']")).to_have_attribute("hidden", "")
+        if field.evaluate("el => getComputedStyle(el).appearance === 'base-select'"):
+            expect(field).to_have_css("display", "flex")
+    check_dropdown_arrows(page.locator("#history-form"), ("kind", "account", "label"))
+    filters.click()
+    expect(page.locator("[data-filters]")).to_be_hidden()
+    dialog = page.get_by_role("dialog")
+    for kind, fields in [
+        ("expense", ("account_id", "category_id")),
+        ("income", ("account_id", "income_source_id")),
+        ("transfer", ("account_id", "destination_id")),
+    ]:
+        page.locator(f"[data-row][data-kind={kind}]").first.click()
+        check_dropdown_arrows(dialog, fields)
+        dialog.locator("[data-close]").click()
+        expect(dialog).to_be_hidden()
 
 
 @pytest.mark.browser
@@ -565,6 +648,8 @@ def test_filter_selection_and_new_income_refresh(april, history_page):
     form.locator("[name=max_amount]").fill("1500")
     expect(page.locator("[data-history-error]")).to_contain_text("Минимальная")
     expect(page.locator("[data-results]")).to_be_hidden()
+    expect(page.locator("[data-net-summary]")).to_be_hidden()
+    expect(page.locator("[data-open-expense]").first).to_be_visible()
     expect(page.locator("[data-summary]")).to_be_hidden()
     page.locator("[data-reset]").click()
     expect(rows).to_have_count(5)
@@ -575,6 +660,7 @@ def test_filter_selection_and_new_income_refresh(april, history_page):
     page.locator("[data-open-income]").click()
     dialog = page.locator("#income-dialog")
     dialog.locator("[name=amount]").fill("250")
+    dialog.get_by_role("button", name="Доп. настройки").click()
     dialog.locator("[name=effective_date]").fill("2024-04-11")
     dialog.get_by_role("button", name="Сохранить", exact=True).click()
     expect(dialog).to_be_hidden()
@@ -598,10 +684,11 @@ def test_long_summary_amounts_clear_mascot(large_income, history_page):
         page.set_viewport_size({"width": width, "height": 844})
         page.evaluate("document.fonts.ready")
         expect(page.locator("[data-difference]")).to_contain_text("+1 076 100,55 ₽")
-        assert page.locator(".history-summary dd").evaluate_all(
-            """nodes => nodes.every(node =>
-                node.getBoundingClientRect().right <=
-                    document.querySelector(".history-mascot").getBoundingClientRect().left &&
+        assert page.locator("[data-difference], .history-summary dd").evaluate_all(
+            """nodes => nodes.length === 3 && nodes.every(node =>
+                node.scrollWidth <= node.clientWidth + 1 &&
                 node.clientHeight < 1.5 * parseFloat(getComputedStyle(node).fontSize)
             )"""
         )
+        art = page.locator(".history-mascot").bounding_box()
+        assert art["x"] + art["width"] <= page.locator("[data-difference]").bounding_box()["x"] + 1

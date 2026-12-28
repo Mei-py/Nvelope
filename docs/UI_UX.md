@@ -24,11 +24,13 @@ Combine a modern financial dashboard with a friendly character. The [approved ap
 
 **Baksik (Q919–Q925).** Follow the [MVP illustration inventory](ROADMAP.md#baksik-illustrations). Use the same transparent illustration in both themes. Use one shared neutral Baksik for all event and reaction artwork in the MVP. Convey each outcome through the message and available actions. Omit the mascot from routine creation, editing, deletion and confirmation dialogs. Expressions and messages must remain kind and nonjudgmental, including during deficits and overspending.
 
-Offer manual switching between light and dark themes. Use balanced spacing and compact planning and history tables. Use folded-paper cards in the MVP. Version 1.0 adds switching between lists and cards.
+Use one pill-shaped theme selector throughout the shared header. A single highlight slides between the sun and moon. Skip the animation when users prefer reduced motion. Use balanced spacing and compact planning and history tables. Use folded-paper cards in the MVP. Version 1.0 adds switching between lists and cards.
 
 Use consistent 1 px card outlines and matching corner radii across all pages, including Home. Use pale blue outlines with soft shadows in light mode and muted teal outlines with minimal shadows in dark mode.
 
-Keep Baksik at the right of the daily allowance banner at the scale of the first concept. Retain the folded-paper envelope design. Increase margins and spacing between sections. Show each new Baksik scene directly in the approved interface mockup (Q973). The [earlier Home preview](design/home-baksik-v2.png) is superseded by D306 for 0.2.0.
+Use the shared header spacing variables from [shell.css](../static/shared/shell.css) across all sections. Leave 32 px between rows of panels and 20 px between columns. At viewport widths of 860 px or less, reduce the vertical gap to 18 px. Keep form controls and table rows compact.
+
+Keep Baksik at the right of the daily allowance banner at the scale of the first concept. Retain the folded-paper envelope design. Show each new Baksik scene directly in the approved interface mockup (Q973). The [earlier Home preview](design/home-baksik-v2.png) is superseded by D306 for 0.2.0.
 
 Let users choose three to six favorite envelopes for Home. Provide a link to the full collection. Increase spacing between panels while preserving the amount of information shown.
 
@@ -60,7 +62,11 @@ Use Settings for profile actions, password changes and sign-out. No sample finan
 
 ### Shared controls (D237)
 
-Use the [approved light and dark reference](design/shared-controls-v1.png) for buttons, inputs, selects, checkboxes, radio buttons and switches. Use filled primary buttons, outlined secondary buttons, berry outlines for deletion and muted disabled states. Place labels above fields and errors below them. Highlight focus and right-align monetary amounts. Keep logo 14B in both themes.
+Use the same quick actions on Home and Transactions. Expense uses a minus and the primary fill. Income and Transfer use a plus and opposing arrows respectively, with a soft mint secondary style in the light theme. On Accounts, use the primary style for Create account and the same secondary style for Transfer and Reconcile balances. Round all buttons in each quick action row, including disabled ones. Keep the same shape, colors and icons across pages in each theme. Allow spacing and label visibility to adapt to the available width.
+
+Use the [approved light and dark reference](design/shared-controls-v1.png) for buttons, inputs, selects, checkboxes, radio buttons and switches. Use filled primary buttons, outlined secondary buttons, berry outlines for deletion and muted disabled states. Place labels above fields and errors below them. Right-align monetary amounts. Keep logo 14B in both themes.
+
+Use one 2 px teal focus outline and a soft halo for text, amount, search, date, time and selection fields in both themes. Include icons, currency signs and balances inside the outline. Keep separate keyboard focus on actionable buttons such as the calendar. Open single-choice menus below the field and scroll within the available space. Where customizable selects are supported, align the menu with the full field and mark the selection with a check. Other browsers use the native menu.
 
 Stage 3.5 uses a 44 px minimum height for buttons and fields, 12 px corners, 16 px base text and 14 px labels and errors at default zoom. The owner accepted the button appearance during the stage 3.5 browser review.
 
@@ -74,6 +80,8 @@ Keep the concept 14 silhouette with the gold coin from concept 11 and the envelo
 
 Use [14B, bottom row](design/logo-14-comparison.png) in both themes. Keep the subtle gradient, diagonal paper folds, darker teal in dark mode and gold coin. Verify the mark at actual navigation size during implementation.
 
+Use the [approved favicon A](../static/shared/favicon.svg) on sign-in and application tabs in both themes. At 16 × 16 pixels, a white fold separates the gold coin from the teal envelope.
+
 Set the Nvelope wordmark in Fredoka 700 at normal width (100), paired with mark 14B in both themes. See row B of the [font specimen](design/logo-font-specimen.png) for the actual lettering. Use Manrope as the provisional interface typeface (D231). Review sizes and weights at actual scale on desktop and mobile.
 
 ### Initial Home in 0.2.0
@@ -82,7 +90,9 @@ Approved references (D306) · [Laptop light](design/home-020-laptop-light.png) �
 
 Use the original [Baks with a piggy bank](../static/transactions/18-savings.png) in both themes. Keep the original banner height and let the ears extend slightly above the top edge. Keep the illustration clear of the month selector, balance and buttons. Offer first-account creation when there are no active accounts. Keep “Расход” and “Доход” available. Refresh Home when the last entry dialog closes after a save, including a missing income retained after cancelling an expense.
 
-Keep “Избранные конверты”, “Накопления” and “Ближайшие платежи” visible as empty sections. Do not offer actions for unavailable features.
+Keep “Избранные конверты”, “Накопления”, “Предупреждения” and “Ближайшие платежи” visible as empty sections. Reserve a neutral warning card directly above payments. Use 32 px between rows and 20 px between columns. At 860 px and below, stack the cards with 18 px gaps.
+
+Place “Расход”, “Доход”, “Перевод” and “Распределить” under the banner. Use two rows of two buttons when the banner content is 500 px wide or narrower. Match the enabled transfer button to income in both themes. Disable transfers with fewer than two active accounts. Keep allocation disabled until funding ships (D342).
 
 Until the daily allowance is available, show “Всего на счетах” in the banner using the same current total as Accounts. Keep the favorites area reserved for envelopes. Omit individual account cards (D298).
 
@@ -331,7 +341,7 @@ Offer review now or later when a month ends. Show income, planned and actual spe
 
 ## Accounts overview
 
-The [approved laptop summary](design/accounts-summary-b.png) supersedes the earlier banner layout only (D332). From 1024 px, center each label and amount in its section, separate the figures with one vertical divider and keep the wallet illustration on the left. Both Accounts and Transactions use a 156 px minimum height and 40–42 px amounts in both themes. Scale down unusually long amounts when needed to fit.
+**Shared summaries (D353).** Home, Accounts and Transactions use two equal-width cards with the same height and a 20 px gutter. Stack them at 860 px and below. Match the Home gradient, spacing, mascot scale and action area. Scale the headline amount to fit its column. On Accounts, show the overall balance to the left of the wallet mascot. Place Create account, Transfer and Reconcile balances beneath it. The adjacent card shows the budget balance and active and archived account counts. The eye hides both monetary amounts. This replaces the [compact laptop summary](design/accounts-summary-b.png) from D332.
 
 **Stage 4.5.1 approved.** The later compact layout below supersedes the desktop grid in these references. [Light desktop](design/accounts-filled-light-v2.png) and [dark desktop](design/accounts-filled-dark-v2.png) use the shared shell and five fictional accounts. The approved order is debit, savings, cash, then other when present. The bank-card illustration is approved. The 40,000 RUB reserve is outside the budget. The archive is empty.
 
@@ -361,7 +371,9 @@ Keep cards as the first-visit default in 1.0. When no accounts are active, keep 
 
 Explain the difference between correcting the opening balance and adjusting today's balance. In 0.1.0, offer a separate opening correction while the account has only its opening movement. Show the previous and proposed amount, date and affected totals. Require confirmation and allow cancellation. Keep the current balance read-only.
 
-**Q445–Q455 and Q457–Q463 approved behavior.** Use a centered two-column modal, with account data and inclusion settings on the left and shared icon and palette pickers and a live account-card preview on the right. Require a unique active name and show duplicate-name feedback directly below the name field. Show a brief explanation of the selected type. Offer “Другой” as a fixed choice without an extra type name field. Bank name is optional, with suggestions from the user's previously entered banks, and is omitted for cash accounts. Start the opening balance at zero, reject negative amounts for every account type and allow the user to enter its observed date today or in the past. The user manually chooses the icon and palette color. Disable creation until all required inputs are valid. Show a default-account switch and replace the previous default when a different account is selected. Require one default account whenever active accounts exist.
+**Account form review (D350–D352).** Disable browser autocomplete for the account name on creation and editing. On creation and editing, show the type prompt only in the empty field. Keep the optional bank for non-cash accounts, comment, both inclusion switches, default account and any required replacement under “Доп. настройки”. Start collapsed on each opening. Preserve values when collapsed and reveal errors in the section before focusing an invalid field. Keep the balance fields in the main form. Opening settings must work on the first click even with an empty name. Use compact spacing for the account palette and preview while retaining all 80 desktop colors (D351). Place the preview below the balance and the settings button beside the preview heading. Slide and fade between appearance and extra settings in the right column over 280 ms. Keep the dialog, button and preview in place. Only the visible panel accepts input. Respect reduced motion. Stack the panels below the preview on narrow screens. Use 44 px switch rows with no extra gap.
+
+**Q445–Q455 and Q457–Q463 approved behavior.** Use a centered two-column modal, with account data and collapsible settings on the left and shared icon and palette pickers and a live account-card preview on the right. Require a unique active name and show duplicate-name feedback directly below the name field. Show a brief explanation of the selected type. Offer “Другой” as a fixed choice without an extra type name field. Bank name is optional, with suggestions from the user's previously entered banks, and is omitted for cash accounts. Start the opening balance at zero, reject negative amounts for every account type and allow the user to enter its observed date today or in the past. The user manually chooses the icon and palette color. Disable creation until all required inputs are valid. Show a default-account switch and replace the previous default when a different account is selected. Require one default account whenever active accounts exist.
 
 Provide separate switches “Учитывать в общей сумме на счетах” and “Использовать средства в бюджете”. Both default to enabled for ordinary accounts. For a newly created savings account, default the budget-inclusion switch to disabled while keeping headline inclusion enabled. The user may explicitly enable budget inclusion. Savings accounts may optionally be linked to savings envelopes. Borrowed funds always remain ineligible.
 
@@ -488,15 +500,15 @@ Offer income, expense and transfer in quick actions. Expose other event types in
 
 Use the Settings “Категория” / “Подкатегория” switch (D291). When switching to “Подкатегория”, retain the current name exactly as entered, including any edits to the search text (D290). Require an active parent and select the saved subcategory in the expense draft (D286).
 
-Show up to six named category tiles in one row. Give the selected tile a mint outline and subtle tint. Use branching arrows for “Разделить расход”. In “После покупки”, compare the paying account, affected envelopes and “Доступно сегодня” under “Сейчас” and “Будет”. Use the main text color for ordinary balances and red for negative values.
+Show up to three named category shortcuts and “Все” (D348). Give the selected tile a mint outline and subtle tint. Use branching arrows for “Разделить расход”. In “После покупки”, compare the paying account, affected envelopes and “Доступно сегодня” under “Сейчас” and “Будет”. Use the main text color for ordinary balances and red for negative values.
 
 Later expense designs with envelope features are shown in [light](design/expense-entry-light-v2.png) and [dark](design/expense-entry-dark.png) themes.
 
 With no envelopes, preselect unallocated funds for an eligible account and require category selection. If unallocated funds fall short, show the uncovered amount and require explicit envelope funding before saving. For an empty envelope, offer standard deficit coverage with unallocated funds first. Follow the [expense rules](BUSINESS_LOGIC.md#expense-details-and-tags).
 
-**Q541–Q547.** Open a centered modal with keyboard focus on the largest field, the amount. Support numeric input with thousands separated by spaces and kopecks. Version 1.0 adds arithmetic expressions. Show category, account with current balance, funding source, date and optional comment directly. Default to the primary account or the account from which entry started. Default to today and the current time. Edit time with the clock button beside the date. Version 1.0 adds tags under additional details.
+**Q541–Q547.** Open a centered modal with keyboard focus on the compact amount field. Give the amount and paying account equal widths on the first row. Place up to three category shortcuts and “Все” below. For both expenses and income, open “Все” downward as a searchable overlay without resizing the dialog or moving its actions. Scroll the results after three rows. Use a bottom sheet when there is too little space below. Fade in over 150 ms unless reduced motion is requested. Close on selection, Escape or an outside click (D349). A selection outside the first three temporarily replaces the third shortcut and stays highlighted for the current entry (D348). Support numeric input with thousands separated by spaces and kopecks. Version 1.0 adds arithmetic expressions. Show category, account with current balance, and funding source directly. Default to the primary account or the account from which entry started. Use the same form on Home, in Operations and during account reconciliation. Default to today and the current time in the budget time zone when opening the form. Place “Доп. настройки” below the category shortcuts on the right, styled like “Все категории”. It reveals the date, time and optional comment. Expand it for errors in these fields and for repeated entries with a retained past date (D343). Version 1.0 adds tags under additional details.
 
-Show up to six frequent categories with icons and names alongside the full searchable list. Rank by purchase count over the last 90 days, breaking ties by most recent use. Fill unused slots with the user's most recently created active categories, skipping duplicates. With no history, show up to six such categories. Offer an optional subcategory only for a category with children. Allow saving with the parent category alone. A missing category shows “Выберите категорию” and blocks saving.
+Show up to three frequent categories with icons and names alongside the full searchable list. Rank by purchase count over the last 90 days, breaking ties by most recent use. Fill unused slots with the user's most recently created active categories, skipping duplicates. With no history, show up to three such categories. Offer an optional subcategory only for a category with children. Allow saving with the parent category alone. A missing category shows “Выберите категорию” and blocks saving.
 
 **Q548–Q550.** Require amount, category, paying account, funding source and date. Suggest the category's default envelope. When starting from an envelope, preselect it, prioritize its linked categories and preselect the only linked category if there is exactly one. Allow changes. If no funding source is supplied, require an explicit choice of envelope or unallocated funds. For unassigned funds in an outside-budget account, allow “Вне бюджета” as an explicit choice and show “Расход будет учтён в категории без списания из конверта”.
 
@@ -528,15 +540,15 @@ Show the calculated total for manual comparison with the receipt. Omit the separ
 
 **Later MVP features.** Use the following references for payout matching and allocation as those features ship.
 
-The [light income form](design/income-entry-light.png) uses named source tiles and a clock beside the date. Place “Связать с выплатой” below the tiles. Hide the entire row when the selected source has no open payout or no source is selected.
+The [light income form](design/income-entry-light.png) uses named source tiles. Follow D344 for date and time entry. Place “Связать с выплатой” below the tiles. Hide the entire row when the selected source has no open payout or no source is selected.
 
 [Dark income form](design/income-entry-dark.png) and [inline partial payment](design/income-partial-light.png). The partial example shows the state after choosing “Жду остаток”. Initially neither option is selected.
 
-Open a centered dialog with a large, focused amount field and green accent. Show the optional source, receiving account, date and optional comment. Default to the primary account or the account that opened the form. Preview current and projected account and unallocated balances. For excluded accounts show “Доход будет учтён в статистике, но не будет доступен для распределения по конвертам.”
+Place the focused amount and receiving account in two equal columns. Show up to three optional income source shortcuts and “Все” on the next row. Use the same search overlay as for expenses, including a “Без источника” action (D349). Keep the green income accent. Show the optional source and receiving account. Put the date, time and optional comment under “Доп. настройки” below the source shortcuts. Default to the primary account or the account that opened the form. Preview current and projected account and unallocated balances. For excluded accounts show “Доход будет учтён в статистике, но не будет доступен для распределения по конвертам.”
 
-When opened via “Добавить доход” from an expense draft, prefill the paying account and expense date. Show an empty, required time field. Keep the original expense timestamp when returning to the draft (D280).
+When opened via “Добавить доход” from an expense draft, prefill the paying account and expense date. Expand “Доп. настройки” automatically and show an empty, required time field. Keep the original expense timestamp when returning to the draft (D280).
 
-Show up to six sources ranked by receipt count over the last 90 days, breaking ties by latest use. Fill remaining slots with the newest sources without duplicates. Use the same manual icon and color selection as in Settings (D273). Start with a blank name unless creating from an unsuccessful search (D290). For duplicate names, offer the existing active source. Explain that “Без источника” is reserved. Request a new name when restoring a source whose name is taken. Users may set frequency and estimates later or record income without a source.
+Use the same shortcut and search layout as expenses. Tap a selected source again or choose “Без источника” to clear it. Show up to three sources ranked by receipt count over the last 90 days, breaking ties by latest use. Fill remaining slots with the newest sources without duplicates. Use the same manual icon and color selection as in Settings (D273). Start with a blank name unless creating from an unsuccessful search (D290). For duplicate names, offer the existing active source. Explain that “Без источника” is reserved. Request a new name when restoring a source whose name is taken. Users may set frequency and estimates later or record income without a source.
 
 **Inline income source creation (D287).** Offer “Создать источник” in the income form even when the list is empty. After saving the source, return to the income draft with the new source selected and every other field intact. Allow saving income with no source selected.
 
@@ -548,11 +560,13 @@ Use one “Сохранить” action for income in the MVP. After a successfu
 
 ### Transfer entry (Q483–Q491)
 
+**Disclosure motion.** Use the same 280 ms vertical reveal for “Доп. настройки” in movement forms, including transfers and the operation editor, and for “Фильтры” in Operations. Grow the settings row from zero height. Keep the title, existing fields and their widths stable. Allow internal scrolling only when the visible content needs it on short screens. Reverse smoothly on repeated clicks. Open immediately for saved comments, field errors and reduced motion.
+
 In 0.2.0, place “Перевод” beside “Расход” and “Доход” on Home and Transactions and in the top action bar on Accounts. All three actions open the same dialog (D307). Keep “Перевод” visible but disabled in all three sections until there are at least two active accounts. Archived accounts do not count (D308).
 
-Use a centered modal with account selectors for sender and recipient, current account balances, editable amount, date, time and optional comment. For “Откуда”, use the originating account for account-specific actions, even if another account is the default. For general actions, use the default account. With exactly two active accounts, set “Куда” to the other account. With more than two, leave “Куда” empty for manual selection (D309). Offer an icon button to swap the two account selections. Select distinct active accounts. Default to the current date and time in the budget time zone. Allow today or an earlier date. Keep the time editable and preserve it when changing dates. Accept later times today and apply the transfer immediately on save (D314).
+Use a centered modal with account selectors for sender and recipient, current account balances, and editable amount. Keep the two accounts side by side with the swap action between them. Place the amount and fee in equal columns underneath. Show a disabled zero until the fee switch is enabled. Show the total debit below the balance preview (D349). Open “Доп. настройки” to edit the date, time and optional comment (D344). For “Откуда”, use the originating account for account-specific actions, even if another account is the default. For general actions, use the default account. With exactly two active accounts, set “Куда” to the other account. With more than two, leave “Куда” empty for manual selection (D309). Offer an icon button to swap the two account selections. Select distinct active accounts. Default to the current date and time in the budget time zone. Allow today or an earlier date. Keep the time editable and preserve it when changing dates. Accept later times today and apply the transfer immediately on save (D314).
 
-In 0.2.0, start each new transfer with “Есть комиссия” off. Turning it on reveals only “Сумма комиссии” (D310, D311). With the switch off, exclude the fee from the preview and the saved transfer. In 0.3.0, add the funding source selector independently of categories. Show current and projected balances for both accounts, including the fee. When a transfer crosses the budget-inclusion boundary, show the relevant choice of moving already assigned savings or other funds and any additional funding selections needed. Start the purpose choice unselected and require the user to select it where applicable. Support a mixed transfer with editable amounts for already assigned savings and other funds, with one saved transfer. When the account balance would become negative, warn the user and require explicit confirmation that the transfer already occurred. Follow the [transfer rules](BUSINESS_LOGIC.md#transfers-between-owned-accounts).
+Start each new transfer with “Комиссия” off. Turning it on enables the fee amount (D348). With the switch off, exclude the fee from the preview and the saved transfer. In 0.3.0, add the funding source selector independently of categories. Show current and projected balances for both accounts, including the fee. When a transfer crosses the budget-inclusion boundary, show the relevant choice of moving already assigned savings or other funds and any additional funding selections needed. Start the purpose choice unselected and require the user to select it where applicable. Support a mixed transfer with editable amounts for already assigned savings and other funds, with one saved transfer. When the account balance would become negative, warn the user and require explicit confirmation that the transfer already occurred. Follow the [transfer rules](BUSINESS_LOGIC.md#transfers-between-owned-accounts).
 
 **Approved transfer dialogs for 0.2.0 (D315)**
 
@@ -582,7 +596,9 @@ Skipping the entire setup opens Home with an empty budget in calendar mode. Keep
 
 ## Settings
 
-The earlier [light desktop reference](design/settings-light.png), superseded by stage 4.10.1, places Profile and Budget above expense categories and income sources in two columns. Both top cards scroll with the page. Use the existing [neutral Baksik](design/baksik-neutral.png) on the right of the Profile card in both themes (D274). Show the allowance mode and today’s available amount in Budget. Show payout dates only in payday mode. Expand subcategories inline with an indent. Place a pencil at the right of each category and source row. Show each archive count in parentheses and expand the archive below its own list.
+**Profile and Budget.** Place Budget on the left and Profile on the right, with Budget first when stacked. Use the shared banner gradient behind profile details and the [eraser illustration](../static/categories/14-correction.png). Set the login and greeting name directly on the gradient in larger type, with a single thin separator. Place the values beside the labels on wide cards and below them on narrow cards. Show “Не задано” for an empty greeting name. Match the visible height of the Home mascot on wide screens. Give Change password and Sign out equal widths in the action strip below the gradient.
+
+The earlier [light desktop reference](design/settings-light.png), superseded by stage 4.10.1, places Profile and Budget above expense categories and income sources in two columns. Both top cards scroll with the page. Show the allowance mode and today’s available amount in Budget. Show payout dates only in payday mode. Expand subcategories inline with an indent. Place a pencil at the right of each category and source row. Show each archive count in parentheses and expand the archive below its own list.
 
 [Earlier dark Settings reference](design/settings-dark.png).
 
@@ -648,9 +664,9 @@ See [Settings verification](TESTING.md#settings) for integrated desktop and mobi
 
 ## History
 
-For the laptop banner, follow [variant B](design/history-summary-b.png) and the [shared summary dimensions](#accounts-overview) (D332). Center the three figures within their sections and keep the receipt illustration on the right. The phone layout stays unchanged.
+Use the [shared summary cards](#accounts-overview) (D353). Put the period totals with income and spending in the left card. In the right card, place the receipt mascot to the left of the filtered difference, above Expense, Income and Transfer. On narrow screens show the totals first. Refresh both amounts and the difference when the period or filters change. On refresh failure, hide stale figures and keep entry actions available.
 
-The revised 0.2.0 layouts supersede the original summary and amount columns (D330). Use the corrected [receipt illustration](../static/transactions/21-receipt.png) to the right of the three figures. Keep the ears slightly above the banner without covering controls.
+Use the corrected [receipt illustration](../static/transactions/21-receipt.png). Keep the ears slightly above the gradient without covering controls.
 
 | Screen | Light | Dark |
 | --- | --- | --- |
@@ -667,6 +683,10 @@ The earlier references below still apply to collapsed and expanded filters. Spli
 | Phone | [Light](design/history-020-mobile-light.png) | [Dark](design/history-020-mobile-dark.png) |
 
 The [light Transactions layout](design/transactions-light.png) shows a monthly summary above search and filters. A bracket and link icon connect lines of one purchase. General history shows one row per transfer with the direction between account names and a blue unsigned transfer amount. If a fee applies, show it directly below the amount in the same row. Omit the fee line otherwise (D312). Transfers show signs when filtered to one account. “Фильтры” expands a panel between search and the table with type, account, a shared category or source selector, minimum and maximum amounts and “Сбросить”. The envelope filter in the previews follows in 0.3.0.
+
+**Daily totals.** Extend each day strip to both inner edges of the list card. Keep its amounts aligned with the corresponding transaction columns on desktop and with the amount column on phones.
+
+**Filter controls.** Center each selected value vertically with the arrow on its right. Show “Все” as the empty value in the closed field only. Provide a clear button for each selected choice and retain the other compatible filters. Use a subtle tinted hover on the period buttons and a visible keyboard focus ring.
 
 **Shared filter (D326).** For “Расход” show expense categories only. For “Доход” show income sources only. With all types selected, group expense categories and income sources separately in one selector. Hide the selector for transfers and balance adjustments. An incompatible selection must not restrict results or count as an active filter.
 
@@ -696,7 +716,7 @@ In the MVP, record a missed item as a separate expense. Version 1.0 opens the fu
 
 **0.2.0 corrections (D336–D339).** Keep the type fixed. For adjustments show the signed amount and comment with the original account and date fixed. Before confirmation, show affected balances, any overdraft and the impact on reconciled accounts. Offer a fresh check after a relevant change. From Home provide the same actions in the recent transaction dialog. Archived accounts remain readable.
 
-**Q538.1.** In Operations, selecting an editable transaction opens its creation form populated with the saved values. Show “Удалить”, “Отмена” and “Сохранить” in the footer. Confirm deletion and enforce the applicable [correction rules](BUSINESS_LOGIC.md#history-and-corrections). Version 1.0 adds a separate details dialog.
+**Q538.1.** In Operations, selecting an editable transaction opens the editor populated with saved values. Pair the amount with the category for expenses, source for income or fee for transfers when space allows. Group date, time and comment under “Доп. настройки” as in new entries. On Home and in Operations, open the panel when a saved comment contains text and collapse it otherwise (D346). Expand it on validation errors inside the panel. Keep the comment editable for adjustments and show their fixed timestamp beside the account (D345). Show “Удалить”, “Отмена” and “Сохранить” in the footer. Confirm deletion and enforce the applicable [correction rules](BUSINESS_LOGIC.md#history-and-corrections). Version 1.0 adds a separate details dialog.
 
 For an archived funding envelope, require restoration before an amount change or deletion. Allow a comment-only change without restoring the envelope. Display the saved archived category and list only active alternatives. Before a financial correction, identify the affected completed months and preview the impact. For a date move across months, name both months. After saving, offer to review changed results again and show any deficit blocking confirmation. Follow the [correction rules](BUSINESS_LOGIC.md#history-and-corrections).
 

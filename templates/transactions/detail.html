@@ -23,7 +23,7 @@
         {% if kind == "adjustment" %}
           <p class="detail-wide">{{ movement.account.name }} · {{ movement.effective_date|date:"d.m.Y" }} · {{ movement.effective_time|time:"H:i" }}</p>
         {% else %}
-          <label class="field">{% if kind == "transfer" %}Откуда{% else %}Счёт{% endif %}
+          <label class="field{% if kind != 'transfer' %} detail-wide{% endif %}">{% if kind == "transfer" %}Откуда{% else %}Счёт{% endif %}
             <span class="control">
               <select name="account_id" required>
                 {% for account in accounts %}
@@ -42,35 +42,36 @@
                 </select>
               </span>
             </label>
-          {% elif kind == "expense" %}
-            <label class="field">Категория
-              <span class="control">
-                <select name="category_id" required>
-                  {% for category in categories %}
-                    <option value="{{ category.pk }}"{% if category.pk == category_id %} selected{% endif %}>{% if category.parent_id %}{{ category.parent.name }} · {% endif %}{{ category.name }}{% if category.archived_at %} (архив){% endif %}</option>
-                  {% endfor %}
-                </select>
-              </span>
-            </label>
-          {% else %}
-            <label class="field">Источник дохода
-              <span class="control">
-                <select name="income_source_id">
-                  <option value="">Без источника</option>
-                  {% for source in sources %}
-                    <option value="{{ source.pk }}"{% if source.pk == movement.income_source_id %} selected{% endif %}>{{ source.name }}{% if source.archived_at %} (архив){% endif %}</option>
-                  {% endfor %}
-                </select>
-              </span>
-            </label>
           {% endif %}
         {% endif %}
-        <label class="field expense-amount{% if kind != 'transfer' %} detail-wide{% endif %}">Сумма{% if kind == "adjustment" %} со знаком{% endif %}
+        <label class="field expense-amount">Сумма{% if kind == "adjustment" %} со знаком{% endif %}
           <span class="expense-field">
             <input name="amount" aria-label="Сумма" {% if kind != 'adjustment' %}inputmode="decimal" {% endif %}value="{{ amount|unlocalize }}" required>
             <b>₽</b>
           </span>
         </label>
+        {% if kind == "expense" %}
+          <label class="field">Категория
+            <span class="control">
+              <select name="category_id" required>
+                {% for category in categories %}
+                  <option value="{{ category.pk }}"{% if category.pk == category_id %} selected{% endif %}>{% if category.parent_id %}{{ category.parent.name }} · {% endif %}{{ category.name }}{% if category.archived_at %} (архив){% endif %}</option>
+                {% endfor %}
+              </select>
+            </span>
+          </label>
+        {% elif kind == "income" %}
+          <label class="field">Источник дохода
+            <span class="control">
+              <select name="income_source_id">
+                <option value="">Без источника</option>
+                {% for source in sources %}
+                  <option value="{{ source.pk }}"{% if source.pk == movement.income_source_id %} selected{% endif %}>{{ source.name }}{% if source.archived_at %} (архив){% endif %}</option>
+                {% endfor %}
+              </select>
+            </span>
+          </label>
+        {% endif %}
         {% if kind == "transfer" %}
           <label class="field">Комиссия
             <span class="expense-field">
@@ -79,17 +80,7 @@
             </span>
           </label>
         {% endif %}
-        {% if kind != "adjustment" %}
-          <label class="field">Дата
-            <span class="control"><input name="effective_date" type="date" value="{{ movement.effective_date|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" required></span>
-          </label>
-          <label class="field">Время
-            <span class="control"><input name="effective_time" type="time" value="{{ movement.effective_time|time:'H:i' }}" data-original="{{ movement.effective_time.isoformat }}" required></span>
-          </label>
-        {% endif %}
-        <label class="field detail-wide">Комментарий
-          <span class="control"><textarea name="comment" rows="2" maxlength="1000">{{ movement.comment }}</textarea></span>
-        </label>
+        {% include "transactions/movement_settings.html" with kind="operation" movement=movement today=today movement_type=kind only %}
       </div>
       <div data-review hidden>
         <p data-deleting>Удалить «{{ name }}» на сумму {{ amount|rub }}{% if fee %} вместе с комиссией {{ fee|rub }}{% endif %}? Отменить удаление нельзя.</p>

@@ -1,0 +1,12 @@
+.btn-quick, [data-toggle-filters], .history-period, .history-period button { border-radius: 30px; }
+.history-period, .btn-quick.btn-secondary:enabled, [data-toggle-filters]:enabled {
+  background: linear-gradient(var(--nav), var(--banner-start));
+  color: var(--nav-text);
+  border: 1px solid var(--border);
+  box-shadow: var(--card-shadow);
+}
+[data-theme=dark] :is(.history-period, .btn-quick.btn-secondary:enabled, [data-toggle-filters]:enabled) {
+  background: var(--nav);
+  border-color: var(--primary);
+}
+.btn-quick.btn-secondary:enabled svg { color: var(--income); }

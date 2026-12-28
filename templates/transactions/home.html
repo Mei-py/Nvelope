@@ -2,15 +2,19 @@
 {% load static account_display %}
 {% block styles %}
   {% include "transactions/entry_assets.html" %}
-  <link rel="stylesheet" href="{% static 'transactions/home.css' %}">
+  <link rel="stylesheet" href="{% static 'transactions/home.css' %}?v=summary-cards">
 {% endblock %}
 {% block content %}
-  <div class="home-grid">
-    <section class="card home-banner">
-      <div class="home-balance">
+  <div class="home-grid summary-grid">
+    <section class="card home-banner summary-banner">
+      <div class="home-balance summary-balance">
         {% if home.has_accounts %}
-          <h2>Всего на счетах</h2>
-          <strong data-home-total>{{ home.total|rub }}</strong>
+          <div class="summary-metric">
+            <h2>Всего на счетах</h2>
+            {% with total=home.total|rub %}
+              <strong data-home-total style="--digits: {{ total|length }}">{{ total }}</strong>
+            {% endwith %}
+          </div>
         {% else %}
           <h2>Привет!</h2>
           <p>Начни с первого счёта.</p>
@@ -21,29 +25,25 @@
         {% endif %}
         <img src="{% static 'transactions/18-savings.png' %}" width="500" height="500" alt="Бакс с копилкой">
       </div>
-      <div class="home-actions">
-        <button type="button" class="btn" aria-haspopup="dialog" data-open-expense>
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 3h3l3 12h11l3-9H6"/><circle cx="10" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>
-          Расход
+      <div class="home-actions summary-actions">
+        {% include "transactions/quick_actions.html" %}
+        <button type="button" class="btn btn-quick" disabled>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>
+          Распределить
         </button>
-        <button type="button" class="btn" aria-haspopup="dialog" data-open-income>
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg>
-          Доход
-        </button>
-        {% include "transactions/transfer_button.html" %}
       </div>
     </section>
 
-    <section class="card home-summary">
+    <section class="card home-summary summary-details">
       <h2>Сводка за месяц</h2>
       <dl>
         <div>
-          <dt><svg class="home-credit" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v12m-5-5 5 5 5-5"/></svg>Доходы</dt>
-          <dd class="home-credit" data-home-income>{% if home.income %}+{% endif %}{{ home.income|rub }}</dd>
+          <dt><svg class="summary-credit" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v12m-5-5 5 5 5-5"/></svg>Доходы</dt>
+          <dd class="summary-credit" data-home-income>{% if home.income %}+{% endif %}{{ home.income|rub }}</dd>
         </div>
         <div>
-          <dt><svg class="home-debit" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 18V6m-5 5 5-5 5 5"/></svg>Расходы</dt>
-          <dd class="home-debit" data-home-spending>{% if home.spending %}-{% endif %}{{ home.spending|rub }}</dd>
+          <dt><svg class="summary-debit" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 18V6m-5 5 5-5 5 5"/></svg>Расходы</dt>
+          <dd class="summary-debit" data-home-spending>{% if home.spending %}-{% endif %}{{ home.spending|rub }}</dd>
         </div>
         <div>
           <dt><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7 10h10M7 14h10"/></svg>Разница</dt>
@@ -60,60 +60,69 @@
       </p>
     </section>
 
-    <section class="card home-recent">
-      <div class="home-recent-title">
-        <h2>Последние операции</h2>
-        <a href="{% url 'transactions' %}?month={{ home.month }}">Все операции<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>
-      </div>
-      {% for row in home.recent %}
-        <button type="button" data-home-operation data-operation="{% url 'transaction_detail' row.id %}" aria-haspopup="dialog">
-          {% if row.destination %}
-            <span class="catalogue-icon home-transfer-icon" aria-hidden="true"><svg><use href="#transactions"/></svg></span>
-          {% elif row.icon_id %}
-            {% include "categories/catalogue_icon.html" with icon_id=row.icon_id color_id=row.color_id only %}
-          {% else %}
-            <span class="catalogue-icon" aria-hidden="true"><svg><use href="#accounts"/></svg></span>
-          {% endif %}
-          {% if row.destination %}
-            <span class="home-direction">{{ row.name }}</span>
-            <span class="home-transfer-amount">
-              <strong>{{ row.amount|rub }}</strong>
-              {% if row.fee %}<small>Комиссия {{ row.fee|rub }}</small>{% endif %}
-            </span>
-          {% else %}
-            <span class="home-name">{{ row.name }}</span>
-            <strong class="{% if row.amount > 0 %}home-credit{% else %}home-debit{% endif %}">{% if row.amount > 0 %}+{% endif %}{{ row.amount|rub }}</strong>
-          {% endif %}
-        </button>
-      {% empty %}
+    <div class="home-column">
+      <section class="card home-recent">
+        <div class="home-recent-title">
+          <h2>Последние операции</h2>
+          <a href="{% url 'transactions' %}?month={{ home.month }}">Все операции<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>
+        </div>
+        {% for row in home.recent %}
+          <button type="button" data-home-operation data-operation="{% url 'transaction_detail' row.id %}" aria-haspopup="dialog">
+            {% if row.destination %}
+              <span class="catalogue-icon home-transfer-icon" aria-hidden="true"><svg><use href="#transactions"/></svg></span>
+            {% elif row.icon_id %}
+              {% include "categories/catalogue_icon.html" with icon_id=row.icon_id color_id=row.color_id only %}
+            {% else %}
+              <span class="catalogue-icon" aria-hidden="true"><svg><use href="#accounts"/></svg></span>
+            {% endif %}
+            {% if row.destination %}
+              <span class="home-direction">{{ row.name }}</span>
+              <span class="home-transfer-amount">
+                <strong>{{ row.amount|rub }}</strong>
+                {% if row.fee %}<small>Комиссия {{ row.fee|rub }}</small>{% endif %}
+              </span>
+            {% else %}
+              <span class="home-name">{{ row.name }}</span>
+              <strong class="{% if row.amount > 0 %}summary-credit{% else %}summary-debit{% endif %}">{% if row.amount > 0 %}+{% endif %}{{ row.amount|rub }}</strong>
+            {% endif %}
+          </button>
+        {% empty %}
+          <p class="home-empty">
+            <svg aria-hidden="true"><use href="#transactions"/></svg>
+            Здесь появятся твои операции.
+          </p>
+        {% endfor %}
+      </section>
+
+      <section class="card" data-home-placeholder="savings">
+        <h2>Накопления <svg aria-hidden="true"><use href="#settings"/></svg></h2>
         <p class="home-empty">
-          <svg aria-hidden="true"><use href="#transactions"/></svg>
-          Здесь появятся твои операции.
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M13 3a9 9 0 1 0 8 8m-9-4a5 5 0 1 0 5 5m-5 0 5-5V4l3-3v3h3l-3 3h-3"/>
+            <circle cx="12" cy="12" r="1"/>
+          </svg>
+          Пока нет целей.
         </p>
-      {% endfor %}
-    </section>
+      </section>
+    </div>
 
-    <section class="card" data-home-placeholder="savings">
-      <h2>Накопления <svg aria-hidden="true"><use href="#settings"/></svg></h2>
-      <p class="home-empty">
-        <svg aria-hidden="true" viewBox="0 0 24 24">
-          <path d="M13 3a9 9 0 1 0 8 8m-9-4a5 5 0 1 0 5 5m-5 0 5-5V4l3-3v3h3l-3 3h-3"/>
-          <circle cx="12" cy="12" r="1"/>
-        </svg>
-        Пока нет целей.
-      </p>
-    </section>
+    <div class="home-column">
+      <section class="card" data-home-placeholder="warnings">
+        <h2>Предупреждения</h2>
+        <p>Здесь появятся предупреждения о нехватке денег.</p>
+      </section>
 
-    <section class="card" data-home-placeholder="payments">
-      <h2>Ближайшие платежи</h2>
-      <p class="home-empty">
-        <svg aria-hidden="true" viewBox="0 0 24 24">
-          <use href="#planning"/>
-          <path d="M8 14h.1m3.9 0h.1m3.9 0h.1M8 17h.1m3.9 0h.1m3.9 0h.1" stroke-width="2"/>
-        </svg>
-        Платежей пока нет.
-      </p>
-    </section>
+      <section class="card" data-home-placeholder="payments">
+        <h2>Ближайшие платежи</h2>
+        <p class="home-empty">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <use href="#planning"/>
+            <path d="M8 14h.1m3.9 0h.1m3.9 0h.1M8 17h.1m3.9 0h.1m3.9 0h.1" stroke-width="2"/>
+          </svg>
+          Платежей пока нет.
+        </p>
+      </section>
+    </div>
   </div>
   {% include "transactions/entry_dialogs.html" %}
 {% endblock %}

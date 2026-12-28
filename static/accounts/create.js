@@ -3,6 +3,23 @@
   if (!dialog?.showModal) return;
   const form = dialog.querySelector("form");
   const fields = form.elements;
+  const settingsToggle = form.querySelector(".account-settings-toggle");
+  const settings = form.querySelector("#account-settings");
+  const appearance = form.querySelector("#account-appearance");
+  fields.account_type.querySelector('option[value=""]').hidden = true;
+
+  function showSettings(open) {
+    // Keep both drafts in the form. Only the visible panel accepts focus and clicks.
+    settings.inert = !open;
+    appearance.inert = open;
+    settingsToggle.querySelector("span").textContent = open ? "К цветам и иконке" : "Доп. настройки";
+    settingsToggle.setAttribute("aria-expanded", String(open));
+  }
+  settingsToggle.addEventListener("click", () => showSettings(settings.inert));
+  form.querySelector(".account-design").addEventListener("invalid", event => {
+    showSettings(settings.contains(event.target));
+  }, true);
+
   const preview = form.querySelector(".account-preview");
   const picture = preview.querySelector(".pic");
   const title = dialog.querySelector("#create-account-title");
@@ -31,7 +48,6 @@
   }
   let loading;
   const hints = {
-    "": "Выбери тип счёта.",
     debit: "Для повседневных покупок и платежей картой.",
     savings: "Для денег, которые ты откладываешь.",
     cash: "Для наличных денег в кошельке или дома.",
@@ -40,7 +56,7 @@
 
   function updateType() {
     const type = fields.account_type.value;
-    form.querySelector("[data-type-hint]").textContent = hints[type];
+    form.querySelector("[data-type-hint]").textContent = hints[type] || "";
     form.querySelector("[data-bank]").hidden = type === "cash";
     fields.bank_name.disabled = type === "cash";
     if (!editing) fields.include_in_budget.checked = type !== "savings";
@@ -182,7 +198,7 @@
     // Sync the picker without treating the loaded selection as a user change.
     fields.icon_id.dispatchEvent(new Event("change"));
     for (const option of fields.replacement_id.options) {
-      option.hidden = option.value === button.dataset.accountId;
+      option.hidden = !option.value || option.value === button.dataset.accountId;
     }
     for (const field of form.querySelectorAll("input:not([type=hidden]), textarea, select[name], .icon-trigger")) {
       field.dataset.initialValue = field.matches("[type=checkbox],[type=radio]") ? field.checked : field.value;
@@ -292,6 +308,8 @@
       }
     }
     form.dispatchEvent(new CustomEvent("field-errors", { detail: fieldErrors }));
+    const invalid = form.querySelector(".account-design [aria-invalid=true]");
+    if (invalid) showSettings(settings.contains(invalid));
     if (general.length) report(general.join(" "));
   }
 
@@ -322,6 +340,11 @@
       const visible = {};
       for (const name of touched) {
         if (errors[name] && !fields[name]?.disabled) visible[name] = errors[name];
+      }
+      if (settings.inert) {
+        for (const field of settings.querySelectorAll("[name]:enabled")) {
+          if (errors[field.name]) visible[field.name] = errors[field.name];
+        }
       }
       if (errors.__all__) visible.__all__ = errors.__all__;
       display(visible);
@@ -364,12 +387,15 @@
     invalidate();
     timer = setTimeout(validate, 350);
   });
-  form.addEventListener("focusout", ({ target }) => {
+  form.addEventListener("focusout", ({ target, relatedTarget }) => {
     if (!dialog.open || !target.name || target.matches("select, [type=checkbox], [type=radio]")) return;
+    // A blur error above the settings button can move it between pointerdown and click.
+    if (relatedTarget === settingsToggle && target.name === "name" && !target.value.trim()) return;
     touched.add(target.name);
     validate();
   });
   form.addEventListener("reset", () => {
+    showSettings(false);
     releaseDraft();
     stale = false;
     hideRecovery();
