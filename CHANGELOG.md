@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0
+
+Cash movements and transaction history passed [verification](docs/TESTING.md#version-020-local-verification) on main at `a9a7756`.
+
+- Record income and expenses, transfer money between accounts and include optional fees. Home shows monthly totals and the five latest entries.
+- Reconcile balances, record missing transactions and track adjustments separately from income and spending. Archive and restore accounts with their history intact.
+- Search transactions, filter by account, period, amount or category and review daily totals. Open history from Home, account cards and the archive.
+- Preview balance changes before editing or deleting entries. Keep the original reconciliation snapshot when correcting an adjustment.
+
+Before upgrading, review the [migration and backup notes](docs/DEPLOYMENT.md#local-startup) for accounts migration 0006.
+
 ## 0.1.0
 
 Blocks 1–4 passed [final verification](docs/TESTING.md#version-010-verification) on main at `3f28836`.
