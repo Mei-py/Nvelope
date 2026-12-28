@@ -1,6 +1,6 @@
 # Nvelope development plan
 
-Version 0.1.0 is complete. Blocks 1–4 merged in PRs #1–#5. See the [verification results](TESTING.md#version-010-verification). The owner accepted version 0.2.0 locally. See [verification](TESTING.md#version-020-local-verification). The optional first-use walkthrough moves to 0.8.0 ([D275](DECISIONS.md)). An approved mockup describes a design. Verify working behavior separately.
+Version 0.1.0 is complete. Blocks 1–4 merged in PRs #1–#5. See the [verification results](TESTING.md#version-010-verification). Version 0.2.0 is complete. The next milestone is 0.3.0, covering envelopes and funding. See [verification](TESTING.md#version-020-local-verification). The optional first-use walkthrough moves to 0.8.0 ([D275](DECISIONS.md)). An approved mockup describes a design. Verify working behavior separately.
 
 ## How to deliver a block
 
@@ -111,7 +111,7 @@ Django modules: `budgets` (Budget), `accounts` (Account, AccountMovement) and `c
 
 **Stage 4.1.5 · History checks.** Local service and browser checks cover both themes, desktop and phone layouts, date ranges, combined filters, account navigation, paged totals and recovery after a failed refresh.
 
-**Stage 4.2 · Corrections.** [Corrections](TESTING.md#transaction-corrections-in-020) cover income, ordinary expenses, transfers with fees and balance adjustments (D336–D339). The original reconciliation snapshot survives adjustment changes. The owner accepted the working block. GitHub Actions and merge into main are pending.
+**Stage 4.2 · Corrections.** [Corrections](TESTING.md#transaction-corrections-in-020) cover income, ordinary expenses, transfers with fees and balance adjustments (D336–D339). The original reconciliation snapshot survives adjustment changes. The owner accepted the working block. PR #12 merged into main and passed GitHub Actions.
 
 1. **Income and expenses.** Build atomic writes, ownership checks, duplicate submission protection and balance reconstruction. Record income and single-line expenses. Test missing income entry from an expense draft and explicit overdraft confirmation (D277), retries and concurrent edits. Resume income or expense entry after first-account creation (D218, D292). Preserve the expense draft and select the new account.
 2. **Initial Home (D276, D298, D299, D300, D303).** Offer first-account creation, today’s account total, a monthly summary with income, spending and their difference, the five latest transactions in the selected month and quick income and expense entry. Open a read-only dialog from each recent transaction. Refresh the affected amounts and list after saving.
