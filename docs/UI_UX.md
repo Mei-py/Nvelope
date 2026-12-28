@@ -92,7 +92,7 @@ Show “Доходы”, “Расходы” and “Разница” in “С�
 
 Use two columns on wide screens with generous spacing. Place all eight sections in a full-width top bar with an icon beside each label. Show up to five of the selected month’s latest transactions (D300) and a “Все операции” button opening the full history for the same month and year (D305). Show only an icon, a name and an amount for income and expenses (D301). Use the category name for expenses. For income, show the source name if present or “Доход” if absent (D302). Omit dates and account names from income and expense rows. On desktop and mobile, list a transfer once only if it falls among the five latest transactions of the selected month. Match general history by showing “Source → Destination” and the transfer amount in blue without a sign. Place any fee directly below the amount in the same row (D313). Selecting a row opens a dialog over Home with the transaction name, amount, date, time, account and any comment (D303). Closing it preserves the selected month.
 
-The initial Home dialog is read-only. When transaction history ships in 0.2.0, add “Редактировать” and “Удалить” to the dialog for supported transactions (D304). Reuse the same correction rules and deletion confirmation as Operations.
+The Home dialog offers “Редактировать” and “Удалить” for supported transactions (D304). Reuse the same correction rules and deletion confirmation as Operations.
 
 Use the [approved combined layout](design/home-five-favorites.png). Place the daily allowance and quick actions beside the monthly summary. Run one row of favorites across both columns. Below it, place recent activity and savings on the left and upcoming payments on the right. Place a shortfall warning directly above payments when applicable.
 
@@ -331,6 +331,8 @@ Offer review now or later when a month ends. Show income, planned and actual spe
 
 ## Accounts overview
 
+The [approved laptop summary](design/accounts-summary-b.png) supersedes the earlier banner layout only (D332). From 1024 px, center each label and amount in its section, separate the figures with one vertical divider and keep the wallet illustration on the left. Both Accounts and Transactions use a 156 px minimum height and 40–42 px amounts in both themes. Scale down unusually long amounts when needed to fit.
+
 **Stage 4.5.1 approved.** The later compact layout below supersedes the desktop grid in these references. [Light desktop](design/accounts-filled-light-v2.png) and [dark desktop](design/accounts-filled-dark-v2.png) use the shared shell and five fictional accounts. The approved order is debit, savings, cash, then other when present. The bank-card illustration is approved. The 40,000 RUB reserve is outside the budget. The archive is empty.
 
 **Stage 4.5.2 approved.** [Light empty page](design/accounts-empty-light-v1.png) and [dark empty page](design/accounts-empty-dark-v1.png) show the first visit with no accounts. Both totals and the archive count are zero. Replace the groups with a prompt explaining that the first account becomes the default. Emphasize “Создать первый счёт” in the center and keep the header action secondary.
@@ -339,13 +341,13 @@ Offer review now or later when a month ends. Show income, planned and actual spe
 
 Use the [account release scope](DEVELOPMENT_PLAN.md#block-4-stages). Version 1.0 remembers the chosen mode. Show account name, saved icon and color, current balance, optional bank, account type and a default-account marker where applicable. Use a distinct account card style with shared gradients, corners and outlines. Omit favorite controls and all card-number digits. Let the user conceal balances globally or for an individual account. Concealment is a visual preference independent of account inclusion settings. Show current balances on the overview and balance trends in Analytics.
 
-**Q431–Q437 approved composition.** Use one column per account type and stack its cards vertically. Show up to three groups per row from 1280 px, two from 761 through 1279 px and one below that. Fewer groups share the available width. Preserve table structure C for the future list mode. Group all accounts by type in either view and remove the grouping selector. Show the number of accounts and sum of balances in each group heading. Keep one global balance-visibility eye next to the page title, individual visibility controls, “По умолчанию” and “Вне бюджета” labels. Use fictional accounts with headline funds of 205,000 RUB and budget-eligible funds of 165,000 RUB. Preserve the same saved account icon colors across presentation modes.
+**Q431–Q437 approved composition.** Use one column per account type and stack its cards vertically. From 1024 px reserve equal columns for debit, savings and cash when any account is active (D340). Empty columns show a heading and a zero count without a subtotal or toggle. Show Other only when populated, on the next row. Below 1024 px hide empty groups and allow two columns from 761 px or one below that. Preserve table structure C for the future list mode. Group all accounts by type in either view and remove the grouping selector. Show the number of accounts and sum of balances in each group heading. Keep one global balance-visibility eye next to the page title, individual visibility controls, “По умолчанию” and “Вне бюджета” labels. Use fictional accounts with headline funds of 205,000 RUB and budget-eligible funds of 165,000 RUB. Preserve the same saved account icon colors across presentation modes.
 
 **Stage 4.6.3 accepted.** A collapsed group keeps its count and subtotal visible. Global concealment masks every amount and disables the individual controls. Restoring global visibility preserves any earlier individual masks. Reloading or revisiting the overview resets both controls and expands all groups. The [overview script](../static/accounts/overview.js) keeps these choices in page memory only. Concealment provides visual privacy only.
 
 **Q438–Q444 reference previews.** Earlier MVP cards (superseded by stage 4.5 and the compact layout) in [light](design/accounts-cards-light.png) and [dark](design/accounts-cards-dark.png), version 1.0 type-grouped table in [light](design/accounts-list-light.png) and [dark](design/accounts-list-dark.png). All four show the same three groups and their sums. Align spacing and typography with the approved shared components during implementation.
 
-Keep cards as the first-visit default in 1.0. Display groups only when they contain at least one active account. In the MVP, place the default account first within its group. Sort all remaining cards within each group by creation time, newest first, regardless of the opening balance date (D245). Users may collapse a type group during the current visit, with all groups expanded on the next visit. Keep the “Архив” link at the bottom with the archived account count. The global visibility control conceals all monetary amounts on the overview, including both headline amounts, group totals and individual account balances. The individual controls affect the selected account's displayed balance only.
+Keep cards as the first-visit default in 1.0. When no accounts are active, keep the first-account screen. In the MVP, place the default account first within its group. Sort all remaining cards within each group by creation time, newest first, regardless of the opening balance date (D245). Users may collapse a type group during the current visit, with all groups expanded on the next visit. Keep the “Архив” link at the bottom with the archived account count. The global visibility control conceals all monetary amounts on the overview, including both headline amounts, group totals and individual account balances. The individual controls affect the selected account's displayed balance only.
 
 ## Account creation
 
@@ -388,7 +390,7 @@ When the last account is archived, keep planning and history accessible. Offer �
 
 In the MVP, “Сверить балансы” lets the user choose one account. Review and save that account individually. Settle the balance and replace scheduled references individually before archiving. Version 1.0 adds multi-account selection and review, the switch to all accounts, an embedded transfer and bulk replacement described below.
 
-Show the recorded balance, observed input and last check date or “Ещё не сверялся”. Initially offer “Баланс верный” without retyping the balance. Show the live signed difference after entry. For a discrepancy show “Добавить операцию”, an optional comment and “Сохранить корректировку”. Defer “После корректировки” to 0.3.0 (D317). Keep transaction history in Transactions.
+Show the recorded balance, observed input and last check date or “Ещё не сверялся”. Initially offer “Баланс верный” without retyping the balance. Show the live signed difference after entry. For a discrepancy show “Добавить операцию”, an optional comment and “Сохранить корректировку”. Below the comment field show “Корректировка изменит баланс счёта, но не повлияет на доходы и расходы.” Hide the hint when balances match. Reserve a separate “Корректировки” row for future Analytics (D341). Defer “После корректировки” to 0.3.0 (D317). Keep transaction history in Transactions.
 
 “Добавить операцию” offers “Расход”, “Доход” and “Перевод” (D318). Open the corresponding form with the reconciled account preselected and the amount blank. After each save, return to reconciliation, keep the observed balance and recalculate the difference. When balances match, hide the adjustment controls and offer “Баланс верный”. Canceling closes the review without posting the adjustment or updating the last check date. Saved transactions remain visible (D319).
 
@@ -398,7 +400,7 @@ If unallocated funds cannot cover a negative adjustment on a budget-eligible acc
 
 **Q697–Q701.** Sort by archive date, newest first. Show the account icon and name, bank, type, archive date and “Восстановить”. Omit the zero balance column and defer archive search beyond the MVP. The empty archive shows “Здесь будут храниться архивные счета” without artwork in the MVP.
 
-In stage 4.1, open read-only Transactions filtered to the archived account from a row. Offer “Восстановить” in the archive. Confirm restoration in a small modal and show the new name field only if an active account already uses the name. Follow the [archive rules](BUSINESS_LOGIC.md#archiving).
+Open read-only Transactions from an archive row for the month of the last visible transaction. Fall back to the archive month in the budget time zone (D333). Offer “Восстановить” in the archive. Confirm restoration in a small modal and show the new name field only if an active account already uses the name. Follow the [archive rules](BUSINESS_LOGIC.md#archiving).
 
 Open the appropriate action from the saved account editor. Protect unsaved edits. If the account has history and a nonzero balance, explain how to settle it and hide the confirmation button. Request a replacement for the default account only when other active accounts exist. With no active accounts, income and expense forms can open the archive in another tab. Refresh the account choices after restoration without clearing the draft.
 
@@ -408,9 +410,9 @@ Open the appropriate action from the saved account editor. Protect unsaved edits
 
 ### Account history
 
-In the MVP, selecting an account card opens “Операции” filtered to that account for the current calendar month (D322). Reuse the existing period selector, search and filters. Keep actions on the card separate from navigation.
+In the MVP, selecting an account card opens “Операции” filtered to that account for the current calendar month (D322). Reuse the existing period selector, search and filters. Use a separate pencil button to edit the account and keep balance visibility independent (D335). Show the selected account in a chip beside search even when filters are collapsed. Its close button removes only the account filter (D334).
 
-For a single account, show blue transfers with a minus for outgoing and a plus for incoming amounts. Show “Поступило” and “Списано” in day headers, omitting zero amounts. Follow the [daily account totals rules](BUSINESS_LOGIC.md#history-and-corrections). Show a past balance only in Analytics or on explicit request for a date (D279).
+For a single account, show blue transfers with a minus for outgoing and a plus for incoming amounts. Show one signed daily net in the day header (D331). Follow the [daily account totals rules](BUSINESS_LOGIC.md#history-and-corrections). Show a past balance only in Analytics or on explicit request for a date (D279).
 
 Place the balance line chart in Analytics. Default to seven days and offer one month, three months, one year or a custom range. Defer hover and tap tooltips beyond the MVP. The former [light](design/account-details-light-v2.png) and [dark](design/account-details-dark-v2.png) account page layouts are historical references only.
 
@@ -646,17 +648,39 @@ See [Settings verification](TESTING.md#settings) for integrated desktop and mobi
 
 ## History
 
-The [light Transactions layout](design/transactions-light.png) shows a monthly summary above search and filters. A bracket and link icon connect lines of one purchase. General history shows one row per transfer with the direction between account names and a blue unsigned transfer amount. If a fee applies, show it directly below the amount in the same row. Omit the fee line otherwise (D312). Transfers show signs when filtered to one account. “Фильтры” expands a panel between search and the table with type, account, category, envelope, minimum and maximum amounts and “Сбросить”.
+For the laptop banner, follow [variant B](design/history-summary-b.png) and the [shared summary dimensions](#accounts-overview) (D332). Center the three figures within their sections and keep the receipt illustration on the right. The phone layout stays unchanged.
 
-The [revised dark layout](design/transactions-dark-v2.png) uses a solid mint “Расход” button. Defer the Transactions illustration beyond the MVP. The [expanded panel](design/transactions-filters-light.png) highlights active controls and shows their count on the toggle.
+The revised 0.2.0 layouts supersede the original summary and amount columns (D330). Use the corrected [receipt illustration](../static/transactions/21-receipt.png) to the right of the three figures. Keep the ears slightly above the banner without covering controls.
+
+| Screen | Light | Dark |
+| --- | --- | --- |
+| Laptop | [Light](design/history-020-desktop-light-v2.png) | [Dark](design/history-020-desktop-dark-v2.png) |
+| Phone | [Light](design/history-020-mobile-light-v2.png) | [Dark](design/history-020-mobile-dark-v2.png) |
+
+On laptops, place transaction amounts in separate “Расходы” and “Доходы” columns in that order. Center transfers and reconciliation adjustments across both columns in general history. For a selected account, use “Списания” and “Поступления” and place signed movements on the corresponding side. Phones retain one amount column.
+
+The earlier references below still apply to collapsed and expanded filters. Split purchases and envelopes follow in 0.3.0.
+
+| Screen | Light | Dark |
+| --- | --- | --- |
+| Laptop | [Light](design/history-020-desktop-light.png) | [Dark](design/history-020-desktop-dark.png) |
+| Phone | [Light](design/history-020-mobile-light.png) | [Dark](design/history-020-mobile-dark.png) |
+
+The [light Transactions layout](design/transactions-light.png) shows a monthly summary above search and filters. A bracket and link icon connect lines of one purchase. General history shows one row per transfer with the direction between account names and a blue unsigned transfer amount. If a fee applies, show it directly below the amount in the same row. Omit the fee line otherwise (D312). Transfers show signs when filtered to one account. “Фильтры” expands a panel between search and the table with type, account, a shared category or source selector, minimum and maximum amounts and “Сбросить”. The envelope filter in the previews follows in 0.3.0.
+
+**Shared filter (D326).** For “Расход” show expense categories only. For “Доход” show income sources only. With all types selected, group expense categories and income sources separately in one selector. Hide the selector for transfers and balance adjustments. An incompatible selection must not restrict results or count as an active filter.
+
+**Category hierarchy (D327).** Indent subcategories under their parent. Selecting a parent includes expenses assigned directly to it and to any of its subcategories. Selecting a subcategory includes only its own expenses. Use the same selection for rows, daily totals and period totals.
+
+The [revised dark layout](design/transactions-dark-v2.png) uses a solid mint “Расход” button. The [expanded panel](design/transactions-filters-light.png) highlights active controls and shows their count on the toggle.
 
 Refresh rows, daily totals and the period summary automatically when filters change. Preserve filters and scroll position while editing and on return from the editor. After leaving the section, ordinary navigation back to Transactions opens the current month with filters cleared. Links from Analytics open their specified period and filters.
 
 **Transactions list (Q531–Q537, Q539–Q540).** Start on the current calendar month with previous and next month arrows and a custom date range. Place “Расход” as the primary action beside “Доход” and “Перевод”. Show period income, spending and their difference using the [history rules](BUSINESS_LOGIC.md#history-and-corrections).
 
-Group entries newest first by day. Each header shows the date, income and spending. Show the category icon, category or income source, optional comment, account, envelope where applicable, time and amount. Show both accounts for transfers. Use green with a plus for income, primary text with a minus for expenses, blue for transfers and signed neutral gray for adjustments.
+Group entries newest first by day. D331 supersedes the day headers in the previews. Show the date on the left and only the [daily net](BUSINESS_LOGIC.md#history-and-corrections) on the right. On laptops, align a negative net with spending or debits and a positive net with income or credits. Center zero between the two amounts. Keep the single amount column on phones. Use green with a plus for gains, red with a minus for losses and neutral “0 ₽” for no change. Show the category icon, category or income source, optional comment, account, envelope where applicable, time and amount. Show both accounts for transfers. Use green with a plus for income, primary text with a minus for expenses, blue for transfers and signed neutral gray for adjustments.
 
-Combine period, type, account, category, envelope, amount range and comment search. Keep allocation and reallocation history in Envelopes without a toggle in Transactions. Load 50 entries initially and another 50 with “Показать ещё”. Preserve scroll position and continue the same date group across batches.
+Combine period, type, account, category or income source, amount range and text search. Keep allocation and reallocation history in Envelopes without a toggle in Transactions. Load 50 entries initially and another 50 with “Показать ещё”. Preserve scroll position and continue the same date group across batches.
 
 In the [light expense editor](design/expense-line-edit-light.png), replace the category tiles with a dropdown. For a split, show a link icon and the line count below the title. Use one “После изменения” table for the selected expense, purchase total and affected balances. Omit “Вся покупка” and the split subtitle for an ordinary expense.
 
@@ -670,6 +694,8 @@ Keep “Удалить” disabled until a choice is made. Then turn it red and 
 
 In the MVP, record a missed item as a separate expense. Version 1.0 opens the full purchase, highlights the selected line and allows adding missing lines.
 
+**0.2.0 corrections (D336–D339).** Keep the type fixed. For adjustments show the signed amount and comment with the original account and date fixed. Before confirmation, show affected balances, any overdraft and the impact on reconciled accounts. Offer a fresh check after a relevant change. From Home provide the same actions in the recent transaction dialog. Archived accounts remain readable.
+
 **Q538.1.** In Operations, selecting an editable transaction opens its creation form populated with the saved values. Show “Удалить”, “Отмена” and “Сохранить” in the footer. Confirm deletion and enforce the applicable [correction rules](BUSINESS_LOGIC.md#history-and-corrections). Version 1.0 adds a separate details dialog.
 
 For an archived funding envelope, require restoration before an amount change or deletion. Allow a comment-only change without restoring the envelope. Display the saved archived category and list only active alternatives. Before a financial correction, identify the affected completed months and preview the impact. For a date move across months, name both months. After saving, offer to review changed results again and show any deficit blocking confirmation. Follow the [correction rules](BUSINESS_LOGIC.md#history-and-corrections).
@@ -678,7 +704,7 @@ Require restoration before editing or deleting an archived account's transaction
 
 ### History controls across releases
 
-Search comments. Filter by period, amount, account, category, envelope, transaction type and tags. Sort by date or amount, group by day, week or month and show filtered totals. Version 1.0 adds bulk recategorization and export of selected records to Excel or CSV.
+Match any part of a comment, expense category name, subcategory name or income source name regardless of case. Exclude account names from text matching. Keep the separate account filter (D328). Filter by period, amount, account, category or income source, envelope, transaction type and tags. Sort by date or amount, group by day, week or month and show filtered totals. Version 1.0 adds bulk recategorization and export of selected records to Excel or CSV.
 
 Allow editing the amount, date, time, account, category, envelope and comment. Offer the new default envelope when changing categories. Confirm expense deletion. Preview before-and-after values for negative balances, completed periods, affected reserves and linked financial movements. Keep comment edits simple. Version 1.0 adds duplication and 30-day recovery.
 

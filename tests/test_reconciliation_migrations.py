@@ -57,8 +57,8 @@ def test_reconciliation_upgrade_preserves_transfer_history_and_guards_rollback()
         )
         with pytest.raises(IrreversibleError):
             MigrationExecutor(connection).migrate(previous)
-        match.refresh_from_db()
         MigrationExecutor(connection).migrate(latest)
+        match.refresh_from_db()
         receipt = Submission.objects.create(
             budget=owner.budget,
             action="reconciliation",
@@ -79,7 +79,9 @@ def test_reconciliation_upgrade_preserves_transfer_history_and_guards_rollback()
         adjustment.delete()
 
         # A partial upgrade can expose adjustments before retry support ships.
-        partial = MigrationExecutor(connection).migrate([("transactions", "0002_transfers")])
+        partial = MigrationExecutor(connection).migrate(
+            [("transactions", "0002_transfers"), ("accounts", "0004_reconciliation")]
+        )
         movement = partial.apps.get_model("accounts", "AccountMovement")
         adjustment = movement.objects.create(
             account_id=sender.pk, movement_type="adjustment", amount=100, **stamp

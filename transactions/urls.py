@@ -1,10 +1,13 @@
 from django.urls import path
 
 from . import views
-from .page import operations
+from .correction_views import transaction_detail
+from .page import history_results, operations
 
 urlpatterns = [
     path("", operations, name="transactions"),
+    path("history/", history_results, name="history_results"),
+    path("<int:movement_id>/", transaction_detail, name="transaction_detail"),
     path("reconciliation/", views.reconciliation, name="reconciliation"),
     path("reconciliation/preview/", views.reconciliation_preview, name="reconciliation_preview"),
     path("transfer/", views.transfer, name="transfer"),

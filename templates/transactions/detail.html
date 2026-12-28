@@ -1,0 +1,123 @@
+{% load account_display l10n %}
+<form action="{% url 'transaction_detail' movement.pk %}" method="post" autocomplete="off" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="revision" value="{{ revision|unlocalize }}">
+  <input type="hidden" name="kind" value="{{ kind }}">
+  <div class="modal-header">
+    <h2 id="operation-title" tabindex="-1" data-editor-title="{% if kind == 'income' %}Редактировать доход{% elif kind == 'expense' %}Редактировать расход{% elif kind == 'transfer' %}Редактировать перевод{% else %}Корректировка баланса{% endif %}">{{ name }}</h2>
+    <button type="button" class="modal-close" aria-label="Закрыть" data-close>×</button>
+  </div>
+  <div class="modal-body">
+    <dl data-details>
+      <div><dt>Сумма</dt><dd>{% if kind == "transfer" %}{{ amount|rub }}{% else %}{% if movement.amount > 0 %}+{% endif %}{{ movement.amount|rub }}{% endif %}</dd></div>
+      {% if fee %}<div><dt>Комиссия</dt><dd>{{ fee|rub }}</dd></div>{% endif %}
+      <div><dt>Дата и время</dt><dd>{{ movement.effective_date|date:"d.m.Y" }} · {{ movement.effective_time|time:"H:i" }}</dd></div>
+      <div><dt>{% if destination_name %}Откуда{% else %}Счёт{% endif %}</dt><dd>{{ movement.account.name }}</dd></div>
+      {% if destination_name %}<div><dt>Куда</dt><dd>{{ destination_name }}</dd></div>{% endif %}
+      {% if movement.comment %}<div class="detail-wide"><dt>Комментарий</dt><dd>{{ movement.comment }}</dd></div>{% endif %}
+    </dl>
+    {% if archived %}
+      <p class="feedback-warning">Счёт в архиве. Чтобы изменить или удалить операцию, восстановите счёт в <a href="{% url 'account_archive' %}">архиве счетов</a>.</p>
+    {% else %}
+      <div data-editor hidden>
+        {% if kind == "adjustment" %}
+          <p class="detail-wide">{{ movement.account.name }} · {{ movement.effective_date|date:"d.m.Y" }} · {{ movement.effective_time|time:"H:i" }}</p>
+        {% else %}
+          <label class="field">{% if kind == "transfer" %}Откуда{% else %}Счёт{% endif %}
+            <span class="control">
+              <select name="account_id" required>
+                {% for account in accounts %}
+                  <option value="{{ account.pk }}"{% if account.pk == movement.account_id %} selected{% endif %}>{{ account.name }}</option>
+                {% endfor %}
+              </select>
+            </span>
+          </label>
+          {% if kind == "transfer" %}
+            <label class="field">Куда
+              <span class="control">
+                <select name="destination_id" required>
+                  {% for account in accounts %}
+                    <option value="{{ account.pk }}"{% if account.pk == destination_id %} selected{% endif %}>{{ account.name }}</option>
+                  {% endfor %}
+                </select>
+              </span>
+            </label>
+          {% elif kind == "expense" %}
+            <label class="field">Категория
+              <span class="control">
+                <select name="category_id" required>
+                  {% for category in categories %}
+                    <option value="{{ category.pk }}"{% if category.pk == category_id %} selected{% endif %}>{% if category.parent_id %}{{ category.parent.name }} · {% endif %}{{ category.name }}{% if category.archived_at %} (архив){% endif %}</option>
+                  {% endfor %}
+                </select>
+              </span>
+            </label>
+          {% else %}
+            <label class="field">Источник дохода
+              <span class="control">
+                <select name="income_source_id">
+                  <option value="">Без источника</option>
+                  {% for source in sources %}
+                    <option value="{{ source.pk }}"{% if source.pk == movement.income_source_id %} selected{% endif %}>{{ source.name }}{% if source.archived_at %} (архив){% endif %}</option>
+                  {% endfor %}
+                </select>
+              </span>
+            </label>
+          {% endif %}
+        {% endif %}
+        <label class="field expense-amount{% if kind != 'transfer' %} detail-wide{% endif %}">Сумма{% if kind == "adjustment" %} со знаком{% endif %}
+          <span class="expense-field">
+            <input name="amount" aria-label="Сумма" {% if kind != 'adjustment' %}inputmode="decimal" {% endif %}value="{{ amount|unlocalize }}" required>
+            <b>₽</b>
+          </span>
+        </label>
+        {% if kind == "transfer" %}
+          <label class="field">Комиссия
+            <span class="expense-field">
+              <input name="fee" aria-label="Комиссия" inputmode="decimal" placeholder="Без комиссии" value="{{ fee|default:''|unlocalize }}">
+              <b>₽</b>
+            </span>
+          </label>
+        {% endif %}
+        {% if kind != "adjustment" %}
+          <label class="field">Дата
+            <span class="control"><input name="effective_date" type="date" value="{{ movement.effective_date|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" required></span>
+          </label>
+          <label class="field">Время
+            <span class="control"><input name="effective_time" type="time" value="{{ movement.effective_time|time:'H:i' }}" data-original="{{ movement.effective_time.isoformat }}" required></span>
+          </label>
+        {% endif %}
+        <label class="field detail-wide">Комментарий
+          <span class="control"><textarea name="comment" rows="2" maxlength="1000">{{ movement.comment }}</textarea></span>
+        </label>
+      </div>
+      <div data-review hidden>
+        <p data-deleting>Удалить «{{ name }}» на сумму {{ amount|rub }}{% if fee %} вместе с комиссией {{ fee|rub }}{% endif %}? Отменить удаление нельзя.</p>
+        <div class="transfer-preview">
+          <h3 data-impact></h3>
+          <table>
+            <thead><tr><th scope="col">Показатель</th><th scope="col">Сейчас</th><th scope="col">Будет</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p data-months></p>
+        <p data-reconcile class="feedback-warning">Операция затрагивает прошлую сверку. После пересчёта рекомендуем сверить балансы заново.</p>
+        <label data-negative class="choice feedback-warning">
+          <input type="checkbox" name="confirm_overdraft" value="1">
+          Подтверждаю отрицательный баланс после операции
+        </label>
+      </div>
+    {% endif %}
+    <p class="feedback-error" role="alert" tabindex="-1" hidden></p>
+  </div>
+  <div class="modal-footer">
+    {% if archived %}
+      <button type="button" class="btn btn-secondary" data-close>Закрыть</button>
+    {% else %}
+      <button type="button" class="btn btn-danger" data-delete>Удалить</button>
+      <button type="button" class="btn btn-secondary" data-cancel-edit>Отмена</button>
+      <button type="button" class="btn" data-edit>Редактировать</button>
+      <button type="submit" class="btn" hidden>Сохранить</button>
+    {% endif %}
+  </div>
+</form>

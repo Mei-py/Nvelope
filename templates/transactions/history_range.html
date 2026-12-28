@@ -1,0 +1,23 @@
+<dialog id="history-period" class="modal" aria-labelledby="history-period-title">
+  <form method="dialog">
+    <div class="modal-header">
+      <h2 id="history-period-title">Период</h2>
+      <button type="button" class="modal-close" data-close aria-label="Закрыть">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="history-start">С</label>
+        <div class="control"><input id="history-start" type="date" name="start" value="{{ start }}" required></div>
+      </div>
+      <div class="field">
+        <label for="history-end">По</label>
+        <div class="control"><input id="history-end" type="date" name="end" value="{{ end }}" required></div>
+      </div>
+      <button type="button" class="history-link" data-month="{{ current_month }}">Текущий месяц</button>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" data-cancel>Отмена</button>
+      <button type="submit" class="btn">Применить</button>
+    </div>
+  </form>
+</dialog>

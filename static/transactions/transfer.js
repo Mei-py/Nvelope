@@ -260,7 +260,7 @@
       return retryAction("Не удалось подтвердить сохранение. Повторите отправку.", () => save(body));
     }
     if (code === 201) {
-      if (reviewing) {
+      if (reviewing || document.getElementById("history-form")) {
         lock(false);
         document.dispatchEvent(new CustomEvent("movement-saved", {detail: "transfer"}));
         dialog.close();

@@ -137,7 +137,11 @@ def _reconciliation_draft(request: HttpRequest) -> dict[str, object]:
     budget = get_budget(request.user)
     accounts = (
         budget.accounts.filter(archived_at__isnull=True)
-        .annotate(last_check=Max("reconciliations__confirmed_at"))
+        .annotate(
+            last_check=Max(
+                "reconciliations__confirmed_at", filter=Q(reconciliations__voided_at=None)
+            )
+        )
         .order_by("-is_default", "created_at", "pk")
     )
     return {

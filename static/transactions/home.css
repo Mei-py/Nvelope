@@ -150,10 +150,6 @@
 [data-home-placeholder="payments"] svg { width: 90px; height: 90px; }
 [data-home-placeholder="savings"] .home-empty { padding-block: 24px; }
 
-[data-home-details] { max-height: calc(100dvh - 24px); overflow-wrap: anywhere; }
-[data-home-details] dl { margin: 0 0 16px; }
-[data-home-details] dt { font-size: .875rem; color: var(--muted); }
-[data-home-details] dd { margin: 0; white-space: pre-wrap; font-weight: 700; }
 
 @media (max-width: 1139px) {
   .home-balance img { height: min(128%, calc(115% + 13px)); }

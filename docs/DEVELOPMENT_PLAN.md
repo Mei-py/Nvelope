@@ -1,6 +1,6 @@
 # Nvelope development plan
 
-Version 0.1.0 is complete. Blocks 1–4 merged in PRs #1–#5. See the [verification results](TESTING.md#version-010-verification). The next milestone is 0.2.0. The optional first-use walkthrough moves to 0.8.0 ([D275](DECISIONS.md)). An approved mockup describes a design. Verify working behavior separately.
+Version 0.1.0 is complete. Blocks 1–4 merged in PRs #1–#5. See the [verification results](TESTING.md#version-010-verification). The owner accepted version 0.2.0 locally. See [verification](TESTING.md#version-020-local-verification). The optional first-use walkthrough moves to 0.8.0 ([D275](DECISIONS.md)). An approved mockup describes a design. Verify working behavior separately.
 
 ## How to deliver a block
 
@@ -91,7 +91,7 @@ Django modules: `budgets` (Budget), `accounts` (Account, AccountMovement) and `c
 
 **Stage 4.** Standalone income and missing income now share the [income dialog](UI_UX.md#income-entry). The owner can record income without a source, create an account or source inline and preview the resulting balance. [Local verification](TESTING.md#income-entry-4) is complete. Income and expenses merged in PR #7.
 
-**Initial Home.** The owner accepted the [locally verified screen](TESTING.md#initial-home-in-020) with the larger mascot and unchanged banner height. The [approved layouts](UI_UX.md#initial-home-in-020) keep three empty sections (D306). Operations receives the selected month. Full history and corrections remain in step 4.
+**Initial Home.** The owner accepted the [locally verified screen](TESTING.md#initial-home-in-020) with the larger mascot and unchanged banner height. The [approved layouts](UI_UX.md#initial-home-in-020) keep three empty sections (D306). Operations receives the selected month. Step 4 adds full history and corrections.
 
 **Stage 3.1 · Transfer storage.** The owner approved the [transfer dialogs](UI_UX.md#transfer-entry-q483q491) and [schema](DATABASE.md#transfer-storage-in-stage-31-d316). Models and migrations are [verified locally](TESTING.md#transfer-storage-31).
 
@@ -99,7 +99,19 @@ Django modules: `budgets` (Budget), `accounts` (Account, AccountMovement) and `c
 
 **Stage 3.2 · Reconciliation.** The owner approved the [dialog designs](UI_UX.md#account-reconciliation-archive-and-details) and [storage model](DATABASE.md#reconciliation-storage-in-stage-32-d321). Models and migrations passed [local storage checks](TESTING.md#reconciliation-storage-32). The [confirmation service](../transactions/reconciliation.py) passed [local posting checks](TESTING.md#reconciliation-service-322). The dialog and HTTP endpoints passed [local checks](TESTING.md#reconciliation-dialog-323). The owner verified the working dialog.
 
-**Stage 3.3 · Account archive.** The owner verified [archiving, deletion and restoration](UI_UX.md#account-archive). PostgreSQL enforces a zero balance for archived accounts. The [services](ARCHITECTURE.md#accounts) require signed confirmation and preserve transaction history. Opening filtered history from an archive row follows in 4.1.
+**Stage 3.3 · Account archive.** The owner verified [archiving, deletion and restoration](UI_UX.md#account-archive). PostgreSQL enforces a zero balance for archived accounts. The [services](ARCHITECTURE.md#accounts) require signed confirmation and preserve transaction history. See 4.1.4 for opening filtered history from an archive row.
+
+**Stage 4.1.1 · History service.** The [read service](../transactions/history.py) groups entries by day and calculates daily and period totals by account and operation type. It shares fee handling with Home (D329). [Service tests](../tests/test_transaction_history.py) passed locally.
+
+**Stage 4.1.2 · Search and pagination.** [Search, combined filters](../transactions/history_filters.py) and batches of 50 passed local service tests. See 4.1.4 for navigation links.
+
+**Stage 4.1.3 · Transactions page.** The [history screen](UI_UX.md#history) supports month navigation, a custom date range, search, filters, daily groups and loading more rows. [Page checks](TESTING.md#transactions-list) cover both themes at desktop and phone widths. See 4.2 for editing and deletion.
+
+**Stage 4.1.4 · History navigation.** Home keeps the selected month. Account cards open the current month, with separate edit and visibility controls. Archive links use the last visible month and the selected account appears in a removable chip (D333–D335).
+
+**Stage 4.1.5 · History checks.** Local service and browser checks cover both themes, desktop and phone layouts, date ranges, combined filters, account navigation, paged totals and recovery after a failed refresh.
+
+**Stage 4.2 · Corrections.** [Corrections](TESTING.md#transaction-corrections-in-020) cover income, ordinary expenses, transfers with fees and balance adjustments (D336–D339). The original reconciliation snapshot survives adjustment changes. The owner accepted the working block. GitHub Actions and merge into main are pending.
 
 1. **Income and expenses.** Build atomic writes, ownership checks, duplicate submission protection and balance reconstruction. Record income and single-line expenses. Test missing income entry from an expense draft and explicit overdraft confirmation (D277), retries and concurrent edits. Resume income or expense entry after first-account creation (D218, D292). Preserve the expense draft and select the new account.
 2. **Initial Home (D276, D298, D299, D300, D303).** Offer first-account creation, today’s account total, a monthly summary with income, spending and their difference, the five latest transactions in the selected month and quick income and expense entry. Open a read-only dialog from each recent transaction. Refresh the affected amounts and list after saving.

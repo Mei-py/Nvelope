@@ -51,13 +51,16 @@ The [reconciliation rules](BUSINESS_LOGIC.md#voluntary-reconciliation) distingui
 | `confirmed_at` | Confirmation timestamp. The latest confirmation for the account supplies its last check date. |
 | `recorded_balance` | Signed journal balance before any adjustment |
 | `observed_balance` | Signed balance reported by the user |
-| `adjustment_id` | Unique protected movement reference, null exactly when the balances match |
+| `adjustment_id` | Unique protected movement reference, absent for matches and removed adjustments |
+| `voided_at` | Nullable timestamp. Set when a financial correction invalidates the original adjustment (D336). |
 
 The journal stores a nonzero signed `adjustment` and its optional comment. It has no expense line or income source. For a recorded 44,700 RUB and observed 44,500 RUB, link a −200 RUB movement on the same account. If a missing purchase already explains the difference, confirm the match without another movement.
 
 The existing submission table accepts `action = reconciliation`. Its `result_id` identifies the check even when no adjustment exists. Independent transaction submissions retain their own keys.
 
 PostgreSQL enforces the presence and uniqueness of the link and disallows zero adjustments. Django validates the persisted movement type, account, amount and budget-local day at creation. Normal model saves cannot overwrite a confirmed check. Direct SQL, bulk updates or later changes to a movement can bypass cross-row validation. Run `verify_balances` to detect orphaned adjustments and mismatched types, accounts or amounts.
+
+[Migration 0006](../accounts/migrations/0006_reconciliation_voided_at.py) leaves existing checks valid. A voided snapshot keeps its initial balances and a link while the adjusted movement exists. Only the original amount comparison is skipped for this link. Removal clears the link atomically. Rollback is blocked once a check has been voided to avoid losing the distinction.
 
 The [account migration](../accounts/migrations/0004_reconciliation.py) creates no historical checks. It blocks reversal with existing checks or adjustments. The [submission migration](../transactions/migrations/0003_reconciliation.py) also protects saved reconciliation retry keys.
 

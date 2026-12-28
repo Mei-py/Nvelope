@@ -1,5 +1,12 @@
+import os
+from datetime import date
+from pathlib import Path
+
 import pytest
 from playwright.sync_api import expect, sync_playwright
+
+from access.models import UserPreferences
+from accounts.services import create_account, new_creation_key
 
 SECTIONS = {
     "/": "Главная",
@@ -26,10 +33,15 @@ def test_shell_requires_login_and_is_read_only(client, django_user_model, path, 
 
 
 @pytest.fixture
-def home_page(live_server, request, django_user_model, client, settings):
-    client.force_login(
-        django_user_model.objects.create_user(username="vera_example", password="Test-River-802!")
+def shell_owner(live_server, django_user_model):
+    return django_user_model.objects.create_user(
+        username="vera_example", password="Test-River-802!"
     )
+
+
+@pytest.fixture
+def home_page(live_server, request, shell_owner, client, settings):
+    client.force_login(shell_owner)
     cookie_name = settings.SESSION_COOKIE_NAME
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel=request.config.getoption("--browser-channel"))
@@ -50,10 +62,40 @@ def home_page(live_server, request, django_user_model, client, settings):
             browser.close()
 
 
+@pytest.fixture
+def banner_accounts(shell_owner, theme):
+    UserPreferences.objects.update_or_create(user=shell_owner, defaults={"theme": theme})
+    for revision, (name, kind, amount, included) in enumerate(
+        [
+            ("Основной", "debit", 45000, True),
+            ("Для покупок", "debit", 8000, True),
+            ("Накопительный", "savings", 10000, True),
+            ("Резерв", "savings", 1001100, False),
+            ("Кошелёк", "cash", 12000, True),
+        ]
+    ):
+        create_account(
+            shell_owner,
+            name=name,
+            account_type=kind,
+            opening_amount=amount,
+            opening_date=date(2024, 1, 1),
+            include_in_total=True,
+            include_in_budget=included,
+            icon_id="finance-wallet" if kind == "cash" else "finance-card",
+            color_id=("18", "23", "17", "19", "42")[revision],
+            creation_key=new_creation_key(),
+            revision=revision,
+        )
+
+
 @pytest.mark.browser
-def test_account_banner_fits_viewport(home_page, live_server):
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_account_banner_fits_viewport(banner_accounts, home_page, live_server, theme):
     page = home_page
     page.goto(live_server.url + "/accounts/")
+    expect(page.locator("html")).to_have_attribute("data-theme", theme)
+    expect(page.locator(".metric b")).to_have_text(["1 076 100 ₽", "75 000 ₽"])
     page.evaluate("document.fonts.ready")
     artwork = page.locator(".banner img.art")
     assert artwork.get_attribute("src").endswith("/accounts/11-wallet.png")
@@ -64,6 +106,20 @@ def test_account_banner_fits_viewport(home_page, live_server):
         art = artwork.bounding_box()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert art["x"] >= 0
+        if width >= 1024:
+            assert 150 <= banner["height"] <= 160
+            assert page.locator(".metric b").evaluate_all("""amounts => amounts.every(node => {
+                const size = parseFloat(getComputedStyle(node).fontSize);
+                return size >= 40 && size <= 42 &&
+                    getComputedStyle(node).textAlign === "center" &&
+                    getComputedStyle(node.parentElement).textAlign === "center";
+            })""")
+        if width == 1440 and (folder := os.environ.get("HISTORY_SCREENSHOTS")):
+            directory = Path(folder)
+            directory.mkdir(parents=True, exist_ok=True)
+            page.screenshot(
+                path=directory / f"accounts-{theme}.png", full_page=True, animations="disabled"
+            )
         if width >= 1280:
             assert 24 <= banner["y"] - art["y"] <= 34
         assert art["y"] + art["height"] <= banner["y"] + banner["height"] + 12

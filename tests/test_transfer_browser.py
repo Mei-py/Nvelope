@@ -179,6 +179,7 @@ def test_operations_cancel_then_confirm_overdraft(owner, visit):
         expect(dialog.locator("[data-confirm]")).to_be_visible()
         dialog.locator("[data-confirm]").click()
         expect(page.locator(".toast [role=status]")).to_have_text("Перевод сохранён")
+        expect(page.locator("[data-row][data-kind=transfer]")).to_contain_text("Комиссия")
     assert Transfer.objects.get().outgoing.account.current_balance == -100
 
 

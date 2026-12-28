@@ -1,7 +1,7 @@
 {% load static %}
   <link rel="stylesheet" href="{% static 'shared/icon_picker.css' %}">
   <link rel="stylesheet" href="{% static 'shared/palette.css' %}">
-  <link rel="stylesheet" href="{% static 'accounts/overview.css' %}?v=archive">
+  <link rel="stylesheet" href="{% static 'accounts/overview.css' %}?v=columns">
   <link rel="stylesheet" href="{% static 'accounts/create.css' %}">
   <link rel="stylesheet" href="{% static 'categories/category_form.css' %}">
   <link rel="stylesheet" href="{% static 'categories/source_form.css' %}">
@@ -18,3 +18,7 @@
   <script defer src="{% static 'transactions/income.js' %}"></script>
   <script defer src="{% static 'transactions/inline.js' %}?v=archive"></script>
   {% include "transactions/transfer_assets.html" %}
+  {% if not from_accounts %}
+    <link rel="stylesheet" href="{% static 'transactions/detail.css' %}">
+    <script defer src="{% static 'transactions/detail.js' %}"></script>
+  {% endif %}

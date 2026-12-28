@@ -1,0 +1,61 @@
+{% load account_display %}
+{% include "transactions/history_summary.html" %}
+{% include "transactions/history_filters.html" %}
+<div data-results data-continues-day="{{ history.continues_day|yesno:'true,false' }}">
+  {% if history.days %}
+    <div class="history-list">
+      <div class="history-columns" aria-hidden="true">
+        <span>Время</span><span>Операция</span><span>Счёт</span>
+        {% if account_id %}
+          <span>Списания</span><span>Поступления</span>
+        {% else %}
+          <span>Расходы</span><span>Доходы</span>
+        {% endif %}
+      </div>
+      <div data-days>
+        {% for day in history.days %}
+          <section data-day="{{ day.date|date:'Y-m-d' }}">
+            <h2 class="history-day">
+              <time datetime="{{ day.date|date:'Y-m-d' }}">{{ day.date|date:"j E" }}{% if custom_range %} {{ day.date|date:"Y" }}{% endif %}</time>
+              {% with net=day.net %}
+                <span data-day-net{% if net > 0 %} data-side="credit" class="history-credit"{% elif net < 0 %} data-side="debit" class="history-negative"{% else %} data-side="neutral"{% endif %}>{% if net > 0 %}+{% endif %}{{ net|rub }}</span>
+              {% endwith %}
+            </h2>
+            <ul data-rows>
+              {% for row in day.rows %}
+                <li class="history-row" data-row="{{ row.id }}" data-kind="{{ row.kind }}">
+                  <time datetime="{{ row.time|time:'H:i' }}">{{ row.time|time:"H:i" }}</time>
+                  {% if row.icon_id %}
+                    {% include "categories/catalogue_icon.html" with icon_id=row.icon_id color_id=row.color_id only %}
+                  {% else %}
+                    <span class="catalogue-icon" aria-hidden="true"><svg><use href="{% if row.destination %}#transactions{% else %}#accounts{% endif %}"/></svg></span>
+                  {% endif %}
+                  <div class="history-name">
+                    <button type="button" data-operation="{% url 'transaction_detail' row.id %}" aria-haspopup="dialog">
+                      <strong>{{ row.name }}</strong>
+                    </button>
+                    {% if row.comment %}<small>{{ row.comment }}</small>{% endif %}
+                  </div>
+                  <div class="history-account">
+                    <svg aria-hidden="true"><use href="#accounts"/></svg>
+                    <span>{{ row.account_name }}{% if row.destination %} → {{ row.destination }}{% endif %}</span>
+                  </div>
+                  <div class="history-amount"
+                       data-side="{% if row.kind == 'expense' or account_id and row.amount < 0 %}debit{% elif row.kind == 'income' or account_id %}credit{% else %}neutral{% endif %}">
+                    <strong>{% if row.amount > 0 %}{% if not row.destination or account_id %}+{% endif %}{% endif %}{{ row.amount|rub }}</strong>
+                    {% if row.fee %}<small>Комиссия {{ row.fee|rub }}</small>{% endif %}
+                  </div>
+                </li>
+              {% endfor %}
+            </ul>
+          </section>
+        {% endfor %}
+      </div>
+    </div>
+    {% if history.next_cursor %}
+      <button type="button" class="btn btn-secondary" data-more="{{ history.next_cursor }}">Показать ещё</button>
+    {% endif %}
+  {% else %}
+    <p class="card" data-history-empty>Операций не найдено</p>
+  {% endif %}
+</div>

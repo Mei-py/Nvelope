@@ -10,6 +10,20 @@ A clean local copy of main at `3f28836` (PR #5) passed all 440 tests with Python
 
 Run the [local checks](ENGINEERING.md#local-checks) on a fresh database. For this run, use `python manage.py makemigrations --check --dry-run` to check model drift and `python -m pytest -q --browser-channel msedge` for the full suite. Dependency checks, Ruff lint and formatting, Django checks, fresh migrations and the pending migration check all passed. Verify the optional walkthrough in 0.8.0 (D275).
 
+## Version 0.2.0 local verification
+
+The transaction history branch ran the [local checks](ENGINEERING.md#local-checks) with Python 3.13, PostgreSQL 17 and Playwright in Edge. The final split runs passed 704 non-browser tests and 124 browser cases. The expanded expense editor check then passed all four combinations of light and dark themes at 390 and 1366 px, bringing coverage to 126 distinct browser cases. After owner feedback, 13 focused account checks and 27 reconciliation and history checks passed. These focused runs overlap earlier checks.
+
+The owner completed local acceptance. Items 01–35 passed, including month navigation after aligning the test dates (08), opening history from Home (09) and keeping separately recorded income after canceling an expense (34). Item 36 was skipped manually. The [pagination test](../tests/test_history_page.py) checks loading the 51st transaction, editing it, retaining the scroll position and recalculating the day total. Items 02 and 22 led to the approved account layout and reconciliation hint (D340–D341). CI is pending.
+
+```powershell
+python -m pytest -q -m "not browser"
+python -m pytest -q -m browser --browser-channel msedge
+python -m pytest -q tests/test_history_page.py -k edit_and_delete_expense --browser-channel msedge
+```
+
+Ruff lint and formatting, dependency checks, Django system checks, migration drift and pending migration checks passed. The rebuilt local web service and PostgreSQL passed health checks. The account verification command reported zero mismatches after migration 0006.
+
 ## Personal budgets (D256)
 
 Verified Europe/Moscow on Windows and Docker, including an upgrade from a restored pre-budget backup with zero missing budgets.
@@ -323,7 +337,7 @@ The isolated Compose image loaded both JSON catalogues (15 groups, 482 icons and
 - Open the creation dialog from both entry points. Check the first default is locked and the account type is initially empty (D261). Savings starts outside the budget and cash hides the bank. Discard a cash draft and reopen. Check that the type selection is cleared and the bank field returns. Verify duplicate-name feedback is owner-scoped and repeated validation leaves balances, movements and the budget revision unchanged.
 - Check three debit cards with independent switches. Include 100.10 RUB in both totals, a later overdraft of −20.05 RUB only in budget funds and 10.50 RUB only in the headline account total. Expect 110.60 RUB on accounts, 80.05 RUB in budget funds and 90.55 RUB in the group. Supplying another owner's budget ID must leave all three amounts unchanged.
 - Navigate from Accounts to Home and back using both the desktop header and mobile bottom bar. Verify the active link, expanded cards, visible balances and disabled future actions without tooltips.
-- Visit Accounts for the first time and verify cards are selected. Collapse a group, revisit and verify all nonempty groups are expanded and empty groups are absent. Verify the archive link and count, including zero. Activate global concealment and verify headline, group and individual amounts are hidden without changing their calculated values.
+- Visit Accounts for the first time and verify cards are selected. Collapse a group, revisit and verify all populated groups are expanded. With only debit accounts check three equal columns at 1024 and 1625 px and only debit at 390 px in both themes. Run `python -m pytest -q tests/test_account_interactions.py --browser-channel msedge` with optional `ACCOUNT_SCREENSHOTS` for captures. Verify the archive link and count, including zero. Activate global concealment and verify headline, group and individual amounts are hidden without changing their calculated values.
 - Hide one balance, then hide all amounts. Expand a collapsed group and switch themes. Verify that no amount appears. Restore global visibility and check that the individually hidden balance stays masked. Reload and verify that all balances are visible. Repeat the global toggle on the empty overview, including both zero totals.
 
 ## Monetary amounts (D258)
@@ -393,12 +407,12 @@ Check the limit and one character beyond it for each 100, 150 and 1,000 characte
 
 ## Reconciliation, archive and account history
 
-- Start April 9 with 42,000 RUB. Receive 8,000 RUB and transfer 3,000 RUB to another account. Verify daily credits of 8,000 RUB, debits of 3,000 RUB, a 47,000 RUB closing balance and zero budget spending. On April 10 spend 500 and 1,500 RUB. Verify only the 2,000 RUB debit total appears and the account closes at 45,000 RUB. Check daily totals in both themes with the single-account filter.
+- Start April 9 with 42,000 RUB. Receive 8,000 RUB and transfer 3,000 RUB to another account. Verify a single +5,000 RUB net amount for this account, a 47,000 RUB closing balance and zero budget spending. On April 10 spend 500 and 1,500 RUB. Verify the day header shows −2,000 RUB and the account closes at 45,000 RUB. Check daily totals in both themes with the single-account filter.
 
 - Select a non-default account card on April 3. Verify Transactions opens for April with only that account selected. Change the period and check that the filter remains active. Clear the filter to see all accounts. Verify a 3,000 RUB transfer appears in blue as −3,000 RUB for the sender and +3,000 RUB for the recipient.
 
 - In the MVP check the initial “Баланс верный” action and absence of an inline transaction list. Enter 44,500 RUB against 45,000 RUB. In 0.2.0 verify a −500 RUB difference, optional comment and save action with no “После корректировки” section (D317). Open each option under “Добавить операцию” and verify the reconciled account is selected and the amount is blank (D318).
-- Save a missing 300 RUB expense. Verify the dialog returns to reconciliation with 44,500 RUB still entered and a −200 RUB difference. Save another 200 RUB expense. Verify the difference clears and “Баланс верный” confirms the match without an adjustment.
+- Save a missing 300 RUB expense. Check that both positive and negative differences show the adjustment explanation and that a match hides it (D341). Verify the dialog returns to reconciliation with 44,500 RUB still entered and a −200 RUB difference. Save another 200 RUB expense. Verify the difference clears and “Баланс верный” confirms the match without an adjustment.
 - Repeat from 45,000 RUB and cancel after saving only the 300 RUB expense. Verify the balance stays at 44,700 RUB, the expense remains recorded once, no −200 RUB adjustment exists and the last check date is unchanged. For a first review, verify “Ещё не сверялся” still appears. Repeat cancellation with saved income and a transfer, checking both transfer accounts (D319).
 - From 0.3.0 repeat with 200 RUB unallocated. Choose adjustment instead of transaction entry. Verify the coverage picker requires 300 RUB from selected envelopes before confirmation.
 
@@ -441,6 +455,30 @@ Check the limit and one character beyond it for each 100, 150 and 1,000 characte
 
 ## Transactions list
 
+- Verify both laptop banners from 1024 px in light and dark themes. Check centered labels and 40–42 px amounts with ordinary data, including an account total of 1,076,100 RUB. Confirm that long amounts fit and neither mascot covers the actions or figures.
+
+- With income of 30,000 RUB and spending of 16,500 RUB, expect +13,500 RUB in the day header. Add a transfer without a fee and verify that the general net stays the same. Filter to the sender and recipient separately, check the signed movement on each side and verify neutral zero for an unchanged day.
+
+- Compare the [revised layouts](UI_UX.md#history) in both themes. Check that the receipt mascot clears every figure and control. Verify negative daily net amounts align with expenses, positive amounts with income and zero between them. Check centered transfers and the fee underneath on laptops, signed debit and credit placement for one account and a single amount column on phones.
+
+For 4.1.4 run `python -m pytest -q tests/test_history_page.py tests/test_account_lifecycle_browser.py tests/test_home.py --browser-channel msedge` with Edge installed. Verify Home preserves the year and month, archived accounts open at their last visible transaction (including incoming transfers) or archive month, and removing the account chip preserves dates, search and other filters.
+
+Run `python -m pytest -q tests/test_history_page.py` with the configured Playwright browser. Set `HISTORY_SCREENSHOTS` to an optional output directory for desktop and phone captures of both themes with filters collapsed and expanded.
+
+- Verify a read-only page request, authentication and CSRF on the separate filter endpoint. Confirm that invalid date or amount ranges show an error. Switch month, choose a single day and check its totals. Save a matching income while filtered and verify the list refreshes in place.
+
+- In [history service tests](../tests/test_transaction_history.py), check exactly 50 matches, 51 across a day boundary and 52 with a continued day. Repeat a cursor with identical timestamps and check order, full totals and no duplicates. Reject a changed selection, a different budget, a modified cursor and a stale revision.
+- Check both amount bounds at 3,000 RUB on a transfer of 3,000 RUB with a 50 RUB fee. Match the principal on either account and count the fee only on the paying side. Reject negative bounds and reversed ranges.
+
+- Search for “тАкС” (D328). Include separate matches in a comment, a category (“Такси”), a subcategory (“Аэротакси”) and an income source (“Таксопарк”). Include name matches with blank comments. Exclude a transaction whose only match is its account name. Clear the query and verify the account filter can find that transaction.
+
+- On one day, record 100 RUB directly under Transport, 500 RUB under Transport → Taxi, 200 RUB under Transport → Metro and 300 RUB under Groceries. For that day, verify Transport returns three rows and 800 RUB in both daily and period spending. Taxi alone returns one row and 500 RUB in both totals (D327).
+
+- Give an expense category and an income source the same name. With all types selected, verify one selector offers two distinct groups and each choice matches only its own records. Check the expense-only and income-only lists. Switch to transfers and adjustments and verify the selector disappears, results update and no hidden filter is counted (D326).
+
+- Record 8,000 RUB income, expenses of 1,500, 500 and 500 RUB and a 3,000 RUB transfer with a 50 RUB fee. Check spending of 2,550 RUB and a difference of +5,450 RUB. Filter to expenses and expect three rows, spending of 2,500 RUB and a difference of −2,500 RUB (D329).
+- Open an account with 50,000 RUB and spend 500 RUB on the same day. In both general and single-account history, verify only the expense appears, income is zero and spending is 500 RUB. The account balance remains 49,500 RUB (D325).
+
 - Select a prior month and two filters. Verify active borders, a count of two and immediate row, daily and period updates. Collapse the panel and check the count. Scroll, edit a comment and verify the filters and position survive both save and cancel. Visit Home and return through navigation to verify the current month with cleared filters. Follow a link from Analytics and verify its requested month and filter.
 
 - Record a split purchase of 1,500 and 500 RUB, a separate 500 RUB fare, 8,000 RUB income and a 3,000 RUB transfer. Verify the bracket connects only the purchase lines. Check the unsigned blue transfer and account direction in general history and signed amounts when filtered to one account. Expect a 5,500 RUB difference. Expand filters below search, select expenses and the paying account, and verify three rows, 2,500 RUB spending, zero income and a −2,500 RUB difference. Reset the filters and verify the original totals.
@@ -455,7 +493,7 @@ Check the limit and one character beyond it for each 100, 150 and 1,000 characte
 
 - Open the current month, navigate across a year boundary and choose custom dates. Check newest-first day groups, row fields, signs, colors and the three entry actions. Verify both accounts on transfers.
 - Load 101 matching entries with one day spanning the first two batches. Expect 50, 100 and 101 visible rows, stable scroll position, one header per day and complete daily and period totals throughout.
-- Combine type, account, category, envelope, amount range and comment filters. Check matching split amounts. Find the purchase in Transactions and its funding movements in the envelope history.
+- Combine type, account, category, envelope and amount filters with text search. Check matching split amounts. Find the purchase in Transactions and its funding movements in the envelope history.
 - Record 10,000 RUB income, a 2,000 RUB expense, a 3,000 RUB transfer with a 50 RUB fee and a positive 100 RUB adjustment. Expect 10,000 RUB income, 2,050 RUB spending and a 7,950 RUB difference.
 
 ## Archived references and completed months
@@ -463,6 +501,16 @@ Check the limit and one character beyond it for each 100, 150 and 1,000 characte
 - Use an active account with an expense linked to an archived envelope and category. Change the comment and verify the envelope stays archived and the month stays confirmed. Retain the category and check that only active replacements are offered. Require envelope restoration for amount changes and deletion.
 - Move a 1,000 RUB expense from January 31 to February 1 after confirming both months. Check both months appear in the warning. Cancel and verify no changes. Confirm and verify January spending falls by 1,000 RUB, February spending rises by 1,000 RUB and both reviews reopen. Check subsequent opening balances and today's allowance against the revised history. Preserve approved plans, correction deadlines and manual reallocations.
 - Increase a past expense by 800 RUB with 500 RUB left in its envelope and no later movements. Save and defer the 300 RUB deficit. Verify the current month remains usable, partial coverage still blocks reconfirmation and full coverage allows review again.
+
+## Transaction corrections in 0.2.0
+
+Run `python -m pytest -q tests/test_transaction_corrections.py tests/test_history_page.py tests/test_home.py tests/test_reconciliation_migrations.py --browser-channel msedge`. Use a disposable PostgreSQL test database. Set `HISTORY_SCREENSHOTS` for optional captures of the account cards, editor, confirmation and history.
+
+- Change an expense from 1,500 to 1,200 RUB and check that the paying balance increases by 300 RUB. Cancel deletion, then confirm and verify that the saved 1,200 RUB is returned. Check account filters, the second loaded page and scroll position. Force a failed refresh, hide stale results and retry.
+- Move a transfer to new accounts, add or remove a fee and confirm both sides. Spend part of an incoming transfer and require explicit consent for a reversal that makes the receiving balance negative.
+- Reduce or move a partially spent receipt. Confirm the projected overdraft explicitly. Verify that an uncovered receipt cannot be deleted even with consent. Replaying a creation request after deletion must not recreate it.
+- Edit an adjustment from −100 to +50 RUB on a recorded 1,000 RUB balance. Expect 1,050 RUB, the original 1,000 and 900 RUB check values, a void timestamp and unchanged income and spending. Delete it and verify 1,000 RUB and a detached snapshot. Run `python manage.py verify_balances` after both steps. Verify migration reversal rejects voided checks.
+- Check expired previews, changed values, archived accounts, foreign references and direct requests for a fee or incoming transfer leg. Verify a late clock time posted before a reconciliation still triggers the warning. Check past-month edits, cross-month moves and comment-only changes.
 
 ## Income and transfer corrections
 

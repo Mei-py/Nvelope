@@ -31,6 +31,10 @@ main.wrap { width: min(94%, 1512px); }
 .archive-list th { font-size: 1.125rem; font-weight: 800; }
 .archive-list thead svg { vertical-align: middle; }
 .archive-list tbody th { width: 30%; }
+.archive-list tbody tr { position: relative; }
+.archive-history { text-decoration: none; font-weight: inherit; }
+.archive-history::after { content: ""; position: absolute; inset: 0; }
+.archive-history:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 3px; }
 .archive-detail { width: 18%; }
 .archive-list th, .archive-detail { overflow-wrap: anywhere; }
 .archive-account { display: flex; gap: 14px; align-items: center; }
@@ -49,6 +53,8 @@ main.wrap { width: min(94%, 1512px); }
 .archive-icon svg { width: 34px; height: 34px; filter: drop-shadow(0 1px 1px #102b4655); }
 .archive-meta { display: none; }
 .archive-restore {
+  position: relative;
+  z-index: 1;
   color: var(--primary);
   border-color: currentColor;
   border-radius: 24px;

@@ -51,7 +51,8 @@ _VERIFY = """
                             ELSE links.id IS NOT NULL END) AS invalid_transfer,
                bool_or(CASE WHEN m.movement_type = %s
                             THEN r.account_id IS DISTINCT FROM m.account_id
-                              OR r.observed_balance - r.recorded_balance IS DISTINCT FROM m.amount
+                              OR (r.voided_at IS NULL AND
+                                  r.observed_balance - r.recorded_balance IS DISTINCT FROM m.amount)
                             ELSE r.id IS NOT NULL END) AS invalid_adjustment,
                sum(m.amount) AS journal
         FROM accounts_account a
