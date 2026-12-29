@@ -32,7 +32,7 @@
   let confirmation;
   let feeDraft = "";
 
-  const grouped = value => value.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  const grouped = (value, separator = " ") => value.replace(/\B(?=(\d{3})+(?!\d))/g, separator);
 
   // Keep the caret after the same digits when group separators move.
   function groupInput(field) {
@@ -70,8 +70,10 @@
     const [whole, fraction] = value?.split(".") || [];
     const digits = (fraction || "").padEnd(2, "0");
     const cents = digits === "00" ? "" : "," + digits;
+    // Narrow table cells may break between thousands. Keep kopecks and ₽ together.
+    const separator = element.matches("td") ? " " : " ";
     element.textContent = whole
-      ? grouped(whole.replace("-", "−")) + cents + " ₽"
+      ? grouped(whole.replace("-", "−"), separator) + cents + " ₽"
       : "—";
     element.classList.toggle("negative", whole?.startsWith("-") || false);
   }

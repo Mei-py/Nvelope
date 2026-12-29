@@ -1,6 +1,6 @@
 <div class="icon-picker">
   <input type="hidden" name="{{ widget.name }}" value="{{ widget.value|default_if_none:'' }}"{% if widget.attrs.disabled %} disabled{% endif %}>
-  <button type="button" class="btn btn-secondary icon-trigger" aria-haspopup="dialog"
+  <button type="button" class="btn icon-trigger" aria-haspopup="dialog"
           data-field-name="{{ widget.name }}" data-initial-value="{{ widget.value|default_if_none:'' }}"
           value="{{ widget.value|default_if_none:'' }}"{% include "django/forms/widgets/attrs.html" %}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ widget.selected.path }}"></path></svg>
@@ -9,7 +9,7 @@
   <dialog aria-label="Выбрать иконку">
     <div class="icon-title">
       <h2>Выбрать иконку</h2>
-      <button type="button" class="btn btn-secondary icon-cancel" aria-label="Закрыть">×</button>
+      <button type="button" class="icon-cancel" aria-label="Закрыть">×</button>
     </div>
     <div class="icon-browser">
       <div class="icon-groups" role="group" aria-label="Группы иконок">

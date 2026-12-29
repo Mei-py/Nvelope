@@ -260,6 +260,15 @@ def test_home_actions_and_warnings(two_accounts, home_page, expected_gap, expect
     rows = {button.bounding_box()["y"] for button in buttons}
     assert len(rows) == expected_rows
 
+    # The clip must start at the painted edge of the square PNG, even on wide cards.
+    image = home_page.locator(".home-balance img")
+    for width in (320, 390, 860, 861, 1139, 1140, 1366, 1630):
+        home_page.set_viewport_size({"width": width, "height": 844})
+        art = image.bounding_box()
+        banner = home_page.locator(".home-balance").bounding_box()
+        assert art["width"] == pytest.approx(min(art["height"], banner["width"] * 0.47), abs=1)
+        expect(image).to_have_css("clip-path", "inset(0px 0px 0px 1%)")
+
 
 @pytest.mark.browser
 @pytest.mark.parametrize("home_page", ["mobile", "desktop"], indirect=True)

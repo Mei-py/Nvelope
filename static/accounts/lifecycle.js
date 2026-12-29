@@ -55,6 +55,7 @@
     dialog.dataset.action = action;
     const labels = actions[action];
     title.textContent = labels.title;
+    submit.classList.toggle("btn-delete", action === "delete");
     submit.textContent = labels.button;
     cancel.textContent = "Отмена";
     dialog.querySelector(".lifecycle-symbol path").setAttribute("d", labels.path);

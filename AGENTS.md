@@ -13,6 +13,23 @@ Start with the current stage in the development plan. Read the relevant sections
 - Screens. Find current references in [interface requirements](docs/UI_UX.md). Check the release before using a preview.
 - Verification. Select scenarios from [Testing](docs/TESTING.md). Check [Decisions](docs/DECISIONS.md) for rationale or changes to earlier choices.
 
+## Shared interface rules
+
+Apply these rules to every new or changed screen, form and dialog. Use [Home](templates/transactions/home.html) as the visual reference. Follow the [shared controls](docs/UI_UX.md#shared-controls-d237) and [dialog layout](docs/UI_UX.md#modal-dialogs) even when an older mockup differs.
+
+- Use the CSS variables in [theme.css](static/shared/theme.css). Reuse [shell.css](static/shared/shell.css), [controls.css](static/shared/controls.css) and [dialogs.css](static/shared/dialogs.css). Keep shared dimensions, colors and responsive rules in these files. Avoid page-specific copies and overrides.
+- Use `.card` for standard panels and `.card-surface` when a table or custom layout needs the same surface, border, radius and shadow. Place the title and its action in `.card-heading`. Inherit the Home heading style and keep headings on the same surface as the content. Use `.list-heading` for column labels. Reserve the summary gradient for the mascot area.
+- Reuse `.modal-header`, `.modal-body` and `.modal-footer` for dialogs. Keep the shared title typography, close control and field states. Compare new and existing layouts at the same width, including long labels, empty lists and selected values.
+- Compare related create and edit forms side by side. Keep common fields, appearance controls, previews and actions in consistent positions. On phones use the shared `.live-preview` for account and catalogue forms. Verify each icon and color change without scrolling back, including when a single choice has been made.
+- Use the shared `.appearance-editor` and `.editor-columns` layout for account, expense category and income source dialogs. On desktop keep the 930 px width cap, equal columns and `.editor-preview` at the bottom of `.editor-fields`. Align the name with the icon picker in `.editor-design`. Use [catalogue_fields.html](templates/categories/catalogue_fields.html) for categories and sources in both Settings and transaction entry.
+- Use `--field-gap` (6 px) between labels, fields and hints, `--form-gap` (12 px) between fields or groups, `--action-gap` (8 px) between actions and `--card-gap` (8 px) inside cards.
+- Use `--section-row-gap` (32 px, 18 px at widths up to 860 px) and `--section-column-gap` (20 px) between panels. Inherit `--card-padding`, `--dialog-padding` and `--dialog-bar-padding` at each breakpoint.
+- Use `--control-height` (44 px minimum), `--control-radius` (12 px for fields) and `--button-radius` (30 px for action buttons). Dialog footer buttons start at `--action-width` (132 px) on desktop. Allow longer labels to expand and action groups to wrap on phones.
+- Use `.btn` for primary actions. Add `.btn-secondary` for mint secondary actions, `.btn-danger` for outlined deletion and `.btn-delete` for final deletion confirmation. Use native `disabled` and preserve shared hover, focus and disabled styles.
+- In edit dialogs, group archive and delete on the left of the footer. Group cancel and save on the right, in that order. Keep any deletion restriction visible next to the action.
+- Verify both themes at desktop and phone widths with [Playwright](docs/TESTING.md#review-after-020). Compare computed card, heading, spacing and button styles with Home and the shared forms. Check keyboard focus, horizontal overflow and access to all actions in short windows. Keep mobile adaptations scoped to their breakpoints and compare desktop captures before and after the change.
+- When changing shared static assets, update their version in every consuming template so a cached stylesheet cannot override a new layout.
+
 ## Git workflow
 
 Use one branch and one pull request per feature block. Branch from `main` and keep fixes for the block on the same branch. Review the GitHub Actions results with the owner. Merge into `main` only after the owner reviews and approves the block.

@@ -14,26 +14,38 @@
   text-underline-offset: 3px;
 }
 #operation-detail { overflow-wrap: anywhere; width: min(36rem, 96vw); }
-#operation-detail .modal-footer { display: flex; flex-wrap: wrap; }
-#operation-detail .modal-header { min-width: 0; }
-#operation-detail h2 { font-size: clamp(1.2rem, 4vw, 1.5rem); }
-#operation-detail h2:focus { outline: none; }
+#operation-detail .modal-footer { flex-wrap: wrap; }
+#operation-detail [data-delete] { margin-right: auto; }
+@media (height > 360px) {
+  /* A saved name can wrap to many lines. Keep the details and actions reachable. */
+  #operation-detail h2 { max-height: 50dvh; overflow-y: auto; }
+}
 #operation-detail [data-editor]:not([hidden]), #operation-detail dl:not([hidden]) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--form-gap);
   margin: 0;
 }
 #operation-detail dt { font-size: .875rem; color: var(--muted); }
 #operation-detail dd { margin: 0; white-space: pre-wrap; font-weight: 700; }
 #operation-detail .detail-wide { grid-column: 1 / -1; }
-#operation-detail .expense-amount { max-width: 260px; width: 100%; min-width: 0; }
 #operation-detail [data-editor] > .field { min-width: 0; }
 #operation-detail .expense-settings-toggle { grid-column: 1 / -1; justify-self: end; }
 #operation-detail .movement-settings { grid-column: 1 / -1; }
-#operation-detail .control { display: block; }
-#operation-detail textarea { resize: vertical; font-weight: 500; }
-#operation-detail [data-review]:not([hidden]) { display: grid; gap: 12px; }
+#operation-detail .control { display: block; font-size: 1rem; font-weight: 500; }
+@supports (appearance: base-select) and (anchor-scope: --account-field) {
+  #operation-detail select > button { display: contents; font: inherit; }
+  @media (max-width: 760px) {
+    #operation-detail selectedcontent {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}
+#operation-detail textarea { display: block; resize: vertical; }
+#operation-detail [data-review]:not([hidden]) { display: grid; gap: var(--form-gap); }
 #operation-detail .choice input {
   appearance: auto;
   width: 21px;
@@ -42,7 +54,9 @@
 #operation-detail .transfer-preview { min-width: 0; }
 #operation-detail .transfer-preview td:last-child { font-weight: 800; }
 @media (max-width: 520px) {
-  #operation-detail [data-editor]:not([hidden]) { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  #operation-detail .modal-footer { gap: 6px; }
-  #operation-detail .transfer-preview { padding: 10px; font-size: .875rem; }
+  #operation-detail [data-editor]:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+  #operation-detail .transfer-preview { font-size: .875rem; }
+}
+@media (max-width: 360px) {
+  #operation-detail .modal-footer:has([data-cancel-edit]:not([hidden])) [data-delete] { flex-basis: 100%; }
 }

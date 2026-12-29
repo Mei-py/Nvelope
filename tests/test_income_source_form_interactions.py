@@ -1,3 +1,4 @@
+from datetime import date, time
 from urllib.parse import urljoin
 
 import pytest
@@ -5,17 +6,59 @@ from django.urls import reverse
 from playwright.sync_api import expect, sync_playwright
 
 from access.services import create_user
+from accounts.services import create_account, new_creation_key
+from categories.models import SpendingType
+from categories.services import create_category
 from categories.sources import create_income_source
 from shared.icons import ICONS_BY_ID
+from transactions.services import new_submission_key, post_expense
+
+
+def seed_source(owner):
+    create_income_source(owner, revision=0, name="Оклад", icon_id="finance-wallet", color_id="18")
+
+
+def seed_editors(owner):
+    account = create_account(
+        owner,
+        revision=0,
+        name="Карта",
+        account_type="debit",
+        icon_id="finance-card",
+        color_id="18",
+        opening_amount=500,
+        opening_date=date(2020, 1, 1),
+        creation_key=new_creation_key(),
+    )
+    category = create_category(
+        owner,
+        revision=1,
+        name="Продукты",
+        icon_id="food-apple",
+        color_id="18",
+        spending_type=SpendingType.EVERYDAY,
+    )
+    create_income_source(
+        owner, revision=2, name="Зарплата", icon_id="finance-wallet", color_id="18"
+    )
+    # A purchase hides the opening correction and adds a deletion hint to the category footer.
+    post_expense(
+        owner,
+        revision=3,
+        account_id=account.pk,
+        category_id=category.pk,
+        amount=100,
+        effective_date=date(2024, 1, 2),
+        effective_time=time(12),
+        submission_key=new_submission_key(),
+    )
 
 
 @pytest.fixture
 def source_page(live_server, request, client, settings):
     owner = create_user("source_browser_example")
-    if getattr(request, "param", False):
-        create_income_source(
-            owner, revision=0, name="Оклад", icon_id="finance-wallet", color_id="18"
-        )
+    if hasattr(request, "param"):
+        request.param(owner)
     client.force_login(owner)
     key = settings.SESSION_COOKIE_NAME
     cookie = {"name": key, "value": client.cookies[key].value, "url": live_server.url + "/"}
@@ -88,6 +131,62 @@ def api_draft(page, url_name, *args):
 
 def gradient(locator):
     return locator.evaluate("node => getComputedStyle(node).backgroundImage")
+
+
+def desktop_editor_layout(page, action):
+    page.get_by_role("button", name=action, exact=True).click()
+    dialog = page.get_by_role("dialog")
+    expect(dialog).to_be_visible()
+    page.evaluate("document.fonts.ready")
+    frame = dialog.bounding_box()
+    name = dialog.locator("[name=name]").bounding_box()
+    icon = dialog.locator(".icon-trigger").bounding_box()
+    palette = dialog.locator(".palette").bounding_box()
+    preview = dialog.locator(".live-preview .card-surface").bounding_box()
+    footer = dialog.locator(".modal-footer").bounding_box()
+    assert frame["width"] == pytest.approx(min(930, page.viewport_size["width"] * 0.96), abs=1)
+    assert name["y"] == pytest.approx(icon["y"], abs=1)
+    assert name["x"] + name["width"] < icon["x"]
+    assert name["width"] == pytest.approx(icon["width"], abs=1)
+    assert palette["x"] == pytest.approx(icon["x"], abs=1)
+    assert palette["width"] == pytest.approx(icon["width"], abs=1)
+    assert preview["x"] == pytest.approx(name["x"], abs=1)
+    assert preview["width"] == pytest.approx(name["width"], abs=1)
+    assert preview["height"] == 70
+    assert footer["y"] - preview["y"] - preview["height"] == pytest.approx(12, abs=1)
+    if dialog.locator("#source-schedule").count():
+        schedule = dialog.locator("#source-schedule").bounding_box()
+        assert schedule["x"] == pytest.approx(name["x"], abs=1)
+        assert schedule["width"] == pytest.approx(name["width"], abs=1)
+        assert name["y"] + name["height"] < schedule["y"] < preview["y"] - schedule["height"]
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+    return {
+        "left": name["x"] - frame["x"],
+        "right": icon["x"] - frame["x"],
+        "column_width": name["width"],
+        "icon_top": icon["y"] - frame["y"],
+        "palette_top": palette["y"] - frame["y"],
+        "preview_top": preview["y"] - frame["y"],
+    }
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("width", [1440, 761])
+@pytest.mark.parametrize("source_page", [seed_editors], indirect=True)
+def test_desktop_account_category_and_source_forms_match(source_page, width):
+    page = source_page
+    page.set_viewport_size({"width": width, "height": 900})
+    reference = desktop_editor_layout(page, "Добавить категорию")
+    for action in (
+        "Редактировать категорию «Продукты»",
+        "Добавить источник",
+        "Редактировать источник «Зарплата»",
+    ):
+        assert desktop_editor_layout(page, action) == pytest.approx(reference, abs=1), action
+    page.goto(urljoin(page.url, reverse("accounts")))
+    for action in ("Создать счёт", "Редактировать счёт «Карта»"):
+        assert desktop_editor_layout(page, action) == pytest.approx(reference, abs=1), action
 
 
 @pytest.mark.browser
@@ -195,7 +294,42 @@ def test_source_create_rename_style_edit_discard_and_category_independence(sourc
 
 
 @pytest.mark.browser
-@pytest.mark.parametrize("source_page", [True], indirect=True)
+def test_mobile_source_preview_stays_visible(source_page):
+    page = source_page
+    page.set_viewport_size({"width": 320, "height": 568})
+    page.get_by_role("button", name="Тёмная тема").click()
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+    dialog = open_creation(page, empty=True)
+    name = dialog.locator("[name=name]")
+    name.fill("Премия")
+    name_top = name.bounding_box()["y"]
+    card = dialog.locator(".category-preview-row")
+    icon = card.locator("[data-preview-icon]")
+    header = dialog.locator(".modal-header").bounding_box()
+    top = header["y"] + header["height"] + 12
+    assert card.bounding_box()["y"] == pytest.approx(top, abs=1)
+    expect(card.locator("[data-preview-name]")).to_have_text("Премия")
+
+    dialog.locator("[name=color_id]").last.check()
+    assert name.bounding_box()["y"] < name_top
+    assert dialog.locator(".palette").evaluate("el => el.scrollTop > 0")
+    swatch = dialog.locator("input:checked + .swatch-color")
+    color = swatch.evaluate("el => getComputedStyle(el).backgroundColor")
+    assert color in gradient(icon)
+    expect(icon.locator("[data-preview-placeholder]")).to_be_visible()
+    expect(card).to_be_in_viewport(ratio=0.99)
+    assert card.bounding_box()["y"] == pytest.approx(top, abs=1)
+
+    select_icon(dialog, "finance-wallet")
+    expect(icon.locator("svg")).to_be_visible()
+    expect(icon.locator("path")).to_have_attribute("d", ICONS_BY_ID["finance-wallet"]["path"])
+    assert color in gradient(icon)
+    expect(card).to_be_in_viewport(ratio=0.99)
+    assert card.bounding_box()["y"] == pytest.approx(top, abs=1)
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("source_page", [seed_source], indirect=True)
 def test_source_duplicate_and_stale_draft_preserve_fields_on_mobile(source_page):
     page = source_page
     page.set_viewport_size({"width": 390, "height": 844})

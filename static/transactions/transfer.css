@@ -1,28 +1,24 @@
 .transfer [hidden] { display: none; }
-.transfer .modal-footer { grid-template-columns: 1fr 1.4fr; }
-.transfer .field { line-height: 1.35; }
 .transfer-accounts {
   display: grid;
   align-items: start;
-  gap: 16px;
-  grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+  gap: var(--form-gap);
+  grid-template-columns: minmax(0, 1fr) var(--control-height) minmax(0, 1fr);
 }
 .transfer [data-swap] {
-  margin-top: 29px;
+  margin-top: calc(1.5 * .875rem + var(--field-gap));
   padding: 0;
-  color: var(--primary);
-  background: var(--selected);
-  border: 1px solid var(--border);
 }
-.transfer [data-swap]:disabled { opacity: .5; }
-.transfer .expense-account .expense-field { gap: 7px; padding-inline: 8px; }
+@media (width > 760px) {
+  .transfer .expense-account .expense-field { padding-inline: 8px; }
+}
 .transfer .expense-account strong { font-size: .9rem; }
 .transfer .expense-amount .expense-field, .transfer-options:has(:checked) .expense-field { cursor: text; }
 .transfer :is([type=date], [type=time]) { cursor: pointer; }
 .transfer-entry {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--form-gap);
   align-items: start;
 }
 .transfer-entry > * { min-width: 0; }
@@ -31,9 +27,6 @@
   display: flex;
   justify-content: space-between;
   min-height: 0;
-  font-size: 15px;
-  font-weight: 800;
-  line-height: 1.35;
 }
 .transfer .choice input { position: absolute; right: 0; top: -3px; min-height: 0; }
 #transfer-fee-field { display: block; min-width: 0; }
@@ -48,8 +41,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding-inline: 18px;
+  gap: var(--card-gap);
+  padding-inline: var(--form-gap);
   font-size: 15px;
   font-weight: 800;
 }
@@ -66,13 +59,13 @@
 .transfer-preview {
   background: var(--panel);
   border-radius: 14px;
-  padding: 14px 18px;
+  padding: var(--form-gap);
 }
 .transfer-preview table {
   table-layout: fixed;
   border-collapse: collapse;
   width: 100%;
-  margin-top: 5px;
+  margin-top: var(--field-gap);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -85,6 +78,7 @@
 .transfer-preview th:first-child { text-align: left; }
 .transfer-preview thead th:first-child { width: 41%; }
 .transfer .transfer-preview table { margin-top: 0; }
+.transfer-account-label { display: none; }
 .transfer .transfer-preview :is(th, td) { padding-block: 3px; }
 .transfer .transfer-preview thead th:first-child { width: 40%; color: var(--text); }
 .transfer .transfer-preview tbody tr { border: 0; }
@@ -116,45 +110,49 @@
   font-size: 1.125rem;
 }
 .transfer-preview td.negative { color: var(--expense); }
-.transfer .errorlist { color: var(--expense); margin-top: 5px; }
-.transfer .expense-warning { padding: 10px; background: var(--panel); border-radius: 12px; }
+.transfer .expense-warning { padding: var(--form-gap); background: var(--panel); border-radius: 12px; }
 
 @media (max-width: 680px) {
-  .transfer-accounts { gap: 6px; }
-  .transfer .expense-account .expense-field {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-content: center;
-    gap: 0 4px;
-  }
-  .transfer .expense-account select { min-height: 0; }
-  .transfer .expense-account strong { grid-area: 2 / 1; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
-  .transfer .expense-account .expense-icon { display: none; }
-  .transfer .expense-account .expense-field > svg { grid-area: 1 / 2 / 3; }
-  .transfer-entry { gap: 10px; }
-  .transfer-total { padding-inline: 8px; }
-  .transfer-total output { font-size: 18px; }
+  .transfer-total { flex-wrap: wrap; }
+  .transfer-total output { margin-left: auto; font-size: 18px; }
   .transfer .expense-amount input { font-size: 20px; }
+}
+@media (max-width: 520px) {
+  .transfer .transfer-preview {
+    position: relative;
+    container-type: inline-size;
+  }
+  .transfer .transfer-preview h3 {
+    position: absolute;
+    top: var(--form-gap);
+    color: var(--text);
+    font-size: 1rem;
+  }
+  .transfer .transfer-preview table { margin-top: calc(1.25rem + var(--field-gap)); }
+  .transfer-account-label { display: inline; }
+  .transfer .transfer-preview thead th:first-child { width: 27%; color: var(--muted); }
+  .transfer .transfer-preview tbody :is(th, td) {
+    font-size: clamp(.8125rem, 5.2cqi, .9375rem);
+    line-height: 1.4;
+    vertical-align: middle;
+  }
+  .transfer .transfer-preview td { text-wrap: balance; }
+  .transfer .transfer-preview tbody tr { border-top: 1px solid var(--border); }
 }
 @media (max-width: 480px) {
   .transfer-entry .expense-field { padding-inline: 8px; gap: 4px; }
-  .transfer .transfer-entry :is(.expense-amount, .choice), .transfer-total { font-size: 14px; }
+  .transfer-total { font-size: 14px; }
   .transfer-entry b { font-size: 18px; }
-  .transfer h2 { font-size: clamp(18px, 5.6vw, 23px); }
-  .transfer .expense-account select, .transfer .expense-account strong { font-size: .875rem; }
-  .transfer-preview { padding: 12px; }
-  .transfer-preview h3 { font-size: 16px; }
+  .transfer-preview h3 { font-size: 14px; }
   .transfer-preview table { font-size: 14px; letter-spacing: -.025em; }
   .transfer-preview thead, .transfer .transfer-preview tbody th { font-size: 13px; }
   .transfer-preview th, .transfer-preview td { padding-block: 5px; }
   .transfer-preview [data-projected] { font-size: 15px; }
-  .transfer .modal-body { gap: 7px; }
-  .transfer .expense-field { height: 45px; }
 }
 @media (max-width: 360px) {
   .transfer-entry .expense-amount input, #transfer-fee-field input { font-size: 17px; }
-  .transfer .transfer-entry :is(.expense-amount, .choice) { font-size: 13px; }
-  .transfer-preview h3 { font-size: 14px; }
+  .transfer .transfer-entry :is(.expense-amount, .choice) { font-size: .8125rem; }
   .transfer-preview { padding-inline: 8px; }
-  .transfer .expense-account select, .transfer .expense-account strong { font-size: .8rem; }
+  .transfer-total { padding-inline: 8px; font-size: .8125rem; }
+  .transfer-total output { padding-inline: var(--field-gap); font-size: 1rem; }
 }

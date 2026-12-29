@@ -244,10 +244,11 @@ def test_mobile_forms_both_themes_and_keyboard(account_tabs, width):
         color.press("Space")
         expect(color).to_be_checked()
         expect(form.locator("[data-amount]")).to_have_text("9 999 999 999,99 ₽")
-        if width <= 390:
-            amount_box = form.locator("[name=opening_amount]").bounding_box()
-            date_box = form.locator("[name=opening_date]").bounding_box()
-            assert amount_box["y"] + amount_box["height"] <= date_box["y"]
+        amount = form.locator("[name=opening_amount]")
+        assert amount.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        amount_box = amount.bounding_box()
+        date_box = form.locator("[name=opening_date]").bounding_box()
+        assert amount_box["y"] + amount_box["height"] <= date_box["y"]
         expect(form.locator("[type=submit]")).to_be_enabled()
         assert_dialog_fits(page, form, width, height)
         settings = form.get_by_role("button", name="Доп. настройки")

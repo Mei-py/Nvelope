@@ -57,6 +57,8 @@
     select.addEventListener("change", () => jump(select.selectedIndex));
     trigger.addEventListener("click", () => {
       highlight(choices.find(button => button.dataset.icon === input.value));
+      // Let the dialog restore focus synchronously, before the next field is selected.
+      trigger.focus({ preventScroll: true });
       dialog.showModal();
       const choice = pending || choices[0];
       jump(sections.indexOf(choice.closest("section")));
@@ -85,7 +87,6 @@
     dialog.addEventListener("click", event => {
       if (event.target === dialog || event.target.closest(".icon-cancel")) dialog.close();
     });
-    dialog.addEventListener("close", () => trigger.focus());
     apply.addEventListener("click", () => {
       preview(pending.dataset.icon);
       dialog.close();

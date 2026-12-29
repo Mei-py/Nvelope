@@ -168,7 +168,7 @@ def check_history_geometry(page, width):
         assert hero["height"] == summary["height"]
         assert summary["x"] + summary["width"] < hero["x"]
     else:
-        assert hero["y"] >= summary["y"] + summary["height"]
+        assert summary["y"] - hero["y"] - hero["height"] == pytest.approx(18, abs=1)
     if width >= 1280:
         assert 260 <= hero["height"] <= 280
         assert 230 <= art["height"] <= 260
@@ -194,7 +194,10 @@ def check_history_geometry(page, width):
         assert expense < transfer < income
     for day in page.locator(".history-day").all():
         card = page.locator(".history-list") if width > 800 else day.locator("..")
-        assert day.bounding_box()["width"] == pytest.approx(card.bounding_box()["width"] - 2, abs=1)
+        inset = card.evaluate("node => parseFloat(getComputedStyle(node).paddingInlineStart)")
+        assert day.bounding_box()["width"] == pytest.approx(
+            card.bounding_box()["width"] - 2 - 2 * inset, abs=1
+        )
         net = day.locator("[data-day-net]")
         expect(net).to_be_visible()
         right = net.evaluate("node => node.getBoundingClientRect().right")
@@ -221,7 +224,10 @@ def check_layout(page, device, theme, state):
 @pytest.mark.parametrize("device", ["desktop", "mobile"])
 def test_history_layout_filters_and_reset(owner, april, history_page, theme, device):
     page, url = history_page
-    widths, height = ((320, 800, 390), 844) if device == "mobile" else ((801, 1024, 1440), 900)
+    if device == "mobile":
+        widths, height = (320, 560, 800, 390), 844
+    else:
+        widths, height = (801, 860, 861, 1024, 1440), 900
     page.goto(url)
     expect(page.locator("html")).to_have_attribute("data-theme", theme)
     rows = page.locator("[data-row]")
@@ -243,6 +249,20 @@ def test_history_layout_filters_and_reset(owner, april, history_page, theme, dev
     check_layout(page, device, theme, "collapsed")
     page.locator("[data-toggle-filters]").click()
     form = page.locator("#history-form")
+    if device == "mobile":
+        for width in (320, 560, 390):
+            page.set_viewport_size({"width": width, "height": height})
+            kind, account, label, low, high, reset = [
+                node.bounding_box()
+                for node in form.locator("#history-filters :is(select, input, [data-reset])").all()
+            ]
+            assert kind["y"] == account["y"] < label["y"] < low["y"] == high["y"] < reset["y"]
+            assert kind["x"] == label["x"] == low["x"] == reset["x"]
+            assert account["x"] == pytest.approx(high["x"], abs=1)
+            for box in (kind, account, low, high):
+                assert box["width"] == pytest.approx((label["width"] - 12) / 2, abs=1)
+            assert reset["width"] == label["width"]
+            assert form.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
     form.locator("[name=kind]").select_option("expense")
     expect(rows).to_have_count(3)
     form.locator("[name=account]").select_option(str(april.pk))

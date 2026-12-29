@@ -4,9 +4,7 @@
     {% csrf_token %}
     <div class="modal-header">
       <h2 id="reconciliation-title">Сверить баланс</h2>
-      <button type="button" class="modal-close" aria-label="Закрыть" data-close>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
-      </button>
+      <button type="button" class="modal-close" aria-label="Закрыть" data-close>×</button>
     </div>
     <div class="modal-body">
       <div class="field expense-account">
@@ -34,14 +32,14 @@
         Разница <strong data-reconciliation-difference>—</strong>
       </div>
       <div class="reconciliation-actions" hidden>
-        <button type="button" data-reconciliation-add aria-controls="reconciliation-actions" aria-expanded="false">
+        <button type="button" class="btn btn-secondary" data-reconciliation-add aria-controls="reconciliation-actions" aria-expanded="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>
           Добавить операцию
         </button>
         <div id="reconciliation-actions" hidden>
-          <button type="button" data-reconciliation-entry="expense">Расход</button>
-          <button type="button" data-reconciliation-entry="income">Доход</button>
-          <button type="button" data-reconciliation-entry="transfer">Перевод</button>
+          <button type="button" class="btn btn-quick" data-reconciliation-entry="expense">Расход</button>
+          <button type="button" class="btn btn-quick btn-secondary" data-reconciliation-entry="income">Доход</button>
+          <button type="button" class="btn btn-quick btn-secondary" data-reconciliation-entry="transfer">Перевод</button>
         </div>
         <div class="field">
           <input id="reconciliation-comment" class="expense-comment" type="text" name="comment"

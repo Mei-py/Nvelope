@@ -1,7 +1,3 @@
 .income .expense-amount .expense-field { color: var(--income); }
-.income .modal-footer { grid-template-columns: 1fr 1.4fr; }
 .income .income-excluded { color: var(--muted); }
 .income [data-without-source] { width: 100%; }
-@media (max-width: 620px) {
-  .income .modal-footer { grid-template-columns: 1fr 1.5fr; }
-}

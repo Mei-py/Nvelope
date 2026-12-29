@@ -1,17 +1,8 @@
 html:has(.modal[open]) { overflow: hidden; }
 .modal {
   width: min(32rem, 96vw);
-  max-width: none;
-  max-height: none;
-  padding: 0;
-  color: var(--text);
-  background: var(--surface);
-  border: 2px solid #55e8bf;
-  border-radius: 20px;
-  box-shadow: 0 12px 40px #06192e30;
-  --space: clamp(14px, 4vw, 26px);
+  --space: var(--dialog-padding);
 }
-.modal::backdrop { background: rgb(8 30 55 / 42%); }
 .modal form {
   display: flex;
   flex-direction: column;
@@ -22,20 +13,122 @@ html:has(.modal[open]) { overflow: hidden; }
   flex: none;
   align-items: center;
   justify-content: space-between;
-  padding: 12px var(--space);
-  gap: 10px;
+  padding: var(--dialog-bar-padding) var(--space);
+  gap: var(--action-gap);
 }
-.modal-close, .toast button { font-size: 1.5rem; min-width: 44px; }
+.modal-header { min-width: 0; border-bottom: 1px solid var(--border); }
+.modal .card-surface { padding: var(--form-gap); }
+.modal-header > h2, .modal-body > h2 {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: var(--dialog-title-font);
+  letter-spacing: -.03em;
+}
+.modal-close { flex: none; padding: 0; min-height: var(--control-height); line-height: 1.25; }
+.modal-close, .toast button { font-size: 1.5rem; min-width: var(--control-height); }
 .modal-body {
   display: grid;
-  gap: 14px;
+  gap: var(--form-gap);
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 8px var(--space);
-  scroll-padding: 12px;
+  padding: var(--form-gap) var(--space);
+  scroll-padding: var(--form-gap);
 }
-.modal-footer { padding-block: 18px; }
-.modal-footer .btn { flex: 1 1 auto; padding-inline: 8px; }
+.modal-footer {
+  justify-content: flex-end;
+  border-top: 1px solid var(--border);
+}
+.modal-footer .btn {
+  min-width: var(--action-width);
+  max-width: 100%;
+  padding-inline: 8px;
+}
+/* Account and catalogue editors share equal columns and a single divider. */
+.appearance-editor { width: min(930px, 96vw); }
+@media (width > 760px) {
+  .appearance-editor:not([data-kind="child"]) .editor-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+    column-gap: var(--space);
+    align-items: stretch;
+  }
+  .appearance-editor:not([data-kind="child"]) .editor-columns::before {
+    content: "";
+    grid-area: 1 / 2;
+    background: var(--border);
+  }
+  .appearance-editor:not([data-kind="child"]) .editor-fields {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--form-gap);
+    min-width: 0;
+  }
+  .editor-design { grid-area: 1 / 3; min-width: 0; }
+  .appearance-editor:not([data-kind="child"]) .editor-preview { margin-top: auto; }
+  .appearance-editor:not([data-kind="child"]) .editor-preview h3 {
+    display: flex;
+    align-items: center;
+    min-height: var(--control-height);
+  }
+}
+@media (max-width: 760px) {
+  .appearance-editor { width: calc(100% - 20px); }
+  .modal-footer .btn { flex: 1 1 auto; min-width: 0; }
+
+  /* Keep the same preview in view while the fields and palette scroll below it. */
+  .modal form:has(.live-preview) { --preview-height: 60px; }
+  .modal-body:has(.live-preview) {
+    padding-top: 0;
+    scroll-padding-top: calc(var(--preview-height) + 2 * var(--form-gap));
+  }
+  .modal-body .live-preview {
+    order: -1;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    padding-block: var(--form-gap) var(--card-gap);
+    margin-bottom: calc(-1 * var(--card-gap));
+  }
+  /* Cover the full scrollport, including focus rings outside the field edges. */
+  .live-preview::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(-1 * var(--space));
+    z-index: -1;
+    background: var(--surface);
+  }
+  .live-preview .card-surface {
+    padding: var(--card-gap) var(--form-gap);
+    min-height: var(--preview-height);
+  }
+  .live-preview :is([data-preview-name], [data-name], [data-description]) {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .live-preview h3, .preview-heading h3 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 760px) and (max-height: 480px) {
+  .modal form:has(.live-preview) {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-top: calc(var(--preview-height) + 2 * var(--form-gap));
+  }
+  .modal-body:has(.live-preview) { flex: none; overflow: visible; }
+}
+@media (max-height: 360px) {
+  /* A pinned title and two action rows can leave less than one field visible. */
+  .modal form { overflow-y: auto; overscroll-behavior: contain; }
+  .modal-body { flex: none; overflow: visible; }
+}
 .modal [aria-busy=true] button { cursor: wait; }
 .modal [aria-busy=true] [type=submit]::before {
   content: "";
@@ -49,11 +142,14 @@ html:has(.modal[open]) { overflow: hidden; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .confirm { width: min(26rem, 96vw); }
-.confirm .modal-body { text-align: center; padding-top: var(--space); gap: 8px; }
-.confirm .modal-close { position: absolute; right: 8px; top: 8px; }
+.confirm .modal-body { text-align: center; padding-top: var(--space); }
+.confirm .modal-close, .modal > form > .modal-close {
+  position: absolute;
+  right: var(--action-gap);
+  top: var(--action-gap);
+}
 .confirm svg { justify-self: center; width: 36px; height: 36px; color: var(--warning); }
 .delete-icon, .feedback-error { color: var(--expense); }
-.btn-delete { background: #983054; color: white; }
 .feedback-warning {
   color: var(--text);
   background: var(--surface);
@@ -75,7 +171,7 @@ html:has(.modal[open]) { overflow: hidden; }
   border-radius: 14px;
   box-shadow: 0 4px 20px #06192e30;
 }
-.toast:not([hidden]) { display: flex; align-items: center; gap: 10px; }
+.toast:not([hidden]) { display: flex; align-items: center; gap: var(--action-gap); }
 .toast [role=status] { color: inherit; margin: 0; font-weight: 700; }
 .toast svg { color: #00754f; }
 .toast::after {

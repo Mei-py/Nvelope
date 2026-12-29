@@ -242,6 +242,56 @@ def test_income_settings_keep_fields_still_without_transient_scroll(open_income,
 
 
 @pytest.mark.browser
+@pytest.mark.parametrize("count", [0, 1, 2, 3])
+def test_income_source_shortcut_layout(open_income, account, count):
+    for name in ["Аванс", "Премия", "Оклад"][:count]:
+        source(account, name)
+    with open_income(mobile=True) as (page, dialog):
+        shortcuts = dialog.locator(".expense-tiles button")
+        expect(shortcuts).to_have_count(count)
+        for width in (320, 390, 1366):
+            page.set_viewport_size({"width": width, "height": 844})
+            section = dialog.locator(".entry-choice").bounding_box()
+            picker = button(dialog, "Все источники").bounding_box()
+            if count or width <= 760:
+                assert picker["x"] + picker["width"] == pytest.approx(
+                    section["x"] + section["width"], abs=1
+                )
+            if width > 760:
+                for tile in shortcuts.all():
+                    box = tile.bounding_box()
+                    assert box["y"] == picker["y"]
+                    assert box["height"] == picker["height"]
+                if count:
+                    assert shortcuts.first.bounding_box()["x"] == section["x"]
+                continue
+            expect(dialog.locator("[name=account_id]")).to_have_css("padding-left", "12px")
+            heading = dialog.locator(".entry-choice h3").bounding_box()
+            assert picker["y"] + picker["height"] / 2 == pytest.approx(
+                heading["y"] + heading["height"] / 2, abs=1
+            )
+            if not count:
+                continue
+            row = dialog.locator(".expense-tiles").bounding_box()
+            assert picker["y"] + picker["height"] <= row["y"]
+            assert row["width"] == pytest.approx(section["width"], abs=1)
+            tile_width = (row["width"] - (count - 1) * 8) / count
+            for index, tile in enumerate(shortcuts.all()):
+                expect(tile).to_have_css("border-radius", "12px")
+                left = row["x"] + index * (tile_width + 8)
+                assert tile.bounding_box() == pytest.approx(
+                    row | {"x": left, "width": tile_width}, abs=1
+                )
+                icon = tile.locator(".expense-icon").bounding_box()
+                label = tile.locator("span:last-child").bounding_box()
+                if count == 1:
+                    assert row["height"] == 44
+                    assert icon["x"] + icon["width"] < label["x"]
+                else:
+                    assert icon["y"] + icon["height"] < label["y"]
+
+
+@pytest.mark.browser
 def test_mobile_optional_source_and_lost_response(open_income, account):
     account.include_in_budget = False
     account.save(update_fields=["include_in_budget"])

@@ -2,9 +2,9 @@
 {% load static tz account_display %}
 
 {% block styles %}
-  <link rel="stylesheet" href="{% static 'accounts/archive.css' %}?v=sections">
-  <link rel="stylesheet" href="{% static 'accounts/lifecycle.css' %}">
-  <script defer src="{% static 'accounts/lifecycle.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'accounts/archive.css' %}?v=ui-020-2">
+  <link rel="stylesheet" href="{% static 'accounts/lifecycle.css' %}?v=ui-020-2">
+  <script defer src="{% static 'accounts/lifecycle.js' %}?v=ui-020-2"></script>
 {% endblock %}
 
 {% block heading_actions %}
@@ -17,8 +17,8 @@
 {% block content %}
   {% if archived_accounts %}
     {% timezone budget.timezone %}
-    <table class="archive-list" aria-label="Архив счетов">
-      <thead>
+    <table class="card-surface archive-list" aria-label="Архив счетов">
+      <thead class="list-heading">
         <tr>
           <th scope="col">Счёт</th>
           <th scope="col">Банк</th>

@@ -1,34 +1,26 @@
-main.wrap { width: min(94%, 1512px); }
-.heading { gap: 12px; }
 .heading h1 { order: 1; width: 100%; }
 .archive-back {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
+  gap: var(--action-gap);
+  min-height: var(--control-height);
   color: var(--primary);
   text-decoration: none;
 }
 .archive-back:hover { text-decoration: underline; }
 .archive-list {
-  background: var(--surface);
   width: 100%;
-  margin-bottom: 32px;
-  padding: 0 clamp(16px, 2vw, 32px);
-  border: 1px solid var(--border);
-  border-radius: 22px;
-  box-shadow: var(--card-shadow);
+  margin-bottom: var(--section-row-gap);
   border-spacing: 0;
   text-align: left;
   font-weight: 600;
 }
-[data-theme=dark] .archive-list, [data-theme=dark] .archive-list tbody tr {
-  border-color: var(--primary);
-}
-.archive-list :is(td, th) { padding: 18px 14px 18px 0; }
+.archive-list :is(td, th) { padding: var(--form-gap) var(--form-gap) var(--form-gap) 0; }
 .archive-list :is(td, th):last-child { text-align: right; padding-right: 0; }
 .archive-list tbody :is(td, th) { border-top: 1px solid var(--border); }
-.archive-list th { font-size: 1.125rem; font-weight: 800; }
+.archive-list tbody th { font-size: 1.125rem; font-weight: 800; }
+.archive-list thead th { padding-top: 0; }
+.archive-list tbody tr:last-child :is(td, th) { padding-bottom: 0; }
 .archive-list thead svg { vertical-align: middle; }
 .archive-list tbody th { width: 30%; }
 .archive-list tbody tr { position: relative; }
@@ -37,7 +29,7 @@ main.wrap { width: min(94%, 1512px); }
 .archive-history:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 3px; }
 .archive-detail { width: 18%; }
 .archive-list th, .archive-detail { overflow-wrap: anywhere; }
-.archive-account { display: flex; gap: 14px; align-items: center; }
+.archive-account { display: flex; gap: var(--card-gap); align-items: center; }
 .archive-icon {
   display: grid;
   place-items: center;
@@ -55,13 +47,8 @@ main.wrap { width: min(94%, 1512px); }
 .archive-restore {
   position: relative;
   z-index: 1;
-  color: var(--primary);
-  border-color: currentColor;
-  border-radius: 24px;
 }
-.archive-restore:enabled:hover { background: var(--nav); }
 @media (max-width: 900px) {
-  .heading { gap: 6px; }
   .archive-list {
     display: block;
     background: none;
@@ -76,16 +63,15 @@ main.wrap { width: min(94%, 1512px); }
     display: grid;
     background: var(--surface);
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 10px;
+    gap: var(--card-gap);
     align-items: center;
-    padding: 14px;
+    padding: var(--card-padding);
     border: 1px solid var(--border);
-    border-radius: 18px;
+    border-radius: var(--card-radius);
     box-shadow: var(--card-shadow);
   }
   .archive-list tbody :is(td, th) { padding: 0; border: 0; }
   .archive-list tbody th { width: auto; grid-column: 1 / -1; }
-  .archive-account { gap: 10px; }
   .archive-icon { width: 48px; height: 48px; border-radius: 14px; }
   .archive-icon svg { width: 28px; height: 28px; }
   .archive-meta { display: block; font-size: .875rem; font-weight: 600; color: var(--muted); }
@@ -95,10 +81,9 @@ main.wrap { width: min(94%, 1512px); }
     overflow-wrap: anywhere;
     font-size: .875rem;
     padding: 6px 12px;
-    gap: 6px;
   }
   .archive-restore svg { width: 20px; height: 20px; }
 }
 @media (min-width: 390px) and (max-width: 900px) {
-  .archive-list time { margin-left: 58px; }
+  .archive-list time { margin-left: calc(48px + var(--card-gap)); }
 }

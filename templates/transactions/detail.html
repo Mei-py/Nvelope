@@ -26,6 +26,7 @@
           <label class="field{% if kind != 'transfer' %} detail-wide{% endif %}">{% if kind == "transfer" %}Откуда{% else %}Счёт{% endif %}
             <span class="control">
               <select name="account_id" required>
+                <button type="button"><selectedcontent></selectedcontent></button>
                 {% for account in accounts %}
                   <option value="{{ account.pk }}"{% if account.pk == movement.account_id %} selected{% endif %}>{{ account.name }}</option>
                 {% endfor %}
@@ -36,6 +37,7 @@
             <label class="field">Куда
               <span class="control">
                 <select name="destination_id" required>
+                  <button type="button"><selectedcontent></selectedcontent></button>
                   {% for account in accounts %}
                     <option value="{{ account.pk }}"{% if account.pk == destination_id %} selected{% endif %}>{{ account.name }}</option>
                   {% endfor %}
@@ -54,6 +56,7 @@
           <label class="field">Категория
             <span class="control">
               <select name="category_id" required>
+                <button type="button"><selectedcontent></selectedcontent></button>
                 {% for category in categories %}
                   <option value="{{ category.pk }}"{% if category.pk == category_id %} selected{% endif %}>{% if category.parent_id %}{{ category.parent.name }} · {% endif %}{{ category.name }}{% if category.archived_at %} (архив){% endif %}</option>
                 {% endfor %}
@@ -64,6 +67,7 @@
           <label class="field">Источник дохода
             <span class="control">
               <select name="income_source_id">
+                <button type="button"><selectedcontent></selectedcontent></button>
                 <option value="">Без источника</option>
                 {% for source in sources %}
                   <option value="{{ source.pk }}"{% if source.pk == movement.income_source_id %} selected{% endif %}>{{ source.name }}{% if source.archived_at %} (архив){% endif %}</option>

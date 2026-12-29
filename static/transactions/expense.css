@@ -3,61 +3,47 @@
   --selected: #ddf8f2;
   --panel: #f4f9fd;
   width: min(702px, 96vw);
-  border-color: var(--stroke);
-  border-radius: 24px;
   line-height: 1.35;
 }
 [data-theme="dark"] .expense {
   --stroke: var(--primary);
   --selected: #133f45;
   --panel: #142a3e;
-  --border: #416478;
-  --expense: #ff87a7;
 }
-.expense::backdrop { background: rgb(13 32 55 / 52%); }
-[data-theme="dark"] .expense::backdrop { background: rgb(2 13 22 / 58%); }
 .expense [hidden] { display: none; }
-.expense :is(h2,h3,p) { margin: 0; }
-.expense :is(h2,h3) { font-weight: 800; line-height: 1.25; letter-spacing: -.03em; }
-.expense h2 { font-size: 26px; }
-.expense h3 { font-size: 17px; }
-.expense button { font-weight: 800; line-height: 1.25; }
+.expense p { margin: 0; }
+.expense h3 { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.25; letter-spacing: -.03em; }
 .expense button:disabled { cursor: not-allowed; }
-.expense .modal-header { padding-block: 18px 4px; }
-.expense .modal-close { padding: 0; margin-right: -10px; }
-.expense .modal-close svg { width: 25px; height: 25px; }
-.expense .modal-body { display: flex; flex-direction: column; gap: 15px; }
+.expense .modal-body { display: flex; flex-direction: column; }
 .expense .modal-body > * { flex: none; min-width: 0; }
-.expense-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.expense-settings-toggle { align-self: flex-end; margin-block: -7px; }
+.expense-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--form-gap); }
 .movement-settings { grid-template-columns: 184px 136px 1fr; min-height: 0; align-content: start; }
 .movement-settings :is(.expense-comment, .errorlist) { grid-column: 1 / -1; }
-.expense label { font-size: 15px; font-weight: 800; }
+.expense label { font-size: .875rem; font-weight: 700; line-height: 1.5; }
 .expense input { appearance: none; }
 .expense :is(input, select) {
   color: inherit;
   font: 650 16px/1.35 var(--font-ui);
-  min-height: 44px;
+  min-height: 0;
   min-width: 0;
   width: 100%;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--control-radius);
   background: transparent;
   padding: 0;
 }
 .expense input::placeholder { color: var(--muted); opacity: 1; }
-.expense-field, .expense input:is(.expense-comment, [type=search]) {
+.expense .expense-field, .expense input:is(.expense-comment, [type=search]) {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 48px;
-  padding: 0 13px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  gap: var(--action-gap);
+  height: var(--control-height);
+  padding: 0 12px;
+  border: 1px solid var(--muted);
+  border-radius: var(--control-radius);
 }
-.expense-field { margin-top: 7px; }
-.expense :is(button, a):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.expense-amount .expense-field { gap: 7px; }
+.expense-field { margin-top: var(--field-gap); }
+.expense-field > :is(input, select) { height: 100%; }
 .expense-amount input {
   text-align: right;
   font-size: 26px;
@@ -67,7 +53,7 @@
   caret-color: var(--primary);
 }
 .expense-amount b { font-size: 23px; font-weight: 800; }
-.expense-date .expense-field { gap: 8px; padding-right: 0; }
+.expense-date .expense-field { padding-right: 0; }
 .expense-date input[type=date] { position: relative; }
 .expense-date input[type=date]::-webkit-calendar-picker-indicator {
   position: absolute;
@@ -85,35 +71,33 @@
 .entry-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: var(--form-gap);
   align-items: end;
 }
 .entry-row .expense-account strong { font-size: 14px; }
 .entry-row .expense-account select { min-width: 0; }
 .entry-choice h3 span { color: var(--muted); font-size: 14px; font-weight: 500; }
-.entry-shortcuts, .expense-tiles { display: flex; gap: 10px; min-width: 0; }
-.entry-shortcuts { margin-top: 9px; }
+.entry-shortcuts, .expense-tiles { display: flex; gap: var(--action-gap); min-width: 0; }
+.entry-shortcuts { margin-top: var(--field-gap); }
 .entry-shortcuts button {
-  min-height: 48px;
-  gap: 5px;
+  gap: var(--field-gap);
   padding-inline: 8px;
-  border: 1px solid var(--border);
   font-size: 14px;
   letter-spacing: -.03em;
 }
 .expense-tiles { flex: 1; }
 .expense [data-create][inert] { visibility: hidden; }
-.expense-tiles button { min-width: 0; flex: 1 1 0; max-width: 185px; gap: 8px; font-size: 15px; }
+.expense-tiles button { min-width: 0; flex: 1 1 0; max-width: 185px; border: 1px solid var(--border); font-size: 15px; }
 .expense-tiles button span:last-child {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.expense-all { color: var(--primary); background: var(--panel); flex: none; min-width: 84px; }
+.expense-all { flex: none; min-width: 84px; }
 .expense-all svg { width: 16px; }
 .expense-all[aria-expanded=true] svg { transform: rotate(180deg); }
 .entry-shortcuts button:is(:hover, [aria-expanded=true]) { border-color: var(--primary); }
-.expense-settings-toggle { padding: 0; color: var(--primary); font-size: 14px; gap: 4px; }
+.expense-settings-toggle { align-self: flex-end; padding: 0; color: var(--primary); font-size: 14px; gap: 4px; }
 
 /* Anchor the title and keep the footer within the viewport. */
 .modal:has(.movement-settings) {
@@ -157,21 +141,21 @@
 }
 :is(.entry-row, .entry-choice) .expense-icon { width: 28px; height: 28px; border-radius: 9px; }
 :is(.entry-row, .entry-choice) .expense-icon svg { width: 18px; height: 18px; stroke-width: 2; }
-.expense-warning { display: flex; flex-wrap: wrap; gap: 6px; }
+.expense-warning { display: flex; flex-wrap: wrap; gap: var(--action-gap); }
 .entry-picker {
   position: fixed;
   inset: auto;
   margin: 0;
   background: var(--surface);
   color: var(--text);
-  padding: 10px;
+  padding: var(--form-gap);
   border: 1px solid var(--border);
   border-radius: 14px;
   box-shadow: 0 8px 26px #06192e24;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.entry-picker:popover-open { display: flex; flex-direction: column; gap: 8px; }
+.entry-picker:popover-open { display: flex; flex-direction: column; gap: var(--action-gap); }
 .entry-picker > :not(.expense-results) { flex: none; }
 .entry-picker.bottom-sheet {
   border-radius: 20px 20px 0 0;
@@ -181,22 +165,21 @@
   .entry-picker:popover-open { animation: reveal-choices 150ms ease-out; }
   @keyframes reveal-choices { from { opacity: 0; } to { opacity: 1; } }
 }
-.entry-picker input[type=search] { margin: 0; height: 44px; }
+.entry-picker input[type=search] { margin: 0; }
 .entry-empty { padding-block: 10px; text-align: center; color: var(--muted); }
 .expense-results {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-  max-height: 152px;
-  min-height: 44px;
+  gap: var(--action-gap);
+  max-height: calc(3 * var(--control-height) + 2 * var(--action-gap));
+  min-height: var(--control-height);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 .expense-results:empty { display: none; }
 .expense-results button {
-  min-height: 48px;
   justify-content: flex-start;
-  padding: 6px 8px;
+  padding: 2px 8px;
   font-size: 14px;
   font-weight: 700;
   overflow-wrap: anywhere;
@@ -223,10 +206,10 @@
 }
 .expense-account strong { font-weight: 750; white-space: nowrap; }
 .expense-account svg { pointer-events: none; }
-.expense input.expense-comment { height: 44px; font-weight: 500; }
+.expense input.expense-comment { font-weight: 500; }
 
 .expense-preview, .expense-balances { display: flex; justify-content: space-between; align-items: center; }
-.expense-preview { background: var(--panel); border-radius: 14px; padding: 15px 19px; gap: 8px; flex-wrap: wrap; }
+.expense-preview { background: var(--panel); border-radius: 14px; padding: var(--form-gap); gap: var(--card-gap); flex-wrap: wrap; }
 .expense-balances { gap: 20px; text-align: right; font-variant-numeric: tabular-nums; flex-wrap: wrap; }
 .expense-balances div { display: grid; gap: 3px; overflow-wrap: anywhere; }
 .expense-balances span { font-size: 13px; font-weight: 650; color: var(--muted); }
@@ -234,7 +217,7 @@
 .expense-balances [data-projected] { font-weight: 800; font-size: 21px; }
 .expense-balances svg { margin-top: 17px; width: 22px; height: 22px; color: var(--primary); }
 .expense-warning p { width: 100%; }
-.expense-warning button { flex: auto; font-size: 14px; }
+.expense-warning button { flex: auto; }
 .expense .negative, .expense [role=alert] { color: var(--expense); }
 .expense-warning [role=alert] { color: var(--warning); }
 .expense p { font-weight: 700; font-size: 14px; }
@@ -245,15 +228,10 @@
   outline-offset: -2px;
 }
 
-.expense .modal-footer {
+.modal-footer:has(.expense-again) {
   display: grid;
-  grid-template-columns: 1fr 2fr 1.3fr;
-  padding-block: 12px 23px;
+  grid-template-columns: var(--action-width) calc(2 * var(--action-width)) var(--action-width);
 }
-.expense .modal-footer .btn { font-size: 15px; padding: 6px; min-height: 46px; }
-.expense .modal-footer .expense-save { font-size: 16px; }
-.expense .btn-secondary { color: var(--primary); border-color: var(--primary); }
-#expense-dialog .modal-footer:not(:has(.expense-again)) { grid-template-columns: 1fr 1.5fr; }
 .expense-again { grid-area: 1 / 2; }
 .expense [aria-busy=true] [type=submit]::before { content: none; }
 .expense [aria-busy=true] h2::after {
@@ -271,54 +249,109 @@
   .expense [aria-busy=true] h2::after { animation: none; }
 }
 
+@media (max-width: 760px) {
+  /* Keep the native select under the chevron so the whole field opens the picker. */
+  .expense-account .expense-field { padding-inline: 0; --chevron-space: 22px; }
+  .expense-account :is(.expense-icon, strong) { display: none; }
+  .expense-account select {
+    padding-inline: 12px var(--chevron-space);
+    font-size: .875rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  /* The built-in base-select label can paint over the select's end padding. */
+  @supports (appearance: base-select) and (anchor-scope: --account-field) {
+    .expense-account select {
+      mask-image: linear-gradient(to left, transparent var(--chevron-space), black calc(var(--chevron-space) + var(--field-gap)));
+    }
+    .expense-account select:not([multiple], [size]) option { padding-inline: 4px; gap: 4px; }
+  }
+  .expense-account .expense-field > svg { position: absolute; right: 4px; width: 18px; height: 18px; }
+
+  .expense-tiles { flex-wrap: wrap; }
+  .expense-tiles:has(> button:nth-child(4)) button {
+    flex-basis: calc((100% - var(--action-gap)) / 2);
+  }
+  .expense-tiles:has(> button:nth-child(5)) button {
+    flex-basis: calc((100% - 2 * var(--action-gap)) / 3);
+  }
+  /* Reserve the full row for names and put the picker beside its heading. */
+  .entry-choice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--action-gap);
+    margin-top: calc(-1 * var(--field-gap));
+  }
+  .entry-shortcuts { display: contents; }
+  .entry-shortcuts .expense-all {
+    grid-area: 1 / 2;
+    min-width: var(--control-height);
+    padding: 0;
+    background: none;
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--primary);
+    gap: 4px;
+  }
+  .entry-shortcuts .expense-all svg { color: inherit; width: 17px; }
+  .expense-tiles { grid-area: 2 / 1 / auto / -1; }
+  .expense-tiles button {
+    flex-direction: column;
+    max-width: none;
+    min-height: 68px;
+    padding: var(--field-gap) 2px;
+    gap: 4px;
+    border-radius: var(--control-radius);
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .expense-tiles button span:last-child { max-width: 100%; }
+  .expense-tiles button:only-child {
+    flex-direction: row;
+    justify-content: flex-start;
+    min-height: var(--control-height);
+    padding-inline: var(--form-gap);
+    gap: var(--card-gap);
+    font-size: .875rem;
+  }
+  .expense-tiles button:only-child[aria-pressed=true]::after {
+    content: "✓" / "";
+    color: var(--primary);
+    margin-left: auto;
+  }
+  .entry-choice ~ .expense-settings-toggle { margin-block: calc(-1 * var(--field-gap)); }
+}
+@media (width > 760px) {
+  .expense-tiles:has(> button:nth-child(4)) button {
+    font-size: .875rem;
+    padding-inline: var(--field-gap);
+  }
+}
+
 @media (max-width: 620px) {
-  .expense { --space: 16px; border-radius: 20px; }
-  .expense .modal-header { padding-block: 12px 1px; }
-  .expense h2 { font-size: 23px; }
-  .expense-pair { grid-template-columns: 1fr; gap: 12px; }
-  .movement-settings { grid-template-columns: minmax(0, 184px) minmax(0, 136px) 1fr; }
-  .expense .modal-body { gap: 11px; }
-  .entry-row { gap: 8px; }
-  .entry-row label { font-size: 14px; }
-  .entry-row .expense-field { padding-inline: 8px; gap: 5px; }
+  .expense-pair { grid-template-columns: minmax(0, 1fr); }
+  .movement-settings { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+  .entry-row .expense-amount .expense-field { padding-inline: 8px; gap: 5px; }
   .entry-row .expense-amount input { font-size: 20px; }
   .entry-row .expense-amount b { font-size: 18px; }
   .entry-choice h3 span { font-size: 12px; }
-  .entry-shortcuts, .expense-tiles { gap: 5px; }
-  .entry-shortcuts .expense-all { min-width: 52px; padding-inline: 5px; font-size: 13px; }
-  .expense-tiles button { flex-direction: column; min-height: 68px; padding: 6px 2px; gap: 4px; font-size: 13px; }
-  .expense-tiles button span:last-child { max-width: 100%; }
-  .entry-picker { padding: 8px; }
   .expense-results { grid-template-columns: 1fr; }
-  .entry-row .expense-account .expense-field {
-    padding-inline: 8px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: 1fr 1fr;
-    gap: 0 4px;
-  }
-  .entry-row .expense-account .expense-icon { display: none; }
-  .entry-row .expense-account select { min-height: 0; height: 100%; font-size: 14px; }
-  .entry-row .expense-account strong { font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
-  .entry-row .expense-account svg { grid-area: 1 / 2 / 3; }
-  .expense-field { margin-top: 5px; }
-  .expense-preview { display: grid; gap: 7px; justify-content: stretch; padding: 13px 15px; }
+  .expense-preview { display: grid; justify-content: stretch; }
   .expense-preview h3 { font-size: 16px; }
-  .expense-balances { gap: 5px; }
+  .expense-balances { gap: var(--card-gap); }
   .expense-balances div:first-child { text-align: left; }
   .expense-balances strong, .expense-balances [data-projected] { font-size: 18px; }
-  .expense .modal-footer { grid-template-columns: 1fr 1.5fr; gap: 8px; padding-block: 6px 17px; }
-  .expense .modal-footer .btn { font-size: 14px; }
+  .modal-footer:has(.expense-again) { grid-template-columns: 1fr 1fr; }
   .expense-again { grid-area: 2 / 1 / auto / -1; }
 }
 @media (max-width: 360px) {
-  .expense { --space: 10px; }
-  .expense h2 { font-size: 21px; }
   .expense-tiles button { font-size: 12px; }
   .entry-row label { font-size: 12px; }
   .entry-row .expense-amount input { font-size: 17px; }
   .entry-choice h3 span { font-size: 11px; }
-  .expense-account .expense-field, .expense-date .expense-field { padding-left: 7px; gap: 4px; }
-  .expense-account strong { font-size: 13px; }
-  .expense-date input, .expense-account select { font-size: 14px; }
+  .expense-account select { font-size: .8125rem; }
+  .expense-date .expense-field { padding-left: 7px; gap: 4px; }
+  .expense-date input { font-size: 14px; }
 }

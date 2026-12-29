@@ -3,24 +3,9 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--section-row-gap) var(--section-column-gap);
 }
-.summary-grid .card {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  padding: 16px clamp(16px, 2vw, 28px);
-  overflow-wrap: anywhere;
-}
-.summary-grid h2 {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: clamp(1.25rem, 1.9vw, 1.625rem);
-  font-weight: 800;
-  line-height: 1.25;
-}
 .summary-grid .summary-banner {
   container-type: inline-size;
   grid-template-rows: 1fr auto;
-  --action-gap: 8px;
   padding: 0;
   gap: 0;
 }
@@ -29,11 +14,11 @@
   display: grid;
   justify-items: start;
   align-content: center;
-  gap: 8px;
+  gap: var(--card-gap);
   padding: 16px 47% 16px 5%;
   min-height: clamp(120px, 30cqw, 208px);
   background: linear-gradient(110deg, var(--banner-start), var(--banner-end));
-  border-radius: 17px;
+  border-radius: calc(var(--card-radius) - 1px);
   color: var(--banner-text);
 }
 .summary-balance img {
@@ -48,7 +33,9 @@
   object-position: center bottom;
 }
 .home-balance img {
-  /* The first column of 18-savings.png contains a stray green line. */
+  /* Keep the clip against the artwork, even when its height limits the painted width. */
+  width: auto;
+  max-width: 47%;
   clip-path: inset(0 0 0 1%);
 }
 .summary-actions {
@@ -62,20 +49,18 @@
 .account-actions { grid-template-columns: 1.1fr .85fr 1.3fr; }
 @container (max-width: 500px) {
   /* Reserve the height of the second button row used on Home and Accounts. */
-  .history-banner .summary-balance { min-height: calc(max(120px, 30cqw) + 44px + var(--action-gap)); }
+  .history-banner .summary-balance { min-height: calc(max(120px, 30cqw) + var(--control-height) + var(--action-gap)); }
   .summary-actions { padding: 10px; }
   .summary-actions svg { width: 18px; height: 18px; }
   .home-actions, .account-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .account-actions .create-account { grid-column: 1 / -1; }
 }
 @container (max-width: 390px) {
-  .summary-balance, .summary-actions { --action-gap: 5px; }
   .summary-actions .btn { font-size: .8125rem; gap: 3px; }
   .summary-actions svg { width: 16px; height: 16px; }
 }
 @container (max-width: 335px) {
   .summary-actions svg { display: none; }
-  .summary-metric h2 { font-size: 1rem; }
 }
 .summary-metric {
   width: 100%;
@@ -83,7 +68,7 @@
 }
 .summary-metric :is(b, strong) {
   display: block;
-  margin-top: 8px;
+  margin-top: var(--card-gap);
   font-size: min(4rem, 18cqi, 155cqi / var(--digits));
   font-weight: 800;
   line-height: 1.15;
@@ -112,7 +97,7 @@
 .summary-details dl > div {
   flex-wrap: wrap;
   row-gap: 0;
-  min-height: 44px;
+  min-height: var(--control-height);
   font-size: clamp(1.125rem, 1.6vw, 1.375rem);
 }
 .summary-details dl > div + div { border-top: 1px solid var(--border); }
@@ -134,10 +119,9 @@
 
 @media (max-width: 860px) {
   .summary-grid { grid-template-columns: minmax(0, 1fr); }
+  .history-banner .summary-banner { grid-row: 1; }
 }
 @media (max-width: 520px) {
-  .summary-grid > .card:not(.summary-banner) { padding: 12px; }
-  .summary-grid h2 { font-size: 1.125rem; gap: 8px; }
   .summary-details dt, .summary-details dl > div { column-gap: 8px; }
   .summary-details dl > div { font-size: 1rem; }
 }

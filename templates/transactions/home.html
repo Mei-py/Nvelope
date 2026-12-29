@@ -2,7 +2,7 @@
 {% load static account_display %}
 {% block styles %}
   {% include "transactions/entry_assets.html" %}
-  <link rel="stylesheet" href="{% static 'transactions/home.css' %}?v=summary-cards">
+  <link rel="stylesheet" href="{% static 'transactions/home.css' %}?v=ui-020-2">
 {% endblock %}
 {% block content %}
   <div class="home-grid summary-grid">
@@ -62,7 +62,7 @@
 
     <div class="home-column">
       <section class="card home-recent">
-        <div class="home-recent-title">
+        <div class="card-heading home-recent-title">
           <h2>Последние операции</h2>
           <a href="{% url 'transactions' %}?month={{ home.month }}">Все операции<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>
         </div>

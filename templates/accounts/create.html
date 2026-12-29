@@ -1,4 +1,4 @@
-<dialog id="create-account" class="modal" aria-labelledby="create-account-title">
+<dialog id="create-account" class="modal appearance-editor" aria-labelledby="create-account-title">
   <form method="post" id="create-account-form" action="{% url 'account_create' %}" data-save
         {% if inline %}data-inline{% endif %} data-custom-submit data-validate="{% url 'validate_account_create' %}"
         data-token-url="{% url 'account_creation_token' %}" data-revision="{{ overview.budget.revision|stringformat:'d' }}">
@@ -9,8 +9,8 @@
       <h2 id="create-account-title">Создать счёт</h2>
       <button type="button" class="modal-close" aria-label="Закрыть" data-close>×</button>
     </div>
-    <div class="modal-body">
-      <div class="account-fields">
+    <div class="modal-body editor-columns">
+      <div class="account-fields editor-fields">
         {% include "shared/field.html" with field=form.name %}
         <div>
           {% include "shared/field.html" with field=form.account_type %}
@@ -34,7 +34,7 @@
           </div>
           <button type="button" data-correction disabled>Исправить начальный остаток</button>
         </div>
-        <div class="account-preview">
+        <div class="preview-controls editor-preview">
           <div class="preview-heading">
             <h3>Предпросмотр</h3>
             <button type="button" class="account-settings-toggle" aria-expanded="false" aria-controls="account-appearance account-settings">
@@ -42,35 +42,38 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
             </button>
           </div>
-          <div class="tile">
-            <div class="pic">
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path d=""/></svg>
+          <div class="account-preview live-preview">
+            <div class="card-surface tile">
+              <div class="pic">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d=""/></svg>
+              </div>
+              <div class="identity">
+                <h4>
+                  <span data-name></span>
+                  <span class="preview-badges">
+                    <span class="tag" data-default hidden>По умолчанию</span>
+                    <span class="tag out" data-excluded hidden>Вне бюджета</span>
+                  </span>
+                </h4>
+                <p data-description></p>
+              </div>
+              <div class="preview-balance">
+                <svg aria-hidden="true"><use href="#balance-eye"/></svg>
+                <span data-amount></span>
+              </div>
+              <svg class="arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
             </div>
-            <div class="identity">
-              <h4>
-                <span data-name></span>
-                <span class="tag" data-default hidden>По умолчанию</span>
-                <span class="tag out" data-excluded hidden>Вне бюджета</span>
-              </h4>
-              <p data-description></p>
-            </div>
-            <div class="preview-balance">
-              <svg aria-hidden="true"><use href="#balance-eye"/></svg>
-              <span data-amount></span>
-            </div>
-            <svg class="arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
           </div>
         </div>
       </div>
-      <div class="account-design">
+      <div class="account-design editor-design">
         <div class="account-appearance" id="account-appearance">
           <div>
             <label class="design-label" for="{{ form.icon_id.id_for_label }}">Иконка</label>
             {{ form.icon_id }}
           </div>
-          <fieldset>
-            <legend class="design-label">Цвет</legend>
-            {{ form.color_id }}
+          <fieldset class="editor-palette">
+            {% include "shared/editor_palette.html" with field=form.color_id only %}
           </fieldset>
         </div>
         <div class="account-settings" id="account-settings" inert>
@@ -85,7 +88,12 @@
           <label class="choice">{{ form.include_in_total.label }} {{ form.include_in_total }}</label>
           <label class="choice">{{ form.include_in_budget.label }} {{ form.include_in_budget }}</label>
           <p class="account-hint" data-create-only data-savings-hint hidden>Для накопительных счетов по умолчанию выключено.</p>
-          <label class="choice">{{ form.is_default.label }} {{ form.is_default }}</label>
+          <div class="account-default">
+            <label class="choice"><span>{{ form.is_default.label }}</span> {{ form.is_default }}</label>
+            {% if form.is_default.field.disabled %}
+              <p class="account-hint">Первый счёт станет основным.</p>
+            {% endif %}
+          </div>
           <div class="field" data-edit-only data-replacement hidden>
             <label for="id_replacement_id">Новый основной счёт</label>
             <div class="control">
@@ -99,9 +107,6 @@
               </select>
             </div>
           </div>
-          {% if form.is_default.field.disabled %}
-            <p class="account-hint">Первый счёт станет основным.</p>
-          {% endif %}
         </div>
       </div>
       <p class="feedback-error" role="alert" hidden></p>
@@ -109,7 +114,9 @@
     </div>
     <div class="modal-footer">
       {% if not inline %}
-        <button type="button" data-edit-only data-remove-account aria-haspopup="dialog" disabled>В архив</button>
+        <button type="button" class="btn btn-secondary" data-edit-only data-remove-account aria-haspopup="dialog" disabled>
+          <svg aria-hidden="true"><use href="#settings-archive"/></svg><span>В архив</span>
+        </button>
       {% endif %}
       <button type="button" class="btn btn-secondary" data-close>Отмена</button>
       <button type="submit" class="btn" disabled>Создать</button>
@@ -125,7 +132,7 @@
     </div>
     <div class="modal-body">
       <p data-confirm-account></p>
-      <table>
+      <table class="account-comparison">
         <thead>
           <tr><th scope="col">Что изменится</th><th scope="col">Было</th><th scope="col">Станет</th></tr>
         </thead>
