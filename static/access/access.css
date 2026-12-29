@@ -18,9 +18,9 @@ main {
   align-items: center;
   overflow: hidden;
   background: var(--surface);
-  border: 2px solid var(--surface);
-  border-radius: 28px;
-  box-shadow: 0 16px 38px #22529b33, 0 3px 8px #22529b20;
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
 }
 
 main:has(.baksik) {
@@ -42,7 +42,12 @@ main:has(.baksik) {
 .panel, form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.125rem;
+  gap: var(--form-gap);
+}
+
+.password-actions {
+  display: grid;
+  gap: var(--action-gap);
 }
 
 .panel {
@@ -56,7 +61,7 @@ main:has(.baksik) {
 }
 
 h1, p, ul { margin: 0; }
-h1 { font-size: clamp(1.9rem, 4vw, 2.5rem); line-height: 1.12; }
+h1 { font-size: var(--page-title-size); font-weight: 800; line-height: 1.25; }
 .control:has(.reveal) input { padding-right: 3.4rem; }
 body:not(:has(.baksik)) { background: var(--page); }
 .panel .brand { font-size: 2rem; }
@@ -81,6 +86,5 @@ input[type="password"] + .reveal .slash { display: none; }
     background: linear-gradient(110deg, #c9ffeb 32%, #afe0ff 61%) top / 100% 11rem no-repeat;
   }
   .baksik { flex: none; width: clamp(72px, 14vh, 132px); }
-  .panel { gap: 0.875rem; }
   .panel .brand { font-size: 1.65rem; }
 }

@@ -8,8 +8,8 @@
 .btn, .choice {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
+  gap: var(--action-gap);
+  min-height: var(--control-height);
   font-weight: 700;
   cursor: pointer;
 }
@@ -20,16 +20,20 @@
   background: var(--primary);
   color: var(--on-primary);
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--button-radius);
   text-decoration: none;
   text-align: center;
 }
 
-.btn-secondary {
-  background: var(--surface);
-  color: var(--text);
-  border-color: var(--muted);
+.btn-secondary, .month, .history-period {
+  background: var(--secondary-fill);
+  color: var(--nav-text);
+  border: 1px solid var(--secondary-border);
+  box-shadow: var(--card-shadow);
+  border-radius: var(--button-radius);
 }
+.month button, .history-period button { border-radius: inherit; }
+.btn-secondary:enabled svg { color: var(--income); }
 
 .btn-danger {
   background: var(--surface);
@@ -37,29 +41,33 @@
   border-color: currentColor;
 }
 
+.btn-delete { background: #983054; color: white; }
 .btn:enabled:hover, a.btn[href]:hover { box-shadow: inset 0 0 0 2px currentColor; }
 .btn:enabled:active, a.btn[href]:active { transform: translateY(1px); }
 .btn:disabled, .field .control :is(input, select, textarea):disabled {
   color: var(--muted);
   background: var(--page);
   border-color: var(--border);
+  box-shadow: none;
   cursor: not-allowed;
 }
 
-.field > label { font-size: .875rem; font-weight: 700; }
-.field .control { position: relative; margin-top: 6px; }
+.field > label { display: block; font-size: .875rem; font-weight: 700; }
+.field > .choice { display: flex; }
+.field .control { position: relative; margin-top: var(--field-gap); }
 .field .control :is(input, select, textarea) {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  min-height: 44px;
+  min-height: var(--control-height);
   padding: 9px 12px;
   background-color: var(--surface);
   color: var(--text);
   border: 1px solid var(--muted);
-  border-radius: 12px;
+  border-radius: var(--control-radius);
   font: inherit;
 }
+.field .control input:is([type=date], [type=time]) { padding-block: 0; }
 
 @supports (appearance: base-select) and (anchor-scope: --account-field) {
   select:not([multiple], [size]), select:not([multiple], [size])::picker(select) { appearance: base-select; }
@@ -69,6 +77,17 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+  }
+  select::picker-icon {
+    content: "";
+    box-sizing: border-box;
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-inline: auto 3px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-2px) rotate(45deg);
   }
   select:not([multiple], [size])::picker(select) {
     position-area: bottom span-right;
@@ -81,11 +100,11 @@
     padding: 4px;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: var(--control-radius);
     box-shadow: var(--card-shadow);
   }
   select:not([multiple], [size]) option {
-    min-height: 44px;
+    min-height: var(--control-height);
     padding: 8px 12px;
     border-radius: 8px;
     white-space: normal;
@@ -128,7 +147,7 @@
 }
 
 .field [id$="_helptext"], .errorlist {
-  margin: 6px 0 0;
+  margin: var(--field-gap) 0 0;
   font-size: .875rem;
   color: var(--muted);
 }

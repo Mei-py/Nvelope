@@ -174,9 +174,12 @@
     fields.is_default.disabled = record ? fields.replacement_id.options.length <= 2 : first;
     form.querySelector("[data-current-balance]").textContent = record?.balance || "";
     if (removeAccount) {
+      const deleting = record?.lifecycle_action === "delete";
       removeAccount.disabled = !record;
-      removeAccount.dataset.action = record?.lifecycle_action || "";
-      removeAccount.textContent = record?.lifecycle_action === "delete" ? "Удалить счёт" : "В архив";
+      removeAccount.classList.toggle("btn-danger", deleting);
+      removeAccount.classList.toggle("btn-secondary", !deleting);
+      removeAccount.querySelector("use").setAttribute("href", deleting ? "#settings-delete" : "#settings-archive");
+      removeAccount.querySelector("span").textContent = deleting ? "Удалить счёт" : "В архив";
     }
     const correction = form.querySelector("[data-correction]");
     correction.hidden = !record?.can_correct;

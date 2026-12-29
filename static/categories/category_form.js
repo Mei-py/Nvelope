@@ -11,7 +11,22 @@
   const inheritedSwatch = form.querySelector("[data-inherited-swatch]");
   const title = dialog.querySelector("h2");
   const modes = [...form.querySelectorAll("[data-kind]")];
+  const switcher = form.querySelector("[data-create-mode]");
+  const fields = switcher.parentElement;
+  const header = form.querySelector(".modal-header");
+  const wide = matchMedia("(width > 760px) and (height > 360px)");
   let parents = new Map();
+
+  // Keep the switch and its hint together. On phones they scroll with the fields.
+  function placeSwitcher() {
+    const inHeader = wide.matches && kind.value === "root" && !switcher.hidden;
+    if (switcher.parentElement === (inHeader ? header : fields)) return;
+    const focused = switcher.querySelector(":focus");
+    if (inHeader) header.insertBefore(switcher, header.querySelector("[data-close]"));
+    else fields.prepend(switcher);
+    focused?.focus();
+  }
+  wide.addEventListener("change", placeSwitcher);
 
   function selectedParent(controls) {
     return parents.get(controls.editing?.parent_id || parent.value);
@@ -39,7 +54,8 @@
     const noun = child ? "подкатегорию" : "категорию";
     title.textContent = `${controls.editing ? "Редактировать" : "Создать"} ${noun}`;
     name.placeholder = child ? "Например, Доставка еды" : "Например, Образование";
-    form.querySelector("[data-create-mode]").hidden = Boolean(controls.editing);
+    switcher.hidden = Boolean(controls.editing);
+    placeSwitcher();
     form.querySelector("[data-edit-actions]").hidden = !controls.editing;
     for (const mode of modes) {
       mode.setAttribute("aria-pressed", String(mode.dataset.kind === value));

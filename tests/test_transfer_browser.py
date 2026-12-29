@@ -96,6 +96,7 @@ def test_quick_actions_match_across_pages(owner, visit, live_server, mobile):
             )
 
         def banner_height():
+            expect(page.locator(".summary-actions")).to_have_css("gap", "8px")
             return page.locator(".summary-banner").bounding_box()["height"]
 
         height = banner_height()
@@ -115,6 +116,12 @@ def test_quick_actions_match_across_pages(owner, visit, live_server, mobile):
         assert (
             appearance(".account-actions [data-open-reconciliation]")[:-1] == home["transfer"][:-1]
         )
+        page.locator(".account-actions .create-account").click()
+        editor = page.locator("#create-account")
+        expect(editor).to_be_visible()
+        fields = editor.locator(".modal-body" if mobile else ".account-fields")
+        expect(fields).to_have_css("row-gap", "12px")
+        expect(editor.locator(".modal-footer")).to_have_css("gap", "8px")
 
 
 @pytest.mark.parametrize("count", [0, 1, 2])
@@ -131,6 +138,23 @@ def test_fewer_than_two_active_accounts_disables_all_entry_points(owner, visit, 
             expect(button).to_be_visible()
             expect(button).to_be_disabled()
             expect(page.locator("#transfer-dialog")).to_be_hidden()
+
+
+def test_transfer_settings_use_free_space_above_dialog(owner, visit):
+    source, _ = accounts(owner)
+    with visit("index", mobile=True) as page:
+        page.set_viewport_size({"width": 375, "height": 812})
+        dialog = open_transfer(page, source)
+        page.evaluate("document.fonts.ready")
+        toggle = dialog.locator(".expense-settings-toggle")
+        panel = dialog.locator(".movement-settings")
+        body = dialog.locator(".modal-body")
+        for opened in (True, False):
+            toggle.click()
+            panel.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished))")
+            expect(toggle).to_have_attribute("aria-expanded", str(opened).lower())
+            assert body.evaluate("el => el.scrollHeight === el.clientHeight")
+            expect(dialog.locator(".modal-footer")).to_be_in_viewport(ratio=1)
 
 
 def test_transfer_settings_expand_down_and_reopen_cleanly(owner, visit):
@@ -169,9 +193,14 @@ def test_transfer_account_arrows_and_placeholder(owner, visit, mobile):
             if selector.evaluate("el => getComputedStyle(el).appearance !== 'base-select'"):
                 pytest.skip("This browser uses a system account picker")
             initial = selector.input_value()
-            arrow = selector.locator("..").locator(":scope > svg").bounding_box()
+            field = selector.locator("..")
+            arrow = field.locator(":scope > svg").bounding_box()
             x = arrow["x"] + arrow["width"] / 2
             y = arrow["y"] + arrow["height"] / 2
+            if mobile:
+                box = field.bounding_box()
+                assert arrow["width"] == arrow["height"] >= 16
+                assert y == pytest.approx(box["y"] + box["height"] / 2, abs=1)
             page.mouse.click(x, y)
             expect(dialog.locator("select:open")).to_have_count(1)
             expect(selector.locator("option:visible")).to_have_count(3, timeout=1000)
@@ -184,12 +213,22 @@ def test_transfer_account_arrows_and_placeholder(owner, visit, mobile):
         expect(dialog.locator("select:open")).to_have_count(0, timeout=1000)
         dialog.locator("[name=source_id]").select_option(str(other.pk))
         expect(recipient).to_have_value(str(destination.pk))
+        for field, selected in zip(
+            dialog.locator(".transfer-accounts .expense-field").all(),
+            (other, destination),
+            strict=True,
+        ):
+            expect(field.locator("option:checked")).to_have_text(selected.name)
+            expect(field.locator("strong")).to_be_visible(visible=not mobile)
+            expect(field.locator(".expense-icon")).to_be_visible(visible=not mobile)
 
 
 def test_home_swap_and_fee_toggle_then_save_without_fee(owner, visit):
     source, destination = accounts(owner)
     with visit("index") as page:
         dialog = open_transfer(page, source)
+        expect(dialog.locator(".modal-body")).to_have_css("row-gap", "12px")
+        expect(dialog.locator(".modal-footer")).to_have_css("gap", "8px")
         expect(dialog.locator("[name=destination_id]")).to_have_value(str(destination.pk))
         dialog.locator("[data-swap]").click()
         expect(dialog.locator("[name=source_id]")).to_have_value(str(destination.pk))
@@ -353,8 +392,27 @@ def test_reopening_after_discard_never_shows_old_draft_on_load_error(owner, visi
     assert not Transfer.objects.exists()
 
 
+def test_large_transfer_balance_keeps_kopecks_and_currency_together(owner, visit):
+    source, _ = accounts(owner, second_balance=9_999_999_999)
+    with visit("transactions", mobile=True) as page:
+        dialog = open_transfer(page, source)
+        dialog.locator("[name=amount]").fill("0,99")
+        projected = dialog.locator("[data-destination] [data-projected]")
+        expect(projected).to_have_text("9 999 999 999,99 ₽")
+        for width in (320, 390):
+            page.set_viewport_size({"width": width, "height": 568})
+            assert projected.evaluate(
+                """cell => {
+                    const tail = document.createRange();
+                    tail.setStart(cell.firstChild, cell.textContent.lastIndexOf("999,99"));
+                    tail.setEnd(cell.firstChild, cell.textContent.length);
+                    return tail.getClientRects().length === 1 && cell.scrollWidth <= cell.clientWidth + 1;
+                }"""
+            )
+
+
 def test_small_phone_keyboard_and_fee_errors(owner, visit):
-    source, _ = accounts(owner)
+    source, _ = accounts(owner, second_balance=98000)
     with visit("transactions", mobile=True) as page:
         page.set_viewport_size({"width": 320, "height": 568})
         dialog = open_transfer(page, source)
@@ -365,6 +423,32 @@ def test_small_phone_keyboard_and_fee_errors(owner, visit):
         expect(dialog.locator("[data-total]")).to_have_text("100,50 ₽")
         amount.fill("10000,25")
         expect(amount).to_have_value(re.compile(r"10\s000,25"))
+        row = dialog.locator("[data-destination]")
+        expect(row.locator("[data-current]")).to_have_text("98 000 ₽")
+        projected = row.locator("[data-projected]")
+        expect(projected).to_have_text("108 000,25 ₽")
+        expect(dialog.get_by_role("columnheader", name="Счёт")).to_be_visible()
+        assert dialog.locator(".transfer-preview table").evaluate(
+            """table => {
+                const headers = [...table.tHead.rows[0].cells];
+                return [...table.tBodies[0].rows].every(row => {
+                    const cells = [...row.cells];
+                    return cells.every((cell, index) => {
+                        const box = cell.getBoundingClientRect();
+                        const header = headers[index].getBoundingClientRect();
+                        return box.top === cells[0].getBoundingClientRect().top
+                            && box.right === header.right && cell.scrollWidth <= cell.clientWidth + 1;
+                    });
+                });
+            }"""
+        )
+        assert projected.evaluate(
+            """cell => {
+                const text = document.createRange();
+                text.selectNodeContents(cell);
+                return text.getClientRects().length === 1 && cell.scrollWidth <= cell.clientWidth + 1;
+            }"""
+        )
         toggle = dialog.locator("[name=has_fee]")
         toggle.focus()
         page.keyboard.press("Space")

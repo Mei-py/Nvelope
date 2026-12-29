@@ -12,6 +12,7 @@ function setupCatalogueForm(dialog, options) {
   const preview = form.querySelector(options.previewSelector);
   const previewIcon = preview.querySelector("[data-preview-icon]");
   const previewSvg = previewIcon.querySelector("svg");
+  const phone = matchMedia("(max-width: 760px)");
   const submit = form.querySelector("button[type=submit]");
   const triggers = [...document.querySelectorAll(options.triggerSelector)];
   const feedback = form.querySelector(options.feedbackSelector);
@@ -75,10 +76,12 @@ function setupCatalogueForm(dialog, options) {
     preview.querySelector("[data-preview-name]").textContent = displayName() || fallback;
     const path = iconTrigger.querySelector("path").getAttribute("d");
     previewSvg.querySelector("path").setAttribute("d", path || "");
-    const styled = setColor(previewIcon, colorId) && Boolean(path);
-    previewIcon.dataset.styled = String(styled);
-    previewSvg.toggleAttribute("hidden", !styled);
-    preview.querySelector("[data-preview-placeholder]").hidden = styled;
+    // The pinned phone preview shows each choice as soon as it is made.
+    const hasColor = setColor(previewIcon, colorId);
+    const showIcon = Boolean(path) && (hasColor || phone.matches);
+    previewIcon.dataset.styled = String(hasColor && (showIcon || phone.matches));
+    previewSvg.toggleAttribute("hidden", !showIcon);
+    preview.querySelector("[data-preview-placeholder]").hidden = showIcon;
   }
 
   function localErrors() {
@@ -209,6 +212,9 @@ function setupCatalogueForm(dialog, options) {
   }
   name.addEventListener("input", fieldChanged);
   form.addEventListener("change", fieldChanged);
+  phone.addEventListener("change", () => {
+    if (dialog.open) options.updatePreview(controls);
+  });
 
   dialog.addEventListener("close", () => {
     if (!opener) return;

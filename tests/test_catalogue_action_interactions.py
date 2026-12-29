@@ -147,6 +147,74 @@ def create_conflict_category(page, name):
 
 
 @pytest.mark.browser
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_category_footer_matches_home_actions(action_page, live_server, theme):
+    page, *_ = action_page
+    if theme == "dark":
+        with page.expect_response(live_server.url + reverse("set_theme")):
+            page.locator('[data-choice="dark"]').click()
+
+    def appearance(button):
+        return button.evaluate(
+            """button => {
+                const style = getComputedStyle(button);
+                return [style.background, style.color, style.border, style.borderRadius];
+            }"""
+        )
+
+    page.goto(live_server.url + reverse("index"))
+    expect(page.locator("html")).to_have_attribute("data-theme", theme)
+    home = page.locator(".home-actions")
+    expect(home.locator("[data-open-expense]")).to_have_css("border-radius", "30px")
+    primary = appearance(home.locator("[data-open-expense]"))
+    secondary = appearance(home.locator("[data-open-income]"))
+    disabled = appearance(home.get_by_role("button", name="Распределить"))
+
+    page.goto(live_server.url + reverse("settings"))
+    expect(page.locator(".settings-profile-actions")).to_have_css("gap", "8px")
+    editor = open_category_edit(page, "Дом")
+    expect(editor.locator(".category-name .control")).to_have_css("margin-top", "6px")
+    expect(editor.locator(".category-fields")).to_have_css("row-gap", "12px")
+    footer = editor.locator(".modal-footer")
+    actions = footer.get_by_role("button")
+    expect(actions).to_have_text(["В архив", "Удалить", "Отмена", "Сохранить"])
+    expect(actions.nth(1)).to_be_disabled()
+    hint = footer.locator("[data-delete-hint]")
+    expect(hint).to_be_visible()
+    for width in (1366, 620, 390, 365, 320):
+        page.set_viewport_size({"width": width, "height": 768})
+        assert [appearance(button) for button in actions.all()] == [
+            secondary,
+            disabled,
+            secondary,
+            primary,
+        ]
+        assert editor.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        expect(footer).to_be_in_viewport(ratio=0.99)
+        boxes = [button.bounding_box() for button in actions.all()]
+        assert all(box["height"] == 44 for box in boxes)
+        for left, right in (boxes[:2], boxes[2:]):
+            assert left["y"] == right["y"]
+            assert right["x"] - left["x"] - left["width"] == pytest.approx(8, abs=1)
+        if width == 1366:
+            assert all(box["width"] == 132 for box in boxes)
+            assert boxes[0]["y"] == boxes[2]["y"]
+            assert boxes[1]["x"] + boxes[1]["width"] < boxes[2]["x"]
+            assert hint.bounding_box()["y"] >= boxes[0]["y"] + boxes[0]["height"]
+        else:
+            note = hint.bounding_box()
+            assert all(box["width"] == pytest.approx((note["width"] - 8) / 2) for box in boxes)
+            assert note["y"] - boxes[0]["y"] - boxes[0]["height"] == pytest.approx(8)
+            assert boxes[2]["y"] - note["y"] - note["height"] == pytest.approx(8)
+            assert actions.evaluate_all("nodes => nodes.every(n => n.scrollWidth <= n.clientWidth)")
+
+    page.set_viewport_size({"width": 427, "height": 240})
+    for control in (editor.locator("[name=name]"), actions.last, actions.first):
+        control.scroll_into_view_if_needed()
+        expect(control).to_be_in_viewport(ratio=0.99)
+
+
+@pytest.mark.browser
 def test_branch_archive_confirm_cancel_dirty_restore_conflicts_and_delete(action_page):
     page, root, child, earlier, _ = action_page
     expect(archive(page).locator("summary")).to_contain_text("Архив (1)")
@@ -246,6 +314,7 @@ def test_source_archive_restore_and_mobile_archive_controls(action_page):
         "el => getComputedStyle(el).backgroundImage"
     )
     editor = open_source_edit(page, "Подработка")
+    expect(editor.locator('.modal-footer [data-source-action="archive"]')).to_be_visible()
     click_post(page, editor.locator('[data-source-action="archive"]'), "source_archive", income)
     expect(action_dialog(page)).to_contain_text("Подработка")
     submit_action(page, "source_archive", income, "В архив")

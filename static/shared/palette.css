@@ -1,3 +1,18 @@
+.editor-palette { margin: 0; padding: 0; border: 0; min-width: 0; container-type: inline-size; }
+.editor-palette legend {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--card-gap);
+  width: 100%;
+  margin-bottom: var(--field-gap);
+  padding: 0;
+  font-size: .875rem;
+  font-weight: 700;
+}
+.editor-palette legend [aria-hidden] { color: var(--primary); }
+.editor-palette-hint { display: none; color: var(--muted); font-size: 11px; font-weight: 500; }
+
 .palette-wrap {
   container-type: inline-size;
   min-width: 0;
@@ -93,20 +108,38 @@
 @container (min-width: 400px) {
   .swatch:nth-child(10n+1) .swatch-name, .swatch:nth-child(10n+2) .swatch-name { left: 0; }
   .swatch:nth-child(10n) .swatch-name, .swatch:nth-child(10n+9) .swatch-name { right: 0; }
+  @media (pointer: fine) {
+    .palette { row-gap: 0; }
+    .swatch { min-height: 37px; }
+    .swatch-color { width: 24px; height: 24px; }
+    .swatch input:focus-visible + .swatch-color { outline-offset: 3px; }
+  }
 }
 
 @container (width < 400px) {
+  .editor-palette-hint { display: block; }
   .palette {
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    grid-auto-rows: 44px;
-    max-height: calc(4 * 44px + 3 * 2px);
+    grid-auto-rows: var(--control-height);
+    --palette-rows: 4;
+    max-height: calc(var(--palette-rows) * (var(--control-height) + 2px) - 2px);
     overflow-y: auto;
+    scroll-snap-type: y proximity;
     scrollbar-width: thin;
     scrollbar-color: var(--text) var(--surface);
   }
+  .swatch { scroll-snap-align: start; }
   .swatch:nth-child(6n+1) .swatch-name, .swatch:nth-child(6n+2) .swatch-name { left: 0; }
   .swatch:nth-child(6n) .swatch-name, .swatch:nth-child(6n+5) .swatch-name { right: 0; }
   .swatch-name { max-width: 80cqi; }
+  /* Keep complete touch targets visible when the editor stacks its fields. */
+  @media (width <= 760px) and (height < 920px) {
+    .editor-palette .palette { --palette-rows: 3; }
+  }
+  /* In two columns there is space for seven rows beside the fields and preview. */
+  @media (width > 760px) {
+    .editor-palette .palette { --palette-rows: 7; }
+  }
 }
 
 @media (forced-colors: active) {

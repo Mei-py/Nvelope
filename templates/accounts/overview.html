@@ -3,10 +3,10 @@
 
 {% block styles %}
   {% include "transactions/entry_assets.html" with from_accounts=True %}
-  <link rel="stylesheet" href="{% static 'accounts/opening.css' %}">
-  <link rel="stylesheet" href="{% static 'transactions/reconciliation.css' %}?v=field-focus">
-  <link rel="stylesheet" href="{% static 'accounts/lifecycle.css' %}">
-  <script defer src="{% static 'accounts/lifecycle.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'accounts/opening.css' %}?v=ui-020-2">
+  <link rel="stylesheet" href="{% static 'transactions/reconciliation.css' %}?v=ui-020-2">
+  <link rel="stylesheet" href="{% static 'accounts/lifecycle.css' %}?v=ui-020-2">
+  <script defer src="{% static 'accounts/lifecycle.js' %}?v=ui-020-2"></script>
   <script defer src="{% static 'accounts/overview.js' %}"></script>
   <script defer src="{% static 'accounts/opening.js' %}"></script>
   <script defer src="{% static 'transactions/reconciliation.js' %}?v=account-picker"></script>
@@ -14,6 +14,7 @@
 
 {% block heading_actions %}
   <svg hidden aria-hidden="true">
+    {% include "shared/editor_action_icons.html" only %}
     <symbol id="balance-eye" viewBox="0 0 24 24">
       <path d="M2 12Q12 -3 22 12Q12 27 2 12ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12Z"/>
     </symbol>
@@ -70,7 +71,7 @@
     </section>
   </div>
   {% endwith %}
-  <div class="account-heading">
+  <div class="card-heading account-heading">
     <h2>Все счета</h2>
     <div class="mode">
       <button type="button" aria-label="Карточки" aria-pressed="true" disabled>
@@ -99,7 +100,7 @@
       </h3>
       <div class="account-grid" id="group-{{ forloop.counter }}">
         {% for account in group.accounts %}
-          <article class="tile">
+          <article class="card-surface tile">
             <div class="pic" style="--light-icon: {{ account.color_id|account_color:'light' }}; --dark-icon: {{ account.color_id|account_color:'dark' }}">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="{{ account.icon_id|account_icon }}"/></svg>
             </div>
@@ -119,7 +120,7 @@
               </button>
               <span>{{ account.current_balance|rub }}</span>
             </div>
-            <button type="button" class="edit-account" aria-haspopup="dialog" disabled
+            <button type="button" class="btn btn-secondary edit-account" aria-haspopup="dialog" disabled
                     aria-label="Редактировать счёт «{{ account.name }}»" data-account-id="{{ account.pk }}"
                     data-removal-url="{% url 'account_lifecycle' account.pk %}"
                     data-edit-url="{% url 'account_edit' account.pk %}"
@@ -133,7 +134,7 @@
     </section>
     {% endif %}
   {% empty %}
-    <div class="empty">
+    <div class="card-surface empty">
       <div class="illus" aria-hidden="true">
         <div class="plastic"></div>
         <div class="plastic front"><i class="chip"></i><svg><use href="#accounts"/></svg></div>

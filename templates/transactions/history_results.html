@@ -3,8 +3,8 @@
 {% include "transactions/history_filters.html" %}
 <div data-results data-continues-day="{{ history.continues_day|yesno:'true,false' }}">
   {% if history.days %}
-    <div class="history-list">
-      <div class="history-columns" aria-hidden="true">
+    <div class="card-surface history-list">
+      <div class="history-columns list-heading" aria-hidden="true">
         <span>Время</span><span>Операция</span><span>Счёт</span>
         {% if account_id %}
           <span>Списания</span><span>Поступления</span>

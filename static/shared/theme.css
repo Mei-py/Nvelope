@@ -26,6 +26,8 @@
   --card-shadow: 0 4px 14px rgb(26 64 101 / 7%);
   --nav: #d3f5ef;
   --nav-text: #102b46;
+  --secondary-fill: linear-gradient(var(--nav), var(--banner-start));
+  --secondary-border: var(--border);
   --primary: #007673;
   --on-primary: #ffffff;
   --focus: #155eb0;
@@ -51,6 +53,8 @@
   --card-shadow: none;
   --nav: #0c4346;
   --nav-text: #f5faff;
+  --secondary-fill: var(--nav);
+  --secondary-border: var(--primary);
   --primary: #55e8bf;
   --on-primary: #062e33;
   --focus: #82caff;
@@ -65,3 +69,67 @@
   --leisure: #983054;
   --on-leisure: #ffffff;
 }
+
+/* Use the same dimensions on standalone forms and inside the application shell. */
+:root {
+  --control-height: 44px;
+  --control-radius: 12px;
+  --button-radius: 30px;
+  --action-width: 132px;
+  --field-gap: 6px;
+  --form-gap: 12px;
+  --action-gap: 8px;
+  --card-gap: 8px;
+  --card-radius: 18px;
+  --page-title-size: 2rem;
+  --card-title-size: clamp(1.25rem, 1.9vw, 1.625rem);
+  --card-padding-inline: clamp(16px, 2vw, 28px);
+  --card-padding: 16px var(--card-padding-inline);
+  --section-row-gap: 32px;
+  --section-column-gap: 20px;
+  --dialog-padding: 24px;
+  --dialog-bar-padding: 12px;
+  --dialog-title-size: 1.625rem;
+  --dialog-title-font: 800 var(--dialog-title-size)/1.25 var(--font-ui);
+}
+
+@media (max-width: 1139px) {
+  :root { --page-title-size: 1.5rem; }
+}
+@media (max-width: 860px) {
+  :root { --section-row-gap: 18px; }
+}
+@media (max-width: 760px) {
+  :root { --dialog-padding: 16px; --dialog-bar-padding: 8px; }
+}
+@media (max-width: 620px) {
+  :root { --dialog-title-size: 1.4375rem; }
+}
+@media (max-width: 520px) {
+  :root {
+    --card-padding-inline: 12px;
+    --card-padding: 12px;
+    --card-title-size: 1.125rem;
+    --dialog-title-size: 1.25rem;
+  }
+}
+@media (max-width: 380px) {
+  :root { --card-title-size: 1rem; }
+}
+@media (max-width: 360px) {
+  :root { --dialog-padding: 12px; }
+}
+
+/* The icon picker can also run outside the application shell. */
+dialog {
+  box-sizing: border-box;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid #55e8bf;
+  border-radius: 20px;
+  box-shadow: 0 12px 40px #06192e30;
+}
+dialog::backdrop { background: rgb(8 30 55 / 42%); }

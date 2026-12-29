@@ -17,7 +17,7 @@
   </div>
   <div class="catalogue-archive-actions">
     <button class="btn btn-secondary" type="button" aria-label="Восстановить «{{ category.name }}»" data-catalogue-action="restore" data-action-record="category" data-action-url="{% url 'category_restore' category.pk %}"{% if parent_archived %} disabled{% endif %}>Восстановить</button>
-    <button class="btn btn-secondary catalogue-archive-delete" type="button" aria-label="Удалить «{{ category.name }}»" data-catalogue-action="delete" data-action-record="category" data-action-url="{% url 'category_delete' category.pk %}"{% if not can_delete %} disabled{% endif %}>
+    <button class="btn btn-danger catalogue-archive-delete" type="button" aria-label="Удалить «{{ category.name }}»" data-catalogue-action="delete" data-action-record="category" data-action-url="{% url 'category_delete' category.pk %}"{% if not can_delete %} disabled{% endif %}>
       <svg aria-hidden="true"><use href="#settings-delete"/></svg>
     </button>
   </div>

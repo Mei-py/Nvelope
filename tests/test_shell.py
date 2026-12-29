@@ -105,7 +105,7 @@ def test_account_banner_fits_viewport(banner_accounts, home_page, live_server, t
     artwork = page.locator(".banner img.art")
     assert artwork.get_attribute("src").endswith("/accounts/11-wallet.png")
     assert artwork.evaluate("image => image.naturalWidth > 0")
-    for width in (320, 390, 565, 760, 761, 1024, 1279, 1280, 1440, 1920):
+    for width in (320, 390, 565, 760, 761, 1024, 1140, 1279, 1280, 1440, 1920):
         page.set_viewport_size({"width": width, "height": 850})
         banner = page.locator(".banner").bounding_box()
         art = artwork.bounding_box()
@@ -197,17 +197,45 @@ def test_mobile_navigation(home_page, width):
     expect(more).to_have_attribute("aria-expanded", "false")
 
 
+def check_card_styles(page, home):
+    plain = ".card:not(.summary-banner, .settings-profile)"
+    surface = ".card-surface:not(.history-list, .archive-list):visible"
+    title = ["fontFamily", "fontWeight", "fontSize", "lineHeight", "color"]
+    checks = {
+        f".card:visible, {surface}": ["background", "border", "borderRadius", "boxShadow"],
+        f"{plain}:visible, {surface}": ["padding"],
+        f"{plain} h2:not(.history-day), .account-heading h2": title,
+        ".summary-banner h2, .settings-profile h2": title,
+        ".home-recent-title, .settings-budget-heading, .catalogue-title": ["background"],
+    }
+    for selector, properties in checks.items():
+        styles = page.locator(selector).evaluate_all(
+            """(nodes, keys) => nodes.map(node => {
+                const style = getComputedStyle(node);
+                return Object.fromEntries(keys.map(key => [key, style[key]]));
+            })""",
+            properties,
+        )
+        if selector not in home:
+            home[selector] = styles[0]
+        for style in styles:
+            assert style == home[selector], (page.url, selector)
+
+
 @pytest.mark.browser
-@pytest.mark.parametrize("width", [320, 390, 1366])
+@pytest.mark.parametrize("width", [320, 390, 860, 1024, 1366])
 def test_shared_controls_in_every_section(home_page, live_server, width):
     page = home_page
     page.set_viewport_size({"width": width, "height": 768})
     expected_gap = 18 if width <= 860 else 32
+    home_styles = {"dark": {}, "light": {}}
+    settings_pair = (".settings-budget", "#expense-catalogue")
+    if width <= 860:
+        settings_pair = (".settings-profile", ".settings-budget")
+    elif width <= 1139:
+        settings_pair = (".settings-budget", ".settings-profile")
     stacked_blocks = {
-        "/settings/": (
-            ".settings-budget",
-            ".settings-profile" if width <= 860 else "#expense-catalogue",
-        ),
+        "/settings/": settings_pair,
         "/accounts/": (".banner", ".account-heading"),
         "/transactions/": (".history-banner", "#history-form"),
     }
@@ -217,15 +245,16 @@ def test_shared_controls_in_every_section(home_page, live_server, width):
         if path in stacked_blocks:
             top, bottom = (page.locator(css).bounding_box() for css in stacked_blocks[path])
             assert bottom["y"] - (top["y"] + top["height"]) == expected_gap, path
-        if path == "/settings/" and width > 860:
+        if path == "/settings/" and width > 1139:
             profile = page.locator(".settings-profile").bounding_box()
             budget = page.locator(".settings-budget").bounding_box()
             assert profile["x"] - (budget["x"] + budget["width"]) == 20
         selector = page.get_by_role("group", name="Тема оформления")
-        selector.get_by_role("button", name="Тёмная тема").click()
-        expect(page.locator("html")).to_have_attribute("data-theme", "dark")
-        selector.get_by_role("button", name="Светлая тема").click()
-        expect(page.locator("html")).to_have_attribute("data-theme", "light")
+        for theme, label in (("dark", "Тёмная тема"), ("light", "Светлая тема")):
+            selector.get_by_role("button", name=label).click()
+            expect(page.locator("html")).to_have_attribute("data-theme", theme)
+            if path == "/" or path in stacked_blocks:
+                check_card_styles(page, home_styles[theme])
         page.get_by_role("button", name="Уведомления").click()
         expect(page.locator("#notices")).to_be_visible()
         page.keyboard.press("Escape")

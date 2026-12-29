@@ -31,6 +31,7 @@ function setupMovementForm(type) {
   const income = type === "income";
   const itemType = income ? "source" : "category";
   const list = income ? "sources" : "categories";
+  const phone = matchMedia("(max-width: 760px)");
   const dialog = document.getElementById(type + "-dialog");
   const form = dialog.querySelector("form");
   const find = selector => form.querySelector(selector);
@@ -111,12 +112,25 @@ function setupMovementForm(type) {
   }
 
   function showTiles() {
+    const shortcutLimit = income ? 3 : (phone.matches ? 5 : 4);
     const selected = draft[list].find(item => item.id === choice.value);
-    const shortcuts = draft[list].slice(0, 3);
-    if (selected && !shortcuts.includes(selected)) shortcuts[2] = selected;
+    const shortcuts = draft[list].slice(0, shortcutLimit);
+    if (selected && !shortcuts.includes(selected)) shortcuts[shortcutLimit - 1] = selected;
     tiles.replaceChildren(...shortcuts.map(item => choiceButton(item, true)));
     all.value = choice.value;
   }
+
+  // The desktop row shares its width with “Все”. Phones have a second row.
+  phone.addEventListener("change", () => {
+    if (income || !draft || draft.categories.length < 5) return;
+    const focused = tiles.contains(document.activeElement);
+    showTiles();
+    if (all.disabled) {
+      for (const button of tiles.children) button.disabled = true;
+    }
+    if (focused) (tiles.querySelector('[aria-pressed=true]') || all).focus({ preventScroll: true });
+    if (picker.matches(":popover-open")) positionPicker();
+  });
 
   function selectChoice(id) {
     if (income) unavailableSource.hidden = true;
@@ -141,7 +155,7 @@ function setupMovementForm(type) {
 
   // The top layer escapes the scrolling modal body without changing its layout.
   function positionPicker() {
-    const row = tiles.parentElement.getBoundingClientRect();
+    const row = tiles.closest(".entry-choice").getBoundingClientRect();
     const viewport = window.visualViewport;
     const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
     const available = bottom - row.bottom - 16;

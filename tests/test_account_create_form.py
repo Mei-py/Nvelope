@@ -114,7 +114,19 @@ def test_bank_suggestions_include_only_own_active_and_archived_banks(client):
 @pytest.fixture
 def creation_page(live_server, request, client, settings):
     owner = create_user("first_account_example")
-    today = owner.budget.local_date().isoformat()
+    today = owner.budget.local_date()
+    if hasattr(request, "param"):
+        create_account(
+            owner,
+            name=request.param,
+            account_type="debit",
+            icon_id="finance-card",
+            color_id="18",
+            opening_amount=0,
+            opening_date=today,
+            creation_key=new_creation_key(),
+            revision=0,
+        )
     client.force_login(owner)
     key = settings.SESSION_COOKIE_NAME
     cookie = {"name": key, "value": client.cookies[key].value, "url": live_server.url + "/"}
@@ -124,7 +136,7 @@ def creation_page(live_server, request, client, settings):
             page = browser.new_page()
             page.context.add_cookies([cookie])
             page.goto(live_server.url + reverse("accounts"))
-            yield page, today
+            yield page, today.isoformat()
         finally:
             browser.close()
 
@@ -259,6 +271,92 @@ def test_account_preview_updates_and_resets(creation_page):
     expect(dialog.locator('[name="color_id"]:checked')).to_have_count(0)
     expect(token).not_to_have_value(original)
     expect(token).not_to_have_value("")
+
+
+@pytest.mark.browser
+def test_icon_picker_close_does_not_take_focus_back_from_palette(creation_page):
+    page, _ = creation_page
+    page.set_viewport_size({"width": 390, "height": 568})
+    page.get_by_role("button", name="Создать первый счёт").click()
+    form = page.locator("#create-account")
+    form.locator(".icon-trigger").click()
+    form.locator('[data-icon="finance-coins"]').click()
+    # Move to the swatch after applying the icon but before the queued close event.
+    form.evaluate(
+        """form => new Promise(resolve => {
+            form.querySelector(".icon-picker dialog").addEventListener("close", () => resolve(), {once: true});
+            form.querySelector(".icon-apply").click();
+            form.querySelector("[name=color_id]").focus();
+        })"""
+    )
+    color = form.locator("[name=color_id]").first
+    expect(color).to_be_focused()
+    page.keyboard.press("Space")
+    expect(color).to_be_checked()
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("creation_page", ["Карта"], indirect=True)
+def test_mobile_account_settings_fit_and_stay_accessible(creation_page):
+    page, _ = creation_page
+    dialog = page.locator("#create-account")
+    toggle = dialog.locator(".account-settings-toggle")
+    last_switch = dialog.locator("[name=is_default]")
+    for width, height in ((390, 912), (390, 844), (320, 568)):
+        page.set_viewport_size({"width": width, "height": height})
+        page.get_by_role("button", name="Создать счёт", exact=True).click()
+        expect(dialog.locator("[name=name]")).to_have_value("")
+        toggle.click()
+        expect(dialog.locator("#account-appearance")).to_be_hidden()
+        expect(last_switch).to_be_enabled()
+        if width == 390:
+            for panel in (dialog.locator("form"), dialog.locator(".modal-body")):
+                assert panel.evaluate("el => el.scrollHeight - el.clientHeight") == 0, height
+        else:
+            last_switch.scroll_into_view_if_needed()
+        expect(last_switch).to_be_in_viewport(ratio=0.99)
+        box = last_switch.bounding_box()
+        assert box["y"] + box["height"] <= dialog.locator(".modal-footer").bounding_box()["y"]
+        last_switch.click(trial=True)
+        toggle.click()
+        expect(dialog.locator(".palette")).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(dialog).to_be_hidden()
+
+
+@pytest.mark.browser
+def test_mobile_account_preview_stays_visible(creation_page):
+    page, _ = creation_page
+    page.set_viewport_size({"width": 390, "height": 568})
+    page.get_by_role("button", name="Создать первый счёт").click()
+    dialog = page.locator("#create-account")
+    name = dialog.locator("[name=name]")
+    name.fill("Резерв")
+    name_top = name.bounding_box()["y"]
+    card = dialog.locator(".account-preview .tile")
+    header = dialog.locator(".modal-header").bounding_box()
+    top = header["y"] + header["height"] + 12
+    assert card.bounding_box()["y"] == pytest.approx(top, abs=1)
+    expect(card.locator("[data-name]")).to_have_text("Резерв")
+
+    dialog.locator(".icon-trigger").click()
+    choice = dialog.locator('[data-icon="finance-coins"]')
+    choice.click()
+    path = choice.locator("path").get_attribute("d")
+    dialog.locator(".icon-apply").click()
+    expect(card.locator(".pic svg")).to_be_visible()
+    expect(card.locator(".pic path")).to_have_attribute("d", path)
+    expect(card).to_be_in_viewport(ratio=0.99)
+    assert card.bounding_box()["y"] == pytest.approx(top, abs=1)
+
+    dialog.locator("[name=color_id]").last.check()
+    assert name.bounding_box()["y"] < name_top
+    assert dialog.locator(".palette").evaluate("el => el.scrollTop > 0")
+    swatch = dialog.locator("input:checked + .swatch-color")
+    color = swatch.evaluate("el => getComputedStyle(el).backgroundColor")
+    assert color in card.locator(".pic").evaluate("el => getComputedStyle(el).backgroundImage")
+    expect(card).to_be_in_viewport(ratio=0.99)
+    assert card.bounding_box()["y"] == pytest.approx(top, abs=1)
 
 
 @pytest.mark.browser

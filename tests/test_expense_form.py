@@ -399,15 +399,20 @@ def test_first_account_and_category_resume_purchase(open_expense, owner):
     )
 
 
-@pytest.mark.browser
-def test_full_category_picker_keeps_two_shortcuts(open_expense, account):
-    for name in ("Такси", "Связь", "Спорт"):
+def add_categories(account, names):
+    for name in names:
         account.budget.expense_categories.create(
             name=name, color_id="18", icon_id="home-house", spending_type=SpendingType.EVERYDAY
         )
-    with open_expense() as (page, dialog):
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("mobile", [False, True])
+def test_full_category_picker_replaces_only_last_shortcut(open_expense, account, mobile):
+    add_categories(account, ["Такси", "Связь", "Спорт", "Кафе", "Одежда"])
+    with open_expense(mobile=mobile) as (page, dialog):
         shortcuts = dialog.locator(".expense-tiles button")
-        expect(shortcuts).to_have_count(3)
+        expect(shortcuts).to_have_count(5 if mobile else 4)
         initial = shortcuts.all_text_contents()
         all_categories = button(dialog, "Все категории")
         footer = dialog.locator(".modal-footer")
@@ -432,20 +437,100 @@ def test_full_category_picker_keeps_two_shortcuts(open_expense, account):
         expect(search).to_be_hidden()
         all_categories.click()
         results = dialog.locator(".expense-results button")
-        expect(results).to_have_count(4)
-        fourth = results.last.inner_text()
-        search.fill(fourth)
+        expect(results).to_have_count(6)
+        sixth = results.last.inner_text()
+        assert sixth not in initial
+        search.fill(sixth)
         expect(results).to_have_count(1)
         results.first.click()
         expect(search).to_be_hidden()
-        expect(shortcuts).to_have_text([*initial[:2], fourth])
+        expect(shortcuts).to_have_text([*initial[:-1], sixth])
         expect(shortcuts.last).to_have_attribute("aria-pressed", "true")
+        page.set_viewport_size({"width": 1366 if mobile else 390, "height": 844})
+        expect(shortcuts).to_have_count(4 if mobile else 5)
+        expect(shortcuts.last).to_have_text(sixth)
+        expect(shortcuts.last).to_have_attribute("aria-pressed", "true")
+        page.set_viewport_size({"width": 390 if mobile else 1440, "height": 844})
+        expect(shortcuts).to_have_text([*initial[:-1], sixth])
         all_categories.click()
         expect(search).to_have_value("")
-        expect(results).to_have_count(4)
+        expect(results).to_have_count(6)
         all_categories.click()
-        shortcuts.first.click()
+        shortcuts.nth(2).click()
         expect(shortcuts).to_have_text(initial)
+        expect(shortcuts.nth(2)).to_have_attribute("aria-pressed", "true")
+
+
+def assert_mobile_category_rows(dialog, rows):
+    grid = dialog.locator(".expense-tiles").bounding_box()
+    tiles = dialog.locator(".expense-tiles button")
+    height = 44 if rows == (1,) else tiles.first.bounding_box()["height"]
+    buttons = iter(tiles.all())
+    for row, count in enumerate(rows):
+        tile_width = (grid["width"] - (count - 1) * 8) / count
+        for column in range(count):
+            tile = next(buttons)
+            expect(tile).to_have_css("border-radius", "12px")
+            assert tile.bounding_box() == pytest.approx(
+                {
+                    "x": grid["x"] + column * (tile_width + 8),
+                    "y": grid["y"] + row * (height + 8),
+                    "width": tile_width,
+                    "height": height,
+                },
+                abs=1,
+            )
+            icon = tile.locator(".expense-icon").bounding_box()
+            label = tile.locator("span:last-child").bounding_box()
+            if count == 1:
+                assert icon["x"] + icon["width"] < label["x"]
+            else:
+                assert icon["y"] + icon["height"] < label["y"]
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("rows", [(), (1,), (2,), (3,), (2, 2), (3, 2)])
+def test_category_shortcut_layout(open_expense, owner, rows):
+    count = sum(rows)
+    if count:
+        add_categories(seed(owner), ["Такси", "Транспорт", "Ипотека", "ЖКХ"][: count - 1])
+    with open_expense() as (page, dialog):
+        shortcuts = dialog.locator(".expense-tiles button")
+        for width in (1440, 320, 390, 760, 761):
+            page.set_viewport_size({"width": width, "height": 844})
+            expect(shortcuts).to_have_count(count if width <= 760 else min(count, 4))
+            section = dialog.locator(".entry-choice").bounding_box()
+            picker = button(dialog, "Все категории").bounding_box()
+            grid = dialog.locator(".expense-tiles").bounding_box()
+            if width <= 760:
+                heading = dialog.locator(".entry-choice h3").bounding_box()
+                assert picker["x"] + picker["width"] == pytest.approx(
+                    section["x"] + section["width"], abs=1
+                )
+                assert picker["y"] + picker["height"] / 2 == pytest.approx(
+                    heading["y"] + heading["height"] / 2, abs=1
+                )
+                if count:
+                    assert picker["y"] + picker["height"] <= grid["y"]
+                    assert grid["width"] == pytest.approx(section["width"], abs=1)
+            elif count:
+                assert picker["y"] == grid["y"]
+                assert picker["height"] == grid["height"] == 44
+                assert picker["x"] - grid["x"] - grid["width"] == pytest.approx(8, abs=1)
+                assert picker["x"] + picker["width"] == pytest.approx(
+                    section["x"] + section["width"], abs=1
+                )
+            if not count:
+                continue
+            if width <= 760:
+                expect(dialog.locator("[name=account_id]")).to_have_css("padding-left", "12px")
+                assert_mobile_category_rows(dialog, rows)
+            else:
+                for tile in shortcuts.all():
+                    assert tile.bounding_box()["y"] == grid["y"]
+                    assert tile.locator("span:last-child").evaluate(
+                        "label => label.scrollWidth <= label.clientWidth + 1"
+                    )
 
 
 @pytest.mark.browser
@@ -533,12 +618,24 @@ def test_account_arrow_toggles_in_both_entry_forms(open_expense, account, mobile
         for dialog in (expense, page.locator("#income-dialog")):
             selector = dialog.locator("[name=account_id]")
             expect(selector).to_have_value(str(account.pk))
+            expect(selector.locator("option:checked")).to_have_text(account.name)
+            field = dialog.locator(".expense-account .expense-field")
+            expect(field.locator("strong")).to_be_visible(visible=not mobile)
+            expect(field.locator(".expense-icon")).to_be_visible(visible=not mobile)
+            for value in ("current", "projected"):
+                balance = dialog.locator(f".expense-preview [data-{value}]")
+                expect(balance).to_be_visible()
+                expect(balance).to_have_text("800 ₽")
             if selector.evaluate("el => getComputedStyle(el).appearance !== 'base-select'"):
                 pytest.skip("This browser uses a system account picker")
             # The SVG ignores pointer events. Hit its center like a real mouse click.
-            arrow = dialog.locator(".expense-account .expense-field > svg").bounding_box()
+            arrow = field.locator(":scope > svg").bounding_box()
             x = arrow["x"] + arrow["width"] / 2
             y = arrow["y"] + arrow["height"] / 2
+            if mobile:
+                box = field.bounding_box()
+                assert arrow["width"] == arrow["height"] >= 16
+                assert y == pytest.approx(box["y"] + box["height"] / 2, abs=1)
             page.mouse.click(x, y)
             expect(dialog.locator("select:open")).to_have_count(1)
             page.mouse.click(x, y)
@@ -592,14 +689,18 @@ def test_switch_account(open_expense, account, owner, mobile):
             assert options.last.bounding_box()["width"] >= row["width"] * 0.95
             selector.locator("option:checked").click()
             expect(dialog.locator("select:open")).to_have_count(0, timeout=1000)
-            dialog.locator(".expense-account strong").click()
+            if mobile:
+                selector.click()
+            else:
+                field.locator("strong").click()
             assert options.first.bounding_box()["y"] >= row["y"] + row["height"]
             selector.locator(f'option[value="{other.pk}"]').click()
             expect(dialog.locator("select:open")).to_have_count(0, timeout=1000)
             expect(selector).to_have_value(str(other.pk))
-        selector.evaluate("el => el.showPicker = () => el.dataset.opened = 'yes'")
-        dialog.locator(".expense-account strong").click()
-        expect(selector).to_have_attribute("data-opened", "yes")
+        if not mobile:
+            selector.evaluate("el => el.showPicker = () => el.dataset.opened = 'yes'")
+            dialog.locator(".expense-account strong").click()
+            expect(selector).to_have_attribute("data-opened", "yes")
         selector.select_option(str(other.pk))
         expect(dialog.locator("[data-current]")).to_contain_text("200")
         button(dialog, "Сохранить").click()

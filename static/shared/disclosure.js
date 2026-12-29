@@ -21,12 +21,16 @@ function setupDisclosure(toggle, panel) {
       return;
     }
 
-    // Keep the title still while the panel grows. Short screens scroll inside the form.
-    if (dialog && !dialog.style.getPropertyValue("--settings-top")) {
-      const top = dialog.getBoundingClientRect().top;
-      dialog.style.setProperty("--settings-top", "min(" + top + "px, 40dvh)");
-    }
+    // Anchor the title only if the expanded form fits below it. Otherwise let the
+    // dialog grow into the free space above it before scrolling the body.
+    const top = dialog?.getBoundingClientRect().top;
     panel.hidden = false;
+    if (dialog && open) {
+      const bottom = dialog.getBoundingClientRect().height + 10;
+      if (top + bottom <= window.innerHeight) {
+        dialog.style.setProperty("--settings-top", `clamp(10px, 100dvh - ${bottom}px, ${top}px)`);
+      }
+    }
     const parent = panel.parentElement;
     const layout = getComputedStyle(parent);
     const gap = parseFloat(layout.rowGap) || 0;
@@ -55,6 +59,7 @@ function setupDisclosure(toggle, panel) {
     animations.push(slide);
     slide.onfinish = () => {
       panel.hidden = panel.inert;
+      if (panel.hidden) dialog?.style.removeProperty("--settings-top");
       stop();
     };
   }

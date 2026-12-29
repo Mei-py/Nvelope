@@ -245,6 +245,13 @@ def test_settings_controls_and_long_names_fit_narrow_viewports(settings_page):
         for theme in ("light", "dark"):
             page.locator(f'[data-choice="{theme}"]').click()
             expect(page.locator("html")).to_have_attribute("data-theme", theme)
+            for icon in page.locator(".catalogue-row .catalogue-icon").all():
+                expect(icon).to_have_css("background-image", re.compile("linear-gradient.*"))
+            identity = page.locator(".category-root .catalogue-identity")
+            name = identity.locator("strong").bounding_box()
+            spending = identity.locator(".catalogue-spending-type").bounding_box()
+            assert spending["x"] == name["x"]
+            assert spending["y"] >= name["y"] + name["height"]
             overflow = page.locator(
                 "html, .settings-grid, .settings-grid .card, .catalogue-row"
             ).evaluate_all(

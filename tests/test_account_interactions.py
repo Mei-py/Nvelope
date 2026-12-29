@@ -281,6 +281,35 @@ def test_zero_balance_edit_and_return_to_creation(account_page):
 
 
 @pytest.mark.browser
+@pytest.mark.parametrize("account_page", [[("debit", "Карта", 16306)]], indirect=True)
+def test_mobile_edit_keeps_balance_in_preview_and_actions_on_one_line(account_page):
+    page = account_page
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.locator(".edit-account").click()
+    dialog = page.locator("#create-account")
+    amount = dialog.locator(".account-preview [data-amount]")
+    expect(amount).to_have_text("16 306 ₽")
+    reconcile = dialog.locator("[data-reconcile-edit]")
+    settings = dialog.locator(".account-settings-toggle")
+    page.evaluate("document.fonts.ready")
+    for width in (320, 375, 390, 430):
+        page.set_viewport_size({"width": width, "height": 844})
+        expect(amount).to_be_in_viewport()
+        expect(dialog.locator("[data-current-balance]")).to_be_hidden()
+        for expanded in ("false", "true"):
+            expect(settings).to_have_attribute("aria-expanded", expanded)
+            left, right = reconcile.bounding_box(), settings.bounding_box()
+            assert left["height"] == right["height"] == 44
+            assert left["y"] == right["y"]
+            assert right["x"] - left["x"] - left["width"] == pytest.approx(8, abs=1)
+            assert settings.locator("span").bounding_box()["height"] < 24
+            settings.click()
+    page.set_viewport_size({"width": 1366, "height": 768})
+    expect(dialog.locator("[data-current-balance]")).to_be_visible()
+    expect(dialog.locator("[data-current-balance]")).to_have_text("16 306 ₽")
+
+
+@pytest.mark.browser
 @pytest.mark.parametrize(
     "account_page", [[("debit", "Основная", 120), ("cash", "Кошелёк", 230)]], indirect=True
 )
