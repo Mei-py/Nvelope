@@ -93,6 +93,11 @@ def banner_accounts(shell_owner, theme):
 @pytest.mark.parametrize("theme", ["light", "dark"])
 def test_account_banner_fits_viewport(banner_accounts, home_page, live_server, theme):
     page = home_page
+    page.set_viewport_size({"width": 390, "height": 850})
+    page.evaluate("document.fonts.ready")
+    assert page.locator("[data-home-total]").evaluate(
+        "node => node.offsetHeight < 1.5 * parseFloat(getComputedStyle(node).fontSize)"
+    )
     page.goto(live_server.url + "/accounts/")
     expect(page.locator("html")).to_have_attribute("data-theme", theme)
     expect(page.locator(".metric b")).to_have_text(["1 076 100 ₽", "75 000 ₽"])
@@ -106,27 +111,30 @@ def test_account_banner_fits_viewport(banner_accounts, home_page, live_server, t
         art = artwork.bounding_box()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert art["x"] >= 0
-        if width >= 1024:
-            assert 150 <= banner["height"] <= 160
-            assert page.locator(".metric b").evaluate_all("""amounts => amounts.every(node => {
-                const size = parseFloat(getComputedStyle(node).fontSize);
-                return size >= 40 && size <= 42 &&
-                    getComputedStyle(node).textAlign === "center" &&
-                    getComputedStyle(node.parentElement).textAlign === "center";
-            })""")
+        hero = page.locator(".summary-banner").bounding_box()
+        details = page.locator(".summary-details").bounding_box()
+        if width > 860:
+            assert hero["height"] == details["height"]
+            assert hero["y"] == details["y"]
+            assert details["x"] - (hero["x"] + hero["width"]) == 20
+        else:
+            assert details["y"] >= hero["y"] + hero["height"]
+        assert page.locator(".metric b").evaluate_all(
+            "nodes => nodes.every(node => node.scrollWidth <= node.clientWidth + 1)"
+        )
         if width == 1440 and (folder := os.environ.get("HISTORY_SCREENSHOTS")):
             directory = Path(folder)
             directory.mkdir(parents=True, exist_ok=True)
             page.screenshot(
                 path=directory / f"accounts-{theme}.png", full_page=True, animations="disabled"
             )
-        if width >= 1280:
-            assert 24 <= banner["y"] - art["y"] <= 34
-        assert art["y"] + art["height"] <= banner["y"] + banner["height"] + 12
-        for metric in page.locator(".metric").all():
-            box = metric.bounding_box()
-            assert art["x"] + art["width"] <= box["x"] + 1
-            assert box["x"] + box["width"] <= banner["x"] + banner["width"] + 1
+        if width >= 1440:
+            assert 260 <= hero["height"] <= 280
+            assert 240 <= art["height"] <= 270
+        assert art["y"] >= banner["y"] - 40
+        assert art["y"] + art["height"] <= page.locator(".account-actions").bounding_box()["y"] + 20
+        total = page.locator(".summary-metric").bounding_box()
+        assert total["x"] + total["width"] <= art["x"] + 1
 
 
 @pytest.mark.browser
@@ -194,12 +202,29 @@ def test_mobile_navigation(home_page, width):
 def test_shared_controls_in_every_section(home_page, live_server, width):
     page = home_page
     page.set_viewport_size({"width": width, "height": 768})
+    expected_gap = 18 if width <= 860 else 32
+    stacked_blocks = {
+        "/settings/": (
+            ".settings-budget",
+            ".settings-profile" if width <= 860 else "#expense-catalogue",
+        ),
+        "/accounts/": (".banner", ".account-heading"),
+        "/transactions/": (".history-banner", "#history-form"),
+    }
     for path in SECTIONS:
         page.goto(live_server.url + path)
         expect(page.locator(".month output")).to_have_count(int(path == "/"))
-        page.get_by_role("button", name="Тёмная тема").click()
+        if path in stacked_blocks:
+            top, bottom = (page.locator(css).bounding_box() for css in stacked_blocks[path])
+            assert bottom["y"] - (top["y"] + top["height"]) == expected_gap, path
+        if path == "/settings/" and width > 860:
+            profile = page.locator(".settings-profile").bounding_box()
+            budget = page.locator(".settings-budget").bounding_box()
+            assert profile["x"] - (budget["x"] + budget["width"]) == 20
+        selector = page.get_by_role("group", name="Тема оформления")
+        selector.get_by_role("button", name="Тёмная тема").click()
         expect(page.locator("html")).to_have_attribute("data-theme", "dark")
-        page.get_by_role("button", name="Светлая тема").click()
+        selector.get_by_role("button", name="Светлая тема").click()
         expect(page.locator("html")).to_have_attribute("data-theme", "light")
         page.get_by_role("button", name="Уведомления").click()
         expect(page.locator("#notices")).to_be_visible()

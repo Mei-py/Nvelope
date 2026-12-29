@@ -27,8 +27,11 @@
 #operation-detail dt { font-size: .875rem; color: var(--muted); }
 #operation-detail dd { margin: 0; white-space: pre-wrap; font-weight: 700; }
 #operation-detail .detail-wide { grid-column: 1 / -1; }
+#operation-detail .expense-amount { max-width: 260px; width: 100%; min-width: 0; }
+#operation-detail [data-editor] > .field { min-width: 0; }
+#operation-detail .expense-settings-toggle { grid-column: 1 / -1; justify-self: end; }
+#operation-detail .movement-settings { grid-column: 1 / -1; }
 #operation-detail .control { display: block; }
-#operation-detail select { appearance: auto; }
 #operation-detail textarea { resize: vertical; font-weight: 500; }
 #operation-detail [data-review]:not([hidden]) { display: grid; gap: 12px; }
 #operation-detail .choice input {

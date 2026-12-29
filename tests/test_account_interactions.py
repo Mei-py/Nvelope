@@ -146,7 +146,7 @@ def test_mobile_accounts_fit_above_navigation(account_page):
     page = account_page
     page.evaluate("document.fonts.ready")
     expect(page.locator(".balance")).to_contain_text("9 999 999 999,99 ₽")
-    for width in (320, 390, 768, 1051):
+    for width in (320, 390, 768, 900, 1051):
         page.set_viewport_size({"width": width, "height": 640})
         for theme in ("light", "dark"):
             page.locator(f'[data-choice="{theme}"]').click()
@@ -158,6 +158,8 @@ def test_mobile_accounts_fit_above_navigation(account_page):
                     .map(el => el.className || el.tagName)"""
             )
             assert not overflow, (width, theme, overflow)
+            if width == 900:
+                assert page.locator(".summary-banner").bounding_box()["height"] <= 241
             assert page.locator(".account-grid .identity").bounding_box()["width"] >= 150
             page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
             archive = page.locator(".archive").bounding_box()
@@ -214,8 +216,22 @@ def test_edit_account_preview_and_default_replacement(account_page):
     page.keyboard.press("Escape")
     expect(dialog).to_be_hidden()
     edit.click()
-    dialog.locator("[name=name]").fill("Вклад")
+    name = dialog.locator("[name=name]")
+    expect(name).to_have_attribute("autocomplete", "off")
+    name.fill("Вклад")
     dialog.locator("[name=account_type]").select_option("savings")
+    settings = dialog.locator(".account-settings-toggle")
+    expect(settings).to_have_attribute("aria-expanded", "false")
+    expect(dialog.locator("[name=comment]")).to_be_hidden()
+    expect(dialog.locator("[name=bank_name]")).to_be_hidden()
+    page.emulate_media(reduced_motion="reduce")
+    preview = dialog.locator(".account-preview .tile")
+    before = preview.bounding_box()
+    settings.click()
+    expect(dialog.locator("#account-appearance")).to_be_hidden()
+    expect(dialog.locator("#account-settings")).to_have_css("transition-duration", "0s")
+    expect(dialog.locator("[name=bank_name]")).to_be_visible()
+    assert preview.bounding_box() == pytest.approx(before, abs=1)
     budget = dialog.locator("[name=include_in_budget]")
     expect(budget).to_be_checked()
     budget.uncheck()
@@ -223,6 +239,8 @@ def test_edit_account_preview_and_default_replacement(account_page):
     save = dialog.locator("[type=submit]")
     expect(save).to_be_disabled()
     dialog.locator("[name=replacement_id]").select_option(label="Кошелёк")
+    settings.click()
+    expect(budget).to_be_hidden()
     save.click()
     confirm = page.locator("#confirm-edit")
     expect(confirm.locator("[data-before-budget]")).to_have_text("350 ₽")
@@ -245,6 +263,7 @@ def test_zero_balance_edit_and_return_to_creation(account_page):
     page.locator(".edit-account").click()
     dialog = page.locator("#create-account")
     expect(dialog.locator("[name=is_default]")).to_be_disabled()
+    dialog.get_by_role("button", name="Доп. настройки").click()
     dialog.locator("[name=include_in_budget]").check()
     dialog.locator("[type=submit]").click()
     confirm = page.locator("#confirm-edit")

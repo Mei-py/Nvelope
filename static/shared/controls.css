@@ -61,6 +61,46 @@
   font: inherit;
 }
 
+@supports (appearance: base-select) and (anchor-scope: --account-field) {
+  select:not([multiple], [size]), select:not([multiple], [size])::picker(select) { appearance: base-select; }
+  select:not([multiple], [size]) {
+    align-items: center;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  select:not([multiple], [size])::picker(select) {
+    position-area: bottom span-right;
+    position-try: none;
+    width: anchor-size(width);
+    max-height: min(100%, 45dvh);
+    overflow-y: auto;
+    box-sizing: border-box;
+    margin: 5px 0;
+    padding: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--card-shadow);
+  }
+  select:not([multiple], [size]) option {
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  select:not([multiple], [size]) option:checked { background: var(--nav); color: var(--primary); }
+  select:not([multiple], [size]) option:enabled:is(:hover, :focus-visible) {
+    background: var(--primary);
+    color: var(--on-primary);
+    outline: none;
+  }
+  select:not([multiple], [size]) option:disabled { color: var(--muted); cursor: not-allowed; }
+}
+
 .field .control :is(input, select, textarea):enabled:hover { border-color: var(--primary); }
 .field .control input::placeholder { color: var(--muted); opacity: 1; }
 .btn svg, .field-icon {
@@ -129,9 +169,21 @@
 .choice input[role="switch"]:checked::before { transform: translateX(20px); }
 .choice input[role="switch"]:disabled { opacity: .55; }
 
-.btn:focus-visible, .field :focus-visible, .choice input:focus-visible {
+.btn:focus-visible, .field button:focus-visible, .choice input:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
+}
+
+/* Compound fields include the icon, currency or balance in the focus ring. */
+:is(input:not([type=checkbox], [type=radio], [type=hidden]), select, textarea):focus,
+.expense-field:has(> :is(input:focus, select:focus, select:open)) {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+.expense-field > :is(input, select):focus {
+  outline: none;
+  box-shadow: none;
 }
 
 @media (forced-colors: active) {

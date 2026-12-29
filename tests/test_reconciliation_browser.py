@@ -118,10 +118,11 @@ def test_match_without_retyping_then_show_last_check(owner, visit):
     assert card.movements.count() == 1
 
 
-def test_cancel_switch_keeps_observed_balance_and_comment(owner, visit):
+@pytest.mark.parametrize("mobile", [False, True])
+def test_cancel_switch_keeps_observed_balance_and_comment(owner, visit, mobile):
     first = account(owner)
     second = account(owner, second=True)
-    with visit() as page:
+    with visit(mobile=mobile) as page:
         dialog = review(page, first)
         observed = dialog.locator("[name=observed_balance]")
         observed.fill("44500")
@@ -129,6 +130,15 @@ def test_cancel_switch_keeps_observed_balance_and_comment(owner, visit):
         comment = dialog.locator("[name=comment]")
         comment.fill("Проверить покупку")
         select = dialog.locator("[name=account_id]")
+        if select.evaluate("el => getComputedStyle(el).appearance === 'base-select'"):
+            arrow = dialog.locator(".expense-account .expense-field > svg").bounding_box()
+            x = arrow["x"] + arrow["width"] / 2
+            y = arrow["y"] + arrow["height"] / 2
+            page.mouse.click(x, y)
+            expect(dialog.locator("select:open")).to_have_count(1, timeout=1000)
+            page.mouse.click(x, y)
+            expect(dialog.locator("select:open")).to_have_count(0, timeout=1000)
+            expect(select).to_have_value(str(first.pk))
         select.select_option(str(second.pk))
         prompt = page.locator("#discard-dialog")
         prompt.locator("[value=cancel]").click()
@@ -159,6 +169,8 @@ def test_phone_adjustment_validation_and_uncertain_retry(owner, visit):
         expect(dialog.locator("#reconciliation-actions")).to_be_hidden()
         dialog.locator("[data-reconciliation-add]").click()
         expect(dialog.locator("[data-reconciliation-entry=transfer]")).to_be_disabled()
+        dialog.locator("[data-reconciliation-add]").click()
+        expect(dialog.locator("#reconciliation-actions")).to_be_hidden()
         dialog.locator("[name=comment]").fill("Сверка с банком")
         assert dialog.locator(".modal-body").evaluate("el => el.scrollWidth <= el.clientWidth")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -212,6 +224,10 @@ def test_review_keeps_nested_income_after_discarding_purchase(owner, visit):
         expense.locator("[type=submit]").click()
         expense.get_by_role("button", name="Добавить доход").click()
         income = page.locator("#income-dialog")
+        expect(income.get_by_role("button", name="Доп. настройки")).to_have_attribute(
+            "aria-expanded", "true"
+        )
+        expect(income.locator("[name=effective_time]")).to_have_value("")
         income.locator("[name=effective_time]").fill("09:10")
         income.locator("[name=amount]").fill("500")
         income.locator("[type=submit]").click()

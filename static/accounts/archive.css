@@ -1,5 +1,5 @@
 main.wrap { width: min(94%, 1512px); }
-.heading { margin: 20px 0 26px; gap: 12px; }
+.heading { gap: 12px; }
 .heading h1 { order: 1; width: 100%; }
 .archive-back {
   display: inline-flex;
@@ -61,7 +61,7 @@ main.wrap { width: min(94%, 1512px); }
 }
 .archive-restore:enabled:hover { background: var(--nav); }
 @media (max-width: 900px) {
-  .heading { margin: 8px 0 18px; gap: 6px; }
+  .heading { gap: 6px; }
   .archive-list {
     display: block;
     background: none;
@@ -70,7 +70,7 @@ main.wrap { width: min(94%, 1512px); }
     padding: 0;
   }
   .archive-list thead, .archive-detail { display: none; }
-  .archive-list tbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .archive-list tbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--section-row-gap); }
   .archive-list tbody :is(tr, th, td), .archive-account > div { min-width: 0; }
   .archive-list tbody tr {
     display: grid;

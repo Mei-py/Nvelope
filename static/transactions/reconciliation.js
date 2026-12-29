@@ -12,6 +12,7 @@
   const form = dialog.querySelector("form");
   const find = selector => form.querySelector(selector);
   const {account_id: account, observed_balance: observed, comment} = form.elements;
+  setupAccountPicker(account);
   const submit = find("[type=submit]");
   const retry = find("[data-retry]");
   const alert = find("[role=alert]");

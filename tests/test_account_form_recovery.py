@@ -63,6 +63,7 @@ def prepare_draft(page, mode):
         confirmation = None
     elif mode == "edit":
         dialog = open_edit(page)
+        dialog.get_by_role("button", name="Доп. настройки").click()
         field = dialog.locator("[name=comment]")
         field.fill("Черновик изменений")
         confirmation = None
@@ -158,9 +159,30 @@ def test_lost_response_retains_draft_and_cannot_apply_twice(account_tabs, mode, 
 
 
 @pytest.mark.browser
+def test_collapsed_settings_reveal_invalid_comment(account_tabs):
+    page, _, _ = account_tabs
+    dialog = open_edit(page)
+    settings = dialog.locator(".account-settings-toggle")
+    comment = dialog.locator("[name=comment]")
+    settings.click()
+    comment.fill("я" * 1001)
+    settings.click()
+    expect(settings).to_have_attribute("aria-expanded", "true")
+    expect(comment).to_have_attribute("aria-invalid", "true")
+    expect(comment).to_have_value("я" * 1001)
+    comment.fill("Обновлённый комментарий")
+    expect(dialog.locator("[type=submit]")).to_be_enabled()
+    settings.click()
+    expect(comment).to_be_hidden()
+    settings.click()
+    expect(comment).to_have_value("Обновлённый комментарий")
+
+
+@pytest.mark.browser
 def test_validation_failure_can_be_retried_without_changing_draft(account_tabs):
     page, _, account = account_tabs
     dialog = open_edit(page)
+    dialog.get_by_role("button", name="Доп. настройки").click()
     field = dialog.locator("[name=comment]")
     url = reverse("validate_account_edit", args=[account.pk])
     pattern = "**" + url
@@ -227,6 +249,10 @@ def test_mobile_forms_both_themes_and_keyboard(account_tabs, width):
             date_box = form.locator("[name=opening_date]").bounding_box()
             assert amount_box["y"] + amount_box["height"] <= date_box["y"]
         expect(form.locator("[type=submit]")).to_be_enabled()
+        assert_dialog_fits(page, form, width, height)
+        settings = form.get_by_role("button", name="Доп. настройки")
+        settings.press("Space")
+        expect(form.locator("[name=comment]")).to_be_visible()
         assert_dialog_fits(page, form, width, height)
         page.keyboard.press("Escape")
         discard = page.locator("#discard-dialog")

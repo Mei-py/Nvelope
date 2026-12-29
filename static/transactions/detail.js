@@ -54,6 +54,9 @@
     const title = find("h2");
     const details = find("[data-details]");
     const editor = find("[data-editor]");
+    const { panel, showSettings } = setupMovementSettings(form);
+    showSettings(Boolean(form.elements.comment.value.trim()));
+    panel.addEventListener("invalid", () => showSettings(true), true);
     const review = find("[data-review]");
     const edit = find("[data-edit]");
     const remove = find("[data-delete]");

@@ -1,8 +1,7 @@
-.transfer { width: min(764px, 96vw); }
 .transfer [hidden] { display: none; }
 .transfer .modal-footer { grid-template-columns: 1fr 1.4fr; }
 .transfer .field { line-height: 1.35; }
-.transfer-accounts, .transfer-details {
+.transfer-accounts {
   display: grid;
   align-items: start;
   gap: 16px;
@@ -18,34 +17,51 @@
 .transfer [data-swap]:disabled { opacity: .5; }
 .transfer .expense-account .expense-field { gap: 7px; padding-inline: 8px; }
 .transfer .expense-account strong { font-size: .9rem; }
-.transfer-details { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, .8fr); }
-.transfer .expense-amount .expense-field { color: var(--focus); }
-.transfer .expense-amount input { font-size: 23px; }
-.transfer :is(.expense-amount, #transfer-fee-field) .expense-field { cursor: text; }
+.transfer .expense-amount .expense-field, .transfer-options:has(:checked) .expense-field { cursor: text; }
 .transfer :is([type=date], [type=time]) { cursor: pointer; }
-.transfer :is([type=date], [type=time])::-webkit-calendar-picker-indicator {
-  cursor: pointer;
-  order: -1;
-  margin: 0 7px 0 0;
+.transfer-entry {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
 }
-.transfer-options, #transfer-fee-field {
+.transfer-entry > * { min-width: 0; }
+.transfer-options { position: relative; }
+.transfer .choice {
+  display: flex;
+  justify-content: space-between;
+  min-height: 0;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.transfer .choice input { position: absolute; right: 0; top: -3px; min-height: 0; }
+#transfer-fee-field { display: block; min-width: 0; }
+#transfer-fee-field input { font-size: 21px; font-weight: 800; text-align: right; }
+#transfer-fee-field b { font-size: 21px; }
+.transfer-options:has([name=has_fee]:not(:checked)) .expense-field {
+  background: var(--page);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.transfer-total {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
+  padding-inline: 18px;
+  font-size: 15px;
+  font-weight: 800;
 }
-.transfer .choice { gap: 18px; }
-.transfer .choice input { min-height: 0; }
-#transfer-fee-field[hidden] { display: none; }
-#transfer-fee-field .expense-field { width: min(14rem, 32vw); margin: 0; }
-#transfer-fee-field input { font-weight: 800; text-align: right; }
-@supports (field-sizing: content) {
-  .transfer .expense-amount input, #transfer-fee-field input {
-    field-sizing: content;
-    width: auto;
-    min-width: 1ch;
-    text-align: left;
-  }
+.transfer-total output {
+  color: var(--primary);
+  background: var(--panel);
+  padding: 3px 12px;
+  border-radius: 12px;
+  text-align: right;
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 .transfer-preview {
   background: var(--panel);
@@ -68,7 +84,21 @@
 .transfer-preview :is(th,td) + :is(th,td) { padding-left: 6px; }
 .transfer-preview th:first-child { text-align: left; }
 .transfer-preview thead th:first-child { width: 41%; }
-.transfer-preview tbody tr { border-block: 1px solid var(--border); }
+.transfer .transfer-preview table { margin-top: 0; }
+.transfer .transfer-preview :is(th, td) { padding-block: 3px; }
+.transfer .transfer-preview thead th:first-child { width: 40%; color: var(--text); }
+.transfer .transfer-preview tbody tr { border: 0; }
+.transfer .transfer-preview tbody th { font-size: 1rem; }
+.transfer .transfer-preview [data-projected]:not(.negative) { color: var(--text); }
+@media (min-width: 681px) {
+  .transfer .transfer-preview [data-projected]::before {
+    content: "→" / "";
+    float: left;
+    margin-left: 15px;
+    color: var(--primary);
+    font-weight: 600;
+  }
+}
 .transfer-preview tbody th { font-size: .9375rem; }
 .transfer-preview .expense-icon:not([hidden]) {
   display: inline-grid;
@@ -79,9 +109,8 @@
   border-radius: 8px;
 }
 .transfer-preview .expense-icon svg { width: 18px; height: 18px; }
-.transfer-preview tfoot > tr > * { padding-block: 10px 0; font-weight: 800; }
 .transfer-preview td { font-weight: 650; }
-.transfer-preview [data-projected], .transfer-preview [data-total] {
+.transfer-preview [data-projected] {
   color: var(--income);
   font-weight: 800;
   font-size: 1.125rem;
@@ -91,38 +120,41 @@
 .transfer .expense-warning { padding: 10px; background: var(--panel); border-radius: 12px; }
 
 @media (max-width: 680px) {
-  .transfer-accounts { grid-template-columns: minmax(0, 1fr) 44px; gap: 10px; }
-  .transfer [data-swap] { grid-area: 1 / 2 / 3; margin-top: 16px; align-self: center; }
-  .transfer [data-swap] svg { transform: rotate(90deg); }
-  .transfer-details { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 10px; }
-  .transfer-details .expense-amount { grid-column: 1 / -1; }
-  .transfer-options, #transfer-fee-field { display: block; }
-  .transfer .choice { width: 100%; justify-content: space-between; }
-  #transfer-fee-field .expense-field { margin-top: 5px; width: auto; }
+  .transfer-accounts { gap: 6px; }
+  .transfer .expense-account .expense-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    gap: 0 4px;
+  }
+  .transfer .expense-account select { min-height: 0; }
+  .transfer .expense-account strong { grid-area: 2 / 1; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+  .transfer .expense-account .expense-icon { display: none; }
+  .transfer .expense-account .expense-field > svg { grid-area: 1 / 2 / 3; }
+  .transfer-entry { gap: 10px; }
+  .transfer-total { padding-inline: 8px; }
+  .transfer-total output { font-size: 18px; }
+  .transfer .expense-amount input { font-size: 20px; }
 }
 @media (max-width: 480px) {
+  .transfer-entry .expense-field { padding-inline: 8px; gap: 4px; }
+  .transfer .transfer-entry :is(.expense-amount, .choice), .transfer-total { font-size: 14px; }
+  .transfer-entry b { font-size: 18px; }
   .transfer h2 { font-size: clamp(18px, 5.6vw, 23px); }
-  .transfer .modal-body { gap: 9px; }
-  .transfer .expense-account .expense-field { gap: 5px; }
   .transfer .expense-account select, .transfer .expense-account strong { font-size: .875rem; }
-  .transfer-details .expense-field { padding-inline: 8px; }
-  .transfer-details :is([type=date], [type=time]) { font-size: 15px; }
   .transfer-preview { padding: 12px; }
   .transfer-preview h3 { font-size: 16px; }
   .transfer-preview table { font-size: 14px; letter-spacing: -.025em; }
-  .transfer-preview thead, .transfer-preview tbody th { font-size: 13px; }
+  .transfer-preview thead, .transfer .transfer-preview tbody th { font-size: 13px; }
   .transfer-preview th, .transfer-preview td { padding-block: 5px; }
-  .transfer-preview [data-projected], .transfer-preview [data-total] { font-size: 15px; }
-  .transfer-preview .expense-icon:not([hidden]) { width: 23px; height: 23px; margin-right: 5px; }
-  .transfer:has([name=has_fee]:checked) .modal-body { gap: 7px; }
-  .transfer:has([name=has_fee]:checked) .expense-field { height: 45px; }
-  .transfer:has([name=has_fee]:checked) .transfer-options .choice { margin-block: -3px 0; }
+  .transfer-preview [data-projected] { font-size: 15px; }
+  .transfer .modal-body { gap: 7px; }
+  .transfer .expense-field { height: 45px; }
 }
 @media (max-width: 360px) {
-  .transfer-preview .expense-icon:not([hidden]) { display: none; }
+  .transfer-entry .expense-amount input, #transfer-fee-field input { font-size: 17px; }
+  .transfer .transfer-entry :is(.expense-amount, .choice) { font-size: 13px; }
+  .transfer-preview h3 { font-size: 14px; }
   .transfer-preview { padding-inline: 8px; }
-  .transfer .expense-account .expense-icon { width: 24px; height: 24px; }
   .transfer .expense-account select, .transfer .expense-account strong { font-size: .8rem; }
-  .transfer-details :is([type=date], [type=time]) { font-size: 14px; }
-  .transfer-details .expense-field { padding-inline: 5px; }
 }

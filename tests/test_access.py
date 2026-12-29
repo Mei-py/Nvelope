@@ -35,13 +35,36 @@ def test_session_and_logout(client, anna, remember, settings):
         assert not cookie["expires"]
         assert not cookie["max-age"]
 
+    assert client.get("/login/").url == "/"
     replay = Client()
     replay.cookies[settings.SESSION_COOKIE_NAME] = cookie.value
     assert client.get("/logout/").status_code == 405
     assert client.get("/").status_code == 200
     assert client.post("/logout/").url == "/login/"
+    response = client.get("/login/")
+    assert response.status_code == 200
+    assert "form" in response.context
     for browser in (client, replay):
         assert browser.get("/").url.startswith("/login/")
+
+
+@pytest.mark.parametrize(
+    ("target", "expected"),
+    [
+        ("/login/", "/"),
+        ("/login/?next=/login/", "/"),
+        ("./?next=/accounts/", "/"),
+        ("/%6Cogin/?next=/accounts/", "/"),
+        ("/login/%2e%2e/login/?next=/accounts/", "/"),
+        ("https://example.org/", "/"),
+        ("/accounts/", "/accounts/"),
+    ],
+)
+def test_signed_in_bookmark_uses_safe_destination(client, anna, target, expected):
+    client.force_login(anna)
+    response = client.get("/login/", {"next": target})
+    assert response.status_code == 302
+    assert response.url == expected
 
 
 def test_failed_sign_in_is_generic(client, anna, caplog):

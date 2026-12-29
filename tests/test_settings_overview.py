@@ -1,3 +1,4 @@
+import re
 from html import unescape
 from uuid import uuid4
 
@@ -232,10 +233,14 @@ def test_settings_controls_and_long_names_fit_narrow_viewports(settings_page):
     page, *_ = settings_page
     expect(page.get_by_role("link", name="Изменить пароль")).to_be_visible()
     expect(page.get_by_role("button", name="Выйти")).to_be_visible()
+    mascot = page.locator(".settings-mascot")
+    expect(mascot).to_have_attribute("src", re.compile(r"14-correction\.png"))
+    assert mascot.evaluate("image => image.naturalWidth > 0")
+    expect(page.locator(".settings-profile-actions .btn-quick")).to_have_count(2)
     expect(page.locator(".catalogue-archive").filter(has_text="Архив (0)")).to_have_count(2)
     for control in page.locator(".catalogue-archive").filter(has_text="Архив (0)").all():
         expect(control).to_be_enabled()
-    for width in (320, 390, 1440):
+    for width in (320, 390, 1140, 1440, 1630):
         page.set_viewport_size({"width": width, "height": 844})
         for theme in ("light", "dark"):
             page.locator(f'[data-choice="{theme}"]').click()
@@ -248,6 +253,21 @@ def test_settings_controls_and_long_names_fit_narrow_viewports(settings_page):
             )
             assert not overflow, (width, theme, overflow)
 
+        password, logout = page.locator(".settings-profile-actions .btn").all()
+        assert password.bounding_box()["width"] == pytest.approx(
+            logout.bounding_box()["width"], abs=1
+        )
+        assert password.bounding_box()["height"] == logout.bounding_box()["height"]
+        for row in page.locator(".settings-profile .settings-values > div").all():
+            label = row.locator("dt").bounding_box()
+            value = row.locator("dd").bounding_box()
+            if width >= 1440:
+                assert 0 < value["x"] - label["x"] - label["width"] <= 16
+                assert value["x"] < mascot.bounding_box()["x"]
+            elif width <= 390:
+                assert label["x"] == value["x"]
+                assert 0 <= value["y"] - label["y"] - label["height"] <= 4
+            assert value["x"] + value["width"] < mascot.bounding_box()["x"]
         if width < 1000:
             page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
             archive = page.locator("#income-archive .catalogue-archive")

@@ -1,0 +1,35 @@
+<button type="button" class="expense-settings-toggle" aria-expanded="false" aria-controls="{{ kind }}-settings">
+  Доп. настройки
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+</button>
+<div class="expense-pair movement-settings" id="{{ kind }}-settings" hidden>
+  {% if movement_type != "adjustment" %}
+  <div class="field expense-date">
+    <label for="{{ kind }}-day">Дата</label>
+    <div class="expense-field">
+      <button type="button" class="expense-calendar" aria-label="Открыть календарь">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="16" rx="2"/>
+          <path d="M8 3v4m8-4v4M3 11h18M8 15h.1m3.9 0h.1m3.9 0h.1"/>
+        </svg>
+      </button>
+      <input id="{{ kind }}-day" type="date" name="effective_date" aria-label="{{ date_label|default:'Дата' }}"
+             {% if movement %}value="{{ movement.effective_date|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"{% endif %} required>
+    </div>
+  </div>
+  <label class="field" for="{{ kind }}-time">Время
+    <span class="expense-field">
+      <input id="{{ kind }}-time" type="time" name="effective_time" aria-label="{{ time_label|default:'Время' }}"
+             {% if movement %}value="{{ movement.effective_time|time:'H:i' }}" data-original="{{ movement.effective_time.isoformat }}"{% endif %} required>
+    </span>
+  </label>
+  {% endif %}
+  {% if movement %}
+    <label class="field detail-wide">Комментарий
+      <span class="control"><textarea name="comment" rows="2" maxlength="1000">{{ movement.comment }}</textarea></span>
+    </label>
+  {% else %}
+    <input id="{{ kind }}-comment" class="expense-comment" maxlength="1000" type="text" name="comment" autocomplete="off"
+           aria-label="Комментарий" placeholder="Комментарий (необязательно)">
+  {% endif %}
+</div>

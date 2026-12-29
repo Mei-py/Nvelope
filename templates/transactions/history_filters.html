@@ -19,27 +19,34 @@
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></svg>
   </button>
   <div id="history-filters" class="card" data-filters hidden>
-    <label>Тип операции
-      <select name="kind">
-        <option value="">Все</option>
+    <div class="history-choice">
+      <label for="filter-kind">Тип операции</label>
+      <select id="filter-kind" name="kind">
+        <button type="button"><selectedcontent></selectedcontent></button>
+        <option value="" hidden>Все</option>
         <option value="expense">Расход</option>
         <option value="income">Доход</option>
         <option value="transfer">Перевод</option>
         <option value="adjustment">Корректировка баланса</option>
       </select>
-    </label>
-    <label>Счёт
-      <select name="account">
-        <option value="">Все</option>
+      <button type="button" data-clear-choice="kind" aria-label="Сбросить фильтр «Тип операции»" hidden>×</button>
+    </div>
+    <div class="history-choice">
+      <label for="filter-account">Счёт</label>
+      <select id="filter-account" name="account">
+        <button type="button"><selectedcontent></selectedcontent></button>
+        <option value="" hidden>Все</option>
         {% for account in accounts %}
           <option value="{{ account.pk }}"{% if account.pk == account_id %} selected{% endif %}>{{ account.name }}{% if account.archived_at %} (архив){% endif %}</option>
         {% endfor %}
       </select>
-    </label>
-    <label data-label-filter>
-      <span data-label-title>Категория или источник</span>
-      <select name="label">
-        <option value="">Все</option>
+      <button type="button" data-clear-choice="account" aria-label="Сбросить фильтр «Счёт»" hidden>×</button>
+    </div>
+    <div class="history-choice" data-label-filter>
+      <label for="filter-label" data-label-title>Категория или источник</label>
+      <select id="filter-label" name="label">
+        <button type="button"><selectedcontent></selectedcontent></button>
+        <option value="" hidden>Все</option>
         <optgroup label="Категории расходов" data-group="category">
           {% for category in categories %}
             <option value="category:{{ category.pk }}">{% if category.parent_id %}&nbsp;&nbsp;↳ {% endif %}{{ category.name }}{% if category.archived_at %} (архив){% endif %}</option>
@@ -51,7 +58,8 @@
           {% endfor %}
         </optgroup>
       </select>
-    </label>
+      <button type="button" data-clear-choice="label" aria-label="Сбросить фильтр «Категория или источник»" hidden>×</button>
+    </div>
     <fieldset>
       <legend>Сумма, ₽</legend>
       <div>

@@ -1,0 +1,143 @@
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--section-row-gap) var(--section-column-gap);
+}
+.summary-grid .card {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 16px clamp(16px, 2vw, 28px);
+  overflow-wrap: anywhere;
+}
+.summary-grid h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: clamp(1.25rem, 1.9vw, 1.625rem);
+  font-weight: 800;
+  line-height: 1.25;
+}
+.summary-grid .summary-banner {
+  container-type: inline-size;
+  grid-template-rows: 1fr auto;
+  --action-gap: 8px;
+  padding: 0;
+  gap: 0;
+}
+.summary-balance {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 8px;
+  padding: 16px 47% 16px 5%;
+  min-height: clamp(120px, 30cqw, 208px);
+  background: linear-gradient(110deg, var(--banner-start), var(--banner-end));
+  border-radius: 17px;
+  color: var(--banner-text);
+}
+.summary-balance img {
+  position: absolute;
+  inset-inline: 53% 0;
+  margin-inline: auto;
+  bottom: -5%;
+  width: 47%;
+  height: min(130%, calc(115% + 28px));
+  pointer-events: none;
+  object-fit: contain;
+  object-position: center bottom;
+}
+.home-balance img {
+  /* The first column of 18-savings.png contains a stray green line. */
+  clip-path: inset(0 0 0 1%);
+}
+.summary-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--action-gap);
+  padding: 10px 2%;
+}
+.summary-actions .btn { font-size: clamp(.875rem, 2.6cqw, 1rem); padding-inline: 3px; gap: 4px; }
+.home-actions { grid-template-columns: 1fr 1fr 1fr 1.3fr; }
+.account-actions { grid-template-columns: 1.1fr .85fr 1.3fr; }
+@container (max-width: 500px) {
+  /* Reserve the height of the second button row used on Home and Accounts. */
+  .history-banner .summary-balance { min-height: calc(max(120px, 30cqw) + 44px + var(--action-gap)); }
+  .summary-actions { padding: 10px; }
+  .summary-actions svg { width: 18px; height: 18px; }
+  .home-actions, .account-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .account-actions .create-account { grid-column: 1 / -1; }
+}
+@container (max-width: 390px) {
+  .summary-balance, .summary-actions { --action-gap: 5px; }
+  .summary-actions .btn { font-size: .8125rem; gap: 3px; }
+  .summary-actions svg { width: 16px; height: 16px; }
+}
+@container (max-width: 335px) {
+  .summary-actions svg { display: none; }
+  .summary-metric h2 { font-size: 1rem; }
+}
+.summary-metric {
+  width: 100%;
+  container-type: inline-size;
+}
+.summary-metric :is(b, strong) {
+  display: block;
+  margin-top: 8px;
+  font-size: min(4rem, 18cqi, 155cqi / var(--digits));
+  font-weight: 800;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.history-banner .summary-balance { padding-inline: 46% 4%; }
+.summary-balance .history-mascot {
+  inset-inline: 2% 55%;
+  width: 43%;
+  height: 119%;
+  bottom: -4%;
+}
+.summary-balance .art { height: 126%; bottom: -8%; }
+.summary-details { grid-template-rows: auto 1fr; }
+.summary-details dl {
+  display: grid;
+  grid-auto-rows: 1fr;
+  margin: 0;
+}
+.summary-details dl > div, .summary-details dt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.summary-details dl > div {
+  flex-wrap: wrap;
+  row-gap: 0;
+  min-height: 44px;
+  font-size: clamp(1.125rem, 1.6vw, 1.375rem);
+}
+.summary-details dl > div + div { border-top: 1px solid var(--border); }
+.summary-details dt svg { flex: none; width: 30px; height: 30px; stroke-width: 1.6; }
+.summary-details dd {
+  line-height: 1.3;
+  margin: 0 0 0 auto;
+  font-weight: 800;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-credit { color: var(--income); }
+.summary-debit { color: var(--expense); }
+@media (max-width: 1139px) {
+  .summary-balance img { max-height: min(128%, calc(115% + 13px)); }
+  .summary-grid :is(button, a) { scroll-margin-block: 80px calc(88px + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 860px) {
+  .summary-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .summary-grid > .card:not(.summary-banner) { padding: 12px; }
+  .summary-grid h2 { font-size: 1.125rem; gap: 8px; }
+  .summary-details dt, .summary-details dl > div { column-gap: 8px; }
+  .summary-details dl > div { font-size: 1rem; }
+}

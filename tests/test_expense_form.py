@@ -254,6 +254,30 @@ def button(dialog, name):
 
 
 @pytest.mark.browser
+@pytest.mark.parametrize("mobile", [False, True])
+def test_expense_field_focus(open_expense, account, mobile):
+    with open_expense(mobile=mobile) as (_, dialog):
+        button(dialog, "Доп. настройки").click()
+        comment = dialog.locator("[name=comment]")
+        comment.focus()
+        primary = "rgb(85, 232, 191)" if mobile else "rgb(0, 118, 115)"
+        expect(comment).to_have_css("outline-color", primary)
+        expect(comment).to_have_css("outline-width", "2px")
+        expect(comment).to_have_css("outline-offset", "-2px")
+        expect(comment).not_to_have_css("box-shadow", "none")
+        shadow = comment.evaluate("el => getComputedStyle(el).boxShadow")
+        for name in ("amount", "account_id", "effective_date", "effective_time"):
+            control = dialog.locator(f"[name={name}]")
+            control.focus()
+            expect(control).to_have_css("outline-style", "none")
+            wrapper = control.locator("..")
+            expect(wrapper).to_have_css("outline-color", primary)
+            expect(wrapper).to_have_css("outline-width", "2px")
+            expect(wrapper).to_have_css("outline-offset", "-2px")
+            expect(wrapper).to_have_css("box-shadow", shadow)
+
+
+@pytest.mark.browser
 def test_past_purchase_save_more_and_lost_response(open_expense, account):
     with open_expense() as (page, dialog):
         amount = dialog.locator("[name=amount]")
@@ -261,17 +285,32 @@ def test_past_purchase_save_more_and_lost_response(open_expense, account):
         button(dialog, "Продукты").click()
         day = dialog.locator("[name=effective_date]")
         clock = dialog.locator("[name=effective_time]")
+        settings = button(dialog, "Доп. настройки")
+        comment = dialog.locator("[name=comment]")
+        expect(comment).to_be_hidden()
+        expect(day).to_be_hidden()
+        expect(clock).to_be_hidden()
+        expect(day).to_have_value(day.get_attribute("max"))
         original = clock.input_value()
+        time.fromisoformat(original)
+        settings.click()
+        expect(day).to_be_visible()
+        expect(clock).to_be_visible()
         day.fill("2024-01-02")
         expect(clock).to_have_value(original)
-        button(dialog, "Изменить время").click()
         clock.fill("09:10")
-        comment = dialog.locator("[name=comment]")
         comment.fill("Обед")
+        settings.click()
+        expect(day).to_be_hidden()
+        expect(clock).to_be_hidden()
+        expect(comment).to_be_hidden()
+        expect(comment).to_have_value("Обед")
         expect(dialog.locator("[data-projected]")).to_contain_text("675")
         button(dialog, "Сохранить и добавить ещё").click()
         expect(amount).to_have_value("")
         expect(comment).to_have_value("")
+        expect(day).to_be_visible()
+        expect(clock).to_be_visible()
         expect(day).to_have_value("2024-01-02")
         expect(clock).to_have_value("09:10")
         expect(dialog.locator("[name=account_id]")).to_have_value(str(account.pk))
@@ -325,6 +364,7 @@ def select_style(dialog):
 @pytest.mark.browser
 def test_first_account_and_category_resume_purchase(open_expense, owner):
     with open_expense() as (page, dialog):
+        button(dialog, "Доп. настройки").click()
         dialog.locator("[name=effective_date]").fill("2024-01-02")
         dialog.locator("[name=amount]").fill("120")
         dialog.locator("[name=comment]").fill("Обед")
@@ -360,6 +400,70 @@ def test_first_account_and_category_resume_purchase(open_expense, owner):
 
 
 @pytest.mark.browser
+def test_full_category_picker_keeps_two_shortcuts(open_expense, account):
+    for name in ("Такси", "Связь", "Спорт"):
+        account.budget.expense_categories.create(
+            name=name, color_id="18", icon_id="home-house", spending_type=SpendingType.EVERYDAY
+        )
+    with open_expense() as (page, dialog):
+        shortcuts = dialog.locator(".expense-tiles button")
+        expect(shortcuts).to_have_count(3)
+        initial = shortcuts.all_text_contents()
+        all_categories = button(dialog, "Все категории")
+        footer = dialog.locator(".modal-footer")
+        before = dialog.bounding_box()
+        actions = footer.bounding_box()
+        all_categories.click()
+        search = dialog.get_by_label("Поиск категории")
+        expect(search).to_be_focused()
+        row = all_categories.bounding_box()
+        assert search.bounding_box()["y"] >= row["y"] + row["height"]
+        assert dialog.bounding_box() == pytest.approx(before, abs=1)
+        assert footer.bounding_box() == pytest.approx(actions, abs=1)
+        all_categories.click()
+        expect(search).to_be_hidden()
+        all_categories.click()
+        expect(search).to_be_focused()
+        page.keyboard.press("Escape")
+        expect(search).to_be_hidden()
+        expect(dialog).to_be_visible()
+        all_categories.click()
+        dialog.locator("[name=amount]").click()
+        expect(search).to_be_hidden()
+        all_categories.click()
+        results = dialog.locator(".expense-results button")
+        expect(results).to_have_count(4)
+        fourth = results.last.inner_text()
+        search.fill(fourth)
+        expect(results).to_have_count(1)
+        results.first.click()
+        expect(search).to_be_hidden()
+        expect(shortcuts).to_have_text([*initial[:2], fourth])
+        expect(shortcuts.last).to_have_attribute("aria-pressed", "true")
+        all_categories.click()
+        expect(search).to_have_value("")
+        expect(results).to_have_count(4)
+        all_categories.click()
+        shortcuts.first.click()
+        expect(shortcuts).to_have_text(initial)
+
+
+@pytest.mark.browser
+def test_short_screen_category_sheet(open_expense, account):
+    with open_expense(mobile=True) as (page, dialog):
+        page.set_viewport_size({"width": 390, "height": 480})
+        button(dialog, "Все категории").click()
+        panel = dialog.locator(".entry-picker")
+        expect(dialog.get_by_label("Поиск категории")).to_be_focused()
+        panel.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished))")
+        box = panel.bounding_box()
+        assert box["y"] + box["height"] == pytest.approx(page.viewport_size["height"], abs=1)
+        panel.get_by_role("button", name="Продукты", exact=True).click()
+        expect(panel).to_be_hidden()
+        expect(dialog.locator(".expense-tiles button")).to_have_attribute("aria-pressed", "true")
+
+
+@pytest.mark.browser
 def test_search_prefills_new_subcategory(open_expense, account):
     with open_expense() as (page, dialog):
         button(dialog, "Все категории").click()
@@ -377,6 +481,7 @@ def test_search_prefills_new_subcategory(open_expense, account):
 @pytest.mark.browser
 def test_saved_missing_income_survives_discarded_purchase(open_expense, account):
     with open_expense() as (page, dialog):
+        button(dialog, "Доп. настройки").click()
         dialog.locator("[name=effective_date]").fill("2024-01-02")
         dialog.locator("[name=amount]").fill("900")
         dialog.locator("[name=comment]").fill("Обед")
@@ -422,7 +527,31 @@ def test_saved_missing_income_survives_discarded_purchase(open_expense, account)
 
 
 @pytest.mark.browser
-def test_switch_account(open_expense, account, owner):
+@pytest.mark.parametrize("mobile", [False, True])
+def test_account_arrow_toggles_in_both_entry_forms(open_expense, account, mobile):
+    with open_expense(mobile=mobile) as (page, expense):
+        for dialog in (expense, page.locator("#income-dialog")):
+            selector = dialog.locator("[name=account_id]")
+            expect(selector).to_have_value(str(account.pk))
+            if selector.evaluate("el => getComputedStyle(el).appearance !== 'base-select'"):
+                pytest.skip("This browser uses a system account picker")
+            # The SVG ignores pointer events. Hit its center like a real mouse click.
+            arrow = dialog.locator(".expense-account .expense-field > svg").bounding_box()
+            x = arrow["x"] + arrow["width"] / 2
+            y = arrow["y"] + arrow["height"] / 2
+            page.mouse.click(x, y)
+            expect(dialog.locator("select:open")).to_have_count(1)
+            page.mouse.click(x, y)
+            expect(dialog.locator("select:open")).to_have_count(0, timeout=1000)
+            expect(selector).to_have_value(str(account.pk))
+            if dialog is expense:
+                button(expense, "Отмена").click()
+                page.locator("[data-open-income]").click()
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("mobile", [False, True])
+def test_switch_account(open_expense, account, owner, mobile):
     other = create_account(
         owner,
         name="Наличные",
@@ -434,10 +563,40 @@ def test_switch_account(open_expense, account, owner):
         creation_key=new_creation_key(),
         revision=account.budget.revision,
     )
-    with open_expense() as (_, dialog):
-        dialog.locator("[name=amount]").fill("150")
+    with open_expense(mobile=mobile) as (_, dialog):
+        amount = dialog.locator("[name=amount]")
+        picker = dialog.locator(".expense-all")
+        amount.fill("150")
+        field = dialog.locator(".expense-amount .expense-field").bounding_box()
+        account_box = dialog.locator(".expense-account .expense-field").bounding_box()
+        choice = picker.bounding_box()
+        assert field["x"] + field["width"] < account_box["x"]
+        assert account_box["width"] == pytest.approx(field["width"], abs=1)
+        assert account_box["y"] == pytest.approx(field["y"], abs=1)
+        assert choice["y"] > field["y"] + field["height"]
         button(dialog, "Продукты").click()
+        expect(dialog.locator(".expense-tiles button")).to_have_count(1)
+        expect(button(dialog, "Продукты")).to_have_attribute("aria-pressed", "true")
         selector = dialog.locator("[name=account_id]")
+        if selector.evaluate(
+            "CSS.supports('(appearance: base-select) and (anchor-scope: --account-field)')"
+        ):
+            expect(selector).to_have_css("appearance", "base-select")
+            field = selector.locator("..")
+            selector.click()
+            expect(field).to_have_css("outline-width", "2px")
+            expect(selector).to_have_css("outline-style", "none")
+            row = field.bounding_box()
+            options = selector.locator("option")
+            assert options.first.bounding_box()["y"] >= row["y"] + row["height"]
+            assert options.last.bounding_box()["width"] >= row["width"] * 0.95
+            selector.locator("option:checked").click()
+            expect(dialog.locator("select:open")).to_have_count(0, timeout=1000)
+            dialog.locator(".expense-account strong").click()
+            assert options.first.bounding_box()["y"] >= row["y"] + row["height"]
+            selector.locator(f'option[value="{other.pk}"]').click()
+            expect(dialog.locator("select:open")).to_have_count(0, timeout=1000)
+            expect(selector).to_have_value(str(other.pk))
         selector.evaluate("el => el.showPicker = () => el.dataset.opened = 'yes'")
         dialog.locator(".expense-account strong").click()
         expect(selector).to_have_attribute("data-opened", "yes")

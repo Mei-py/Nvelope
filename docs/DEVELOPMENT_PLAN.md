@@ -91,7 +91,7 @@ Django modules: `budgets` (Budget), `accounts` (Account, AccountMovement) and `c
 
 **Stage 4.** Standalone income and missing income now share the [income dialog](UI_UX.md#income-entry). The owner can record income without a source, create an account or source inline and preview the resulting balance. [Local verification](TESTING.md#income-entry-4) is complete. Income and expenses merged in PR #7.
 
-**Initial Home.** The owner accepted the [locally verified screen](TESTING.md#initial-home-in-020) with the larger mascot and unchanged banner height. The [approved layouts](UI_UX.md#initial-home-in-020) keep three empty sections (D306). Operations receives the selected month. Step 4 adds full history and corrections.
+**Initial Home.** The owner accepted the [locally verified screen](TESTING.md#initial-home-in-020) with the larger mascot and unchanged banner height. The [review update](UI_UX.md#initial-home-in-020) adds a fourth empty section for warnings and a disabled allocation button (D342). Operations receives the selected month. Step 4 adds full history and corrections.
 
 **Stage 3.1 · Transfer storage.** The owner approved the [transfer dialogs](UI_UX.md#transfer-entry-q483q491) and [schema](DATABASE.md#transfer-storage-in-stage-31-d316). Models and migrations are [verified locally](TESTING.md#transfer-storage-31).
 

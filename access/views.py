@@ -1,4 +1,5 @@
 from datetime import timedelta
+from urllib.parse import unquote, urljoin, urlsplit
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -19,6 +20,13 @@ from .shell import saved_theme, shell_context
 class SignInView(LoginView):
     template_name = "access/login.html"
     authentication_form = LoginForm
+    redirect_authenticated_user = True
+
+    def get_redirect_url(self) -> str:
+        target = super().get_redirect_url()
+        # A saved link can point back to the login form itself.
+        path = unquote(urlsplit(target).path)
+        return "" if urljoin(self.request.path, path) == self.request.path else target
 
     def form_valid(self, form: LoginForm) -> HttpResponse:
         response = super().form_valid(form)

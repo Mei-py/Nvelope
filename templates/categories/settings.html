@@ -2,7 +2,8 @@
 {% load static %}
 
 {% block styles %}
-  <link rel="stylesheet" href="{% static 'categories/settings.css' %}">
+  <link rel="stylesheet" href="{% static 'transactions/actions.css' %}">
+  <link rel="stylesheet" href="{% static 'categories/settings.css' %}?v=profile-type">
   <link rel="stylesheet" href="{% static 'shared/icon_picker.css' %}">
   <link rel="stylesheet" href="{% static 'shared/palette.css' %}">
   <link rel="stylesheet" href="{% static 'categories/category_form.css' %}">
@@ -27,34 +28,10 @@
   </svg>
 
   <div class="settings-grid" data-catalogue-revision="{{ catalogue_revision }}">
-    <section class="card settings-top settings-profile" aria-labelledby="profile-title">
-      <h2 id="profile-title">Профиль</h2>
-      <dl class="settings-values">
-        <div>
-          <dt>Логин</dt>
-          <dd>{{ request.user.get_username }}</dd>
-        </div>
-        <div>
-          <dt>Имя для приветствия</dt>
-          <dd>— <button class="settings-edit" type="button" aria-label="Изменить имя" disabled>
-            <svg aria-hidden="true"><use href="#settings-edit"/></svg>
-          </button></dd>
-        </div>
-      </dl>
-      <img class="settings-mascot" src="{% static 'categories/baksik.png' %}" alt="">
-      <div class="settings-profile-actions">
-        <a class="btn btn-secondary" data-open-dialog="password-dialog" href="{% url 'password_change' %}">Изменить пароль</a>
-        <form action="{% url 'logout' %}" method="post">
-          {% csrf_token %}
-          <button type="submit" class="btn btn-secondary">Выйти</button>
-        </form>
-      </div>
-    </section>
-
     <section class="card settings-top settings-budget" aria-labelledby="budget-title">
       <div class="settings-budget-heading">
         <h2 id="budget-title">Бюджет</h2>
-        <button type="button" class="btn btn-secondary" aria-label="Изменить бюджет" disabled>Изменить</button>
+        <button type="button" class="btn btn-quick btn-secondary" aria-label="Изменить бюджет" disabled>Изменить</button>
       </div>
       <dl class="settings-values">
         <div><dt>Расчёт дневного лимита</dt><dd>По календарю</dd></div>
@@ -62,10 +39,36 @@
       </dl>
     </section>
 
+    <section class="card settings-top settings-profile" aria-labelledby="profile-title">
+      <div class="settings-profile-banner">
+        <h2 id="profile-title">Профиль</h2>
+        <dl class="settings-values">
+          <div>
+            <dt>Логин</dt>
+            <dd>{{ request.user.get_username }}</dd>
+          </div>
+          <div>
+            <dt>Имя для приветствия</dt>
+            <dd>Не задано <button class="settings-edit" type="button" aria-label="Изменить имя" disabled>
+              <svg aria-hidden="true"><use href="#settings-edit"/></svg>
+            </button></dd>
+          </div>
+        </dl>
+        <img class="settings-mascot" src="{% static 'categories/14-correction.png' %}" width="480" height="524" alt="">
+      </div>
+      <div class="settings-profile-actions">
+        <a class="btn btn-quick" data-open-dialog="password-dialog" href="{% url 'password_change' %}">Изменить пароль</a>
+        <form action="{% url 'logout' %}" method="post">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-quick btn-secondary">Выйти</button>
+        </form>
+      </div>
+    </section>
+
     <section class="card catalogue" id="expense-catalogue" aria-labelledby="expense-title">
       <div class="catalogue-title">
         <h2 id="expense-title">Категории расходов</h2>
-        <button type="button" class="btn{% if not category_groups %} btn-secondary{% endif %}" aria-label="Добавить категорию"
+        <button type="button" class="btn btn-quick{% if not category_groups %} btn-secondary{% endif %}" aria-label="Добавить категорию"
                 aria-haspopup="dialog" data-category-url="{% url 'category_create' %}" disabled>
           <svg aria-hidden="true"><use href="#settings-plus"/></svg>Добавить
         </button>
@@ -116,7 +119,7 @@
             <span class="catalogue-empty-icon"><svg aria-hidden="true"><use href="#envelopes"/></svg></span>
             <h3>Категорий пока нет</h3>
             <p>Создай категории расходов и при необходимости добавь подкатегории.</p>
-            <button type="button" class="btn" aria-haspopup="dialog" data-category-url="{% url 'category_create' %}" disabled>
+            <button type="button" class="btn btn-quick" aria-haspopup="dialog" data-category-url="{% url 'category_create' %}" disabled>
               <svg aria-hidden="true"><use href="#settings-plus"/></svg>Создать категорию
             </button>
           </div>
@@ -128,7 +131,7 @@
     <section class="card catalogue" id="income-catalogue" aria-labelledby="income-title">
       <div class="catalogue-title">
         <h2 id="income-title">Источники доходов</h2>
-        <button type="button" class="btn{% if not income_sources %} btn-secondary{% endif %}" aria-label="Добавить источник"
+        <button type="button" class="btn btn-quick{% if not income_sources %} btn-secondary{% endif %}" aria-label="Добавить источник"
                 aria-haspopup="dialog" data-source-url="{% url 'source_create' %}" disabled>
           <svg aria-hidden="true"><use href="#settings-plus"/></svg>Добавить
         </button>
@@ -153,7 +156,7 @@
             <span class="catalogue-empty-icon"><svg aria-hidden="true"><use href="#accounts"/></svg></span>
             <h3>Источников пока нет</h3>
             <p>Добавь источник, чтобы видеть, откуда поступают доходы.</p>
-            <button type="button" class="btn" aria-haspopup="dialog" data-source-url="{% url 'source_create' %}" disabled>
+            <button type="button" class="btn btn-quick" aria-haspopup="dialog" data-source-url="{% url 'source_create' %}" disabled>
               <svg aria-hidden="true"><use href="#settings-plus"/></svg>Создать источник
             </button>
           </div>

@@ -17,7 +17,6 @@
 [data-theme="light"] {
   color-scheme: light;
   --font-ui: Manrope, "Segoe UI", sans-serif;
-  --summary-amount-size: clamp(40px, 3vw, 42px);
   --font-logo: Fredoka, "Segoe UI", sans-serif;
   --page: #f0f4f8;
   --surface: #ffffff;

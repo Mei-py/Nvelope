@@ -16,12 +16,6 @@
           {% include "shared/field.html" with field=form.account_type %}
           <p id="account-type-hint" class="account-hint" data-type-hint></p>
         </div>
-        <div data-bank>
-          {% include "shared/field.html" with field=form.bank_name %}
-          <datalist id="account-banks">
-            {% for bank in bank_suggestions %}<option value="{{ bank }}"></option>{% endfor %}
-          </datalist>
-        </div>
         <div class="opening-fields" data-create-only>
           {% include "shared/field.html" with field=form.opening_amount money=True %}
           {% include "shared/field.html" with field=form.opening_date %}
@@ -40,41 +34,14 @@
           </div>
           <button type="button" data-correction disabled>Исправить начальный остаток</button>
         </div>
-        {% include "shared/field.html" with field=form.comment %}
-        <div class="account-settings">
-          <label class="choice">{{ form.include_in_total.label }} {{ form.include_in_total }}</label>
-          <label class="choice">{{ form.include_in_budget.label }} {{ form.include_in_budget }}</label>
-          <p class="account-hint" data-create-only data-savings-hint hidden>Для накопительных счетов по умолчанию выключено.</p>
-          <label class="choice">{{ form.is_default.label }} {{ form.is_default }}</label>
-          <div class="field" data-edit-only data-replacement hidden>
-            <label for="id_replacement_id">Новый основной счёт</label>
-            <div class="control">
-              <select id="id_replacement_id" name="replacement_id" disabled required>
-                <option value="" selected>Выбери счёт</option>
-                {% for group in groups %}
-                  {% for account in group.accounts %}
-                    <option value="{{ account.pk }}">{{ account.name }}</option>
-                  {% endfor %}
-                {% endfor %}
-              </select>
-            </div>
-          </div>
-          {% if form.is_default.field.disabled %}
-            <p class="account-hint">Первый счёт станет основным.</p>
-          {% endif %}
-        </div>
-      </div>
-      <div class="account-design">
-        <div>
-          <label class="design-label" for="{{ form.icon_id.id_for_label }}">Иконка</label>
-          {{ form.icon_id }}
-        </div>
-        <fieldset>
-          <legend class="design-label">Цвет</legend>
-          {{ form.color_id }}
-        </fieldset>
         <div class="account-preview">
-          <h3>Предпросмотр</h3>
+          <div class="preview-heading">
+            <h3>Предпросмотр</h3>
+            <button type="button" class="account-settings-toggle" aria-expanded="false" aria-controls="account-appearance account-settings">
+              <span>Доп. настройки</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+          </div>
           <div class="tile">
             <div class="pic">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d=""/></svg>
@@ -93,6 +60,48 @@
             </div>
             <svg class="arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
           </div>
+        </div>
+      </div>
+      <div class="account-design">
+        <div class="account-appearance" id="account-appearance">
+          <div>
+            <label class="design-label" for="{{ form.icon_id.id_for_label }}">Иконка</label>
+            {{ form.icon_id }}
+          </div>
+          <fieldset>
+            <legend class="design-label">Цвет</legend>
+            {{ form.color_id }}
+          </fieldset>
+        </div>
+        <div class="account-settings" id="account-settings" inert>
+          <h3>Доп. настройки</h3>
+          <div data-bank>
+            {% include "shared/field.html" with field=form.bank_name %}
+            <datalist id="account-banks">
+              {% for bank in bank_suggestions %}<option value="{{ bank }}"></option>{% endfor %}
+            </datalist>
+          </div>
+          {% include "shared/field.html" with field=form.comment %}
+          <label class="choice">{{ form.include_in_total.label }} {{ form.include_in_total }}</label>
+          <label class="choice">{{ form.include_in_budget.label }} {{ form.include_in_budget }}</label>
+          <p class="account-hint" data-create-only data-savings-hint hidden>Для накопительных счетов по умолчанию выключено.</p>
+          <label class="choice">{{ form.is_default.label }} {{ form.is_default }}</label>
+          <div class="field" data-edit-only data-replacement hidden>
+            <label for="id_replacement_id">Новый основной счёт</label>
+            <div class="control">
+              <select id="id_replacement_id" name="replacement_id" disabled required>
+                <option value="" selected hidden>Выбери счёт</option>
+                {% for group in groups %}
+                  {% for account in group.accounts %}
+                    <option value="{{ account.pk }}">{{ account.name }}</option>
+                  {% endfor %}
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          {% if form.is_default.field.disabled %}
+            <p class="account-hint">Первый счёт станет основным.</p>
+          {% endif %}
         </div>
       </div>
       <p class="feedback-error" role="alert" hidden></p>

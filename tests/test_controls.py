@@ -21,6 +21,9 @@ class SampleForm(forms.Form):
         required=False,
         widget=forms.TextInput(attrs={"type": "search", "placeholder": "Найти операцию"}),
     )
+    note = forms.CharField(
+        label="Заметка", required=False, widget=forms.Textarea(attrs={"rows": 2})
+    )
     invalid = forms.CharField(
         label="Комментарий", error_messages={"required": "Введите комментарий"}
     )
@@ -59,6 +62,7 @@ def controls_html(theme):
             {% include "shared/field.html" with field=form.account icon="accounts" %}
             {% include "shared/field.html" with field=form.date %}
             {% include "shared/field.html" with field=form.search icon="search-icon" %}
+            {% include "shared/field.html" with field=form.note %}
             {% include "shared/field.html" with field=form.invalid %}
           </section>
           <section>
@@ -87,11 +91,30 @@ def test_shared_controls(live_server, request):
                 page.goto(live_server.url + "/login/")
                 page.set_viewport_size({"width": width, "height": 720})
                 page.set_content(controls_html(theme))
+                primary = "rgb(0, 118, 115)" if theme == "light" else "rgb(85, 232, 191)"
+                for field in page.locator(
+                    ".control :is(input, select, textarea):not([aria-invalid=true])"
+                ).all():
+                    field.focus()
+                    expect(field).to_have_css("outline-color", primary)
+                    expect(field).to_have_css("outline-width", "2px")
+                    expect(field).to_have_css("outline-offset", "-2px")
+                    expect(field).not_to_have_css("box-shadow", "none")
                 expect(page.get_by_text("Далее")).to_be_disabled()
                 expect(page.get_by_label("Сумма")).to_have_css("text-align", "right")
                 expect(page.get_by_text("₽", exact=True)).to_be_visible()
                 expect(page.get_by_label("Сумма")).not_to_have_attribute("aria-invalid", "true")
-                page.get_by_label("Счёт").select_option("cash")
+                account = page.get_by_label("Счёт")
+                if page.evaluate(
+                    "CSS.supports('appearance: base-select') && CSS.supports('anchor-scope: --account-field')"
+                ):
+                    expect(account).to_have_css("appearance", "base-select")
+                    account.click()
+                    box = account.bounding_box()
+                    first = account.locator("option").first.bounding_box()
+                    assert first["y"] >= box["y"] + box["height"]
+                    account.press("Escape")
+                account.select_option("cash")
                 expect(page.get_by_label("Счёт")).to_have_value("cash")
                 expect(page.get_by_label("Дата")).to_have_value("2026-04-15")
                 page.get_by_role("searchbox").fill("Кино")

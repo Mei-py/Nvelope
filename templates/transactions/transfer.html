@@ -30,7 +30,7 @@
           </span>
         </label>
       </div>
-      <div class="transfer-details">
+      <div class="transfer-entry">
         <label class="field expense-amount">Сумма перевода
           <span class="expense-field">
             <input id="transfer-amount" type="text" name="amount" inputmode="decimal" aria-label="Сумма перевода"
@@ -38,53 +38,43 @@
             <b>₽</b>
           </span>
         </label>
-        <label class="field">Дата
-          <span class="expense-field">
-            <input id="transfer-day" type="date" name="effective_date" aria-label="Дата" required>
-          </span>
-        </label>
-        <label class="field">Время
-          <span class="expense-field">
-            <input id="transfer-time" type="time" name="effective_time" aria-label="Время" required>
-          </span>
-        </label>
+        <div class="transfer-options">
+          <label class="choice">Комиссия
+            <input type="checkbox" name="has_fee" role="switch" aria-label="Есть комиссия" aria-controls="transfer-fee">
+          </label>
+          <label id="transfer-fee-field" class="field">
+            <span class="expense-field">
+              <input id="transfer-fee" type="text" name="fee" inputmode="decimal" aria-label="Сумма комиссии"
+                     placeholder="0" required disabled autocomplete="off">
+              <b>₽</b>
+            </span>
+          </label>
+        </div>
       </div>
-      <div class="transfer-options">
-        <label class="choice">Есть комиссия
-          <input type="checkbox" name="has_fee" role="switch" aria-controls="transfer-fee-field">
-        </label>
-        <label id="transfer-fee-field" class="field" hidden>Сумма комиссии
-          <span class="expense-field">
-            <input id="transfer-fee" type="text" name="fee" inputmode="decimal" aria-label="Сумма комиссии"
-                   placeholder="0" required disabled autocomplete="off">
-            <b>₽</b>
-          </span>
-        </label>
-      </div>
-      <div class="field">
-        <input id="transfer-comment" class="expense-comment" type="text" name="comment" autocomplete="off"
-               aria-label="Комментарий" placeholder="Комментарий (необязательно)" maxlength="1000">
-      </div>
+      {% include "transactions/movement_settings.html" with kind="transfer" date_label="Дата" time_label="Время" only %}
       <div class="transfer-preview" aria-live="polite">
-        <h3 id="transfer-preview-title">После перевода</h3>
         <table aria-labelledby="transfer-preview-title">
           <thead>
-            <tr><th scope="col">Счёт</th><th scope="col">Сейчас</th><th scope="col">Будет</th></tr>
+            <tr>
+              <th scope="col"><h3 id="transfer-preview-title">После перевода</h3></th>
+              <th scope="col">Сейчас</th>
+              <th scope="col">Будет</th>
+            </tr>
           </thead>
           <tbody>
             <tr data-source>
-              <th scope="row"><span class="expense-icon" aria-hidden="true" hidden></span><span data-name>—</span></th>
+              <th scope="row" data-name>—</th>
               <td data-current>—</td><td data-projected>—</td>
             </tr>
             <tr data-destination>
-              <th scope="row"><span class="expense-icon" aria-hidden="true" hidden></span><span data-name>—</span></th>
+              <th scope="row" data-name>—</th>
               <td data-current>—</td><td data-projected>—</td>
             </tr>
           </tbody>
-          <tfoot>
-            <tr><th colspan="2" scope="row">Всего к списанию</th><td data-total>—</td></tr>
-          </tfoot>
         </table>
+      </div>
+      <div class="transfer-total">Всего к списанию
+        <output for="transfer-amount transfer-fee" data-total>—</output>
       </div>
       <p id="transfer-error" role="alert" tabindex="-1" hidden></p>
       <div class="expense-warning" hidden>

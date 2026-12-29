@@ -2,22 +2,11 @@
 {% load static %}
 {% block styles %}
   {% include "transactions/entry_assets.html" %}
-  <link rel="stylesheet" href="{% static 'transactions/history.css' %}?v=account">
-  <script defer src="{% static 'transactions/history.js' %}?v=corrections"></script>
+  <link rel="stylesheet" href="{% static 'transactions/history.css' %}?v=sliding-filters">
+  <script defer src="{% static 'transactions/history.js' %}?v=sliding-filters"></script>
 {% endblock %}
 {% block heading_actions %}
   {% include "transactions/history_period.html" %}
-  <div class="history-actions">
-    <button type="button" class="btn" aria-haspopup="dialog" data-open-expense>
-      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18"/></svg>
-      Расход
-    </button>
-    <button type="button" class="btn btn-secondary" aria-haspopup="dialog" data-open-income>
-      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></svg>
-      Доход
-    </button>
-    {% include "transactions/transfer_button.html" %}
-  </div>
 {% endblock %}
 {% block content %}
   {% include "transactions/history_results.html" %}
