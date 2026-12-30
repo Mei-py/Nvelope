@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
-from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.utils.formats import date_format
 from django.views.decorators.cache import never_cache
@@ -10,11 +10,21 @@ from django.views.decorators.http import require_POST, require_safe
 
 from access.shell import shell_context
 from budgets.selectors import get_budget
+from categories.envelope_links import ReassignmentRequired
 from shared.months import month_navigation, selected_month
 
-from .forms import EnvelopeForm, FavoriteForm, RevisionForm
+from .forms import EnvelopeForm, FavoriteForm, LifecycleForm, RevisionForm
+from .history import HISTORY_TYPES, movement_history
+from .lifecycle import confirm_lifecycle, preview_lifecycle
 from .models import FAVORITE_LIMIT, Envelope
-from .selectors import envelope_details, envelope_overview, preview_card, type_change_details
+from .selectors import (
+    archived_envelopes,
+    category_choices,
+    envelope_details,
+    envelope_overview,
+    preview_card,
+    type_change_details,
+)
 from .services import (
     _NO_SLOT,
     EnvelopeDraft,
@@ -32,6 +42,7 @@ from .services import (
 def overview(request: HttpRequest) -> HttpResponse:
     budget = get_budget(request.user)
     first = selected_month(request, budget.local_date())
+    cards = envelope_overview(budget)
     return render(
         request,
         "envelopes/overview.html",
@@ -39,11 +50,38 @@ def overview(request: HttpRequest) -> HttpResponse:
             **shell_context(request, "envelopes"),
             "month_picker": month_navigation(first),
             "month_name": date_format(first, "F").lower(),
-            "overview": envelope_overview(budget),
+            "overview": cards,
+            "category_choices": category_choices(budget, cards),
+            "history_types": HISTORY_TYPES,
             "revision": budget.revision,
             "favorite_limit": FAVORITE_LIMIT,
             "favorite_warning": _NO_SLOT,
             "form": EnvelopeForm(initial={"revision": budget.revision}),
+            "preview_card": preview_card(),
+        },
+    )
+
+
+@never_cache
+@login_required
+@require_safe
+def archive(request: HttpRequest) -> HttpResponse:
+    budget = get_budget(request.user)
+    first = selected_month(request, budget.local_date())
+    cards = archived_envelopes(budget)
+    return render(
+        request,
+        "envelopes/archive.html",
+        {
+            **shell_context(request, "envelopes"),
+            "title": "Архив конвертов",
+            "budget": budget,
+            "archived_envelopes": cards,
+            "archive_month_picker": month_navigation(first),
+            "month_name": date_format(first, "F").lower(),
+            "category_choices": category_choices(budget) if cards else [],
+            "history_types": HISTORY_TYPES,
+            "revision": budget.revision,
             "preview_card": preview_card(),
         },
     )
@@ -77,8 +115,72 @@ def _rejected(error: ValidationError) -> JsonResponse:
 @never_cache
 @login_required
 @require_safe
-def details(request: HttpRequest, pk: int) -> JsonResponse:
-    return _result(get_envelope(request.user, pk))
+def details(request: HttpRequest, pk: int, *, archived: bool = False) -> JsonResponse:
+    return _result(get_envelope(request.user, pk, archived=archived))
+
+
+@never_cache
+@login_required
+@require_safe
+def history(request: HttpRequest, pk: int, *, archived: bool = False) -> JsonResponse:
+    envelope = get_envelope(request.user, pk, archived=archived)
+    for key, values in request.GET.lists():
+        if key not in {"month", "type", "category"} or len(values) != 1:
+            raise Http404
+    first = selected_month(request, envelope.budget.local_date())
+    return JsonResponse(
+        movement_history(
+            envelope,
+            first,
+            kind=request.GET.get("type", ""),
+            category=request.GET.get("category", ""),
+        )
+    )
+
+
+@never_cache
+@login_required
+@sensitive_post_parameters()
+@require_POST
+@sensitive_variables()
+def lifecycle(request: HttpRequest, pk: int) -> JsonResponse:
+    form = LifecycleForm(request.POST)
+    if not form.is_valid():
+        # Invalid actions cannot establish the expected archive state.
+        budget = get_budget(request.user)
+        if not 0 < pk < 2**63 or not budget.envelopes.filter(pk=pk).exists():
+            raise Http404
+        return JsonResponse({"errors": dict(form.errors)}, status=400)
+    data = form.cleaned_data
+    fields = {
+        "action": data["action"],
+        "revision": data["revision"],
+        "name": data["name"] if "name" in request.POST else None,
+    }
+    try:
+        if "confirmation" not in request.POST:
+            proposal = preview_lifecycle(request.user, pk, **fields)
+            return JsonResponse(
+                {
+                    "action": data["action"],
+                    "revision": str(data["revision"]),
+                    "envelope": envelope_details(proposal.envelope),
+                    "name_conflict": proposal.name_conflict,
+                    "confirmation": proposal.confirmation,
+                }
+            )
+        revision = confirm_lifecycle(request.user, pk, confirmation=data["confirmation"], **fields)
+    except ValidationError as error:
+        return _rejected(error)
+    messages.success(
+        request,
+        {
+            "archive": "Конверт отправлен в архив.",
+            "restore": "Конверт восстановлен.",
+            "delete": "Конверт удалён.",
+        }[data["action"]],
+    )
+    return JsonResponse({"success": True, "revision": str(revision)})
 
 
 @never_cache
@@ -109,17 +211,30 @@ def save(request: HttpRequest, pk: int | None = None, *, preview: bool = False) 
     fields = form.cleaned_data.copy()
     revision = fields.pop("revision")
     confirmation = fields.pop("confirmation")
+    category_confirmation = fields.pop("category_confirmation")
     draft = EnvelopeDraft(**fields)
     try:
         if pk is None:
-            envelope = create_envelope(request.user, revision=revision, draft=draft)
+            envelope = create_envelope(
+                request.user,
+                revision=revision,
+                draft=draft,
+                category_confirmation=category_confirmation,
+            )
         elif preview:
             change = preview_type_change(request.user, pk, revision=revision, draft=draft)
             return JsonResponse(type_change_details(change))
         else:
             envelope = edit_envelope(
-                request.user, pk, revision=revision, draft=draft, confirmation=confirmation
+                request.user,
+                pk,
+                revision=revision,
+                draft=draft,
+                confirmation=confirmation,
+                category_confirmation=category_confirmation,
             )
+    except ReassignmentRequired as preview_required:
+        return JsonResponse(preview_required.preview)
     except ValidationError as error:
         return _rejected(error)
     messages.success(request, "Конверт создан." if pk is None else "Изменения сохранены.")

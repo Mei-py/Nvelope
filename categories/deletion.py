@@ -31,6 +31,8 @@ def _prepare_delete(
         )
     if target.expense_lines.exists():
         raise ValidationError({"category": "Категорию с расходами удалить нельзя."})
+    if target.effective_envelope_id is not None:
+        raise ValidationError({"category": "Сначала снимите привязку категории к конверту."})
     preview = build_category_preview(
         budget, target.pk, "delete", [target], {target.pk: target.name}
     )

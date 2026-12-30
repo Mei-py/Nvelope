@@ -21,9 +21,10 @@
           <svg aria-hidden="true"><use href="#settings-delete"/></svg>Удалить
         </button>
       </div>
-      <p class="category-hint category-delete-hint" id="category-delete-hint" data-delete-hint hidden>Категорию с расходами или подкатегориями, включая архивные, удалить нельзя.</p>
+      <p class="category-hint category-delete-hint" id="category-delete-hint" data-delete-hint hidden>Категорию с расходами, привязкой к конверту или подкатегориями, включая архивные, удалить нельзя.</p>
       <button class="btn btn-secondary" type="button" data-close>Отмена</button>
       <button class="btn" type="submit" disabled>Создать</button>
     </div>
   </form>
 </dialog>
+{% include "categories/envelope_picker.html" only %}

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Настройки категорий · Nvelope 0.3.0</title>
+  <link rel="icon" href="../../../static/shared/favicon.svg">
+  <link rel="stylesheet" href="../../../static/shared/theme.css">
+  <link rel="stylesheet" href="../../../static/shared/controls.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--text); font: 600 1rem/1.5 var(--font-ui); }
+main { max-width:1420px; margin:auto; padding:16px }
+nav,section { display:flex; flex-wrap:wrap; gap:12px; justify-content:center }
+section { align-items:flex-start; margin-top:20px }
+img { max-width:100%; min-width:0; border-radius:18px; box-shadow:0 6px 26px #10283820 }
+h1 { text-align:center; font-size:22px }
+</style></head>
+<body><main>
+<h1>Настройки категорий · 2.2</h1>
+<nav>
+<select aria-label="Объект"><option value="parent">Категория</option><option value="child">Подкатегория</option></select>
+<select aria-label="Шаг"><option value="form">Форма</option><option value="picker" selected>Выбор конверта</option><option value="confirm">Подтверждение</option></select>
+<select aria-label="Тема"><option value="light">Светлая</option><option value="dark">Тёмная</option></select>
+</nav>
+<section><img alt="ПК, 1440 px"><img alt="Телефон, 390 px"></section>
+</main>
+<script>
+function render(){
+  const [kind,step,theme]=Array.from(document.querySelectorAll('select'),s=>s.value)
+  document.documentElement.dataset.theme=theme
+  document.querySelectorAll('img').forEach((img,i)=>{
+    img.src='defaults/'+[i?390:1440,kind,step,theme].join('-')+'.png'
+  })
+}
+document.addEventListener('change',render)
+render()
+</script></body></html>

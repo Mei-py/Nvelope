@@ -130,6 +130,16 @@ The account service handles edits and opening corrections under the budget lock.
 
 ### Envelopes in 0.3.0
 
+**Stage 2.7.** The [archive](../templates/envelopes/archive.html) uses the account archive layout and the envelope details and history components. Active and archived reads use separate URLs. The [lifecycle service](../envelopes/lifecycle.py) prepares and rechecks signed actions under the budget write protocol. Archive clears favorites and direct defaults on both active and archived categories. An override losing its envelope opts out if it would otherwise fall back to another parent default. Restoration does not recreate links. A required rename appends one version. Only confirmed deletion of an unused envelope removes its technical versions.
+
+Before introducing actual funding or plan references, connect the balance and usage checks to the respective ledgers. Today there are no such records. An envelope target is independent of its balance.
+
+**Stage 2.6.** The existing details dialog requests [monthly history](../envelopes/history.py) separately from the settings draft. The read-only endpoint checks the active envelope and category against the owner's budget. A parent filter includes its active children. Filtering changes only the list. The monthly spending figure comes from the full month. The [dialog controller](../static/envelopes/history.js) cancels obsolete requests and keeps period changes local to the dialog.
+
+Until block 3 supplies the funding ledger, `read_month` returns an empty month. Never infer past funding from today's category defaults. Connect each expense to its editor when actual funding references become available. The archive uses the same history reader.
+
+**Stage 2.5 (D380).** [Category links](../categories/envelope_links.py) resolve a draft against the active catalogue. Settings and inline creation submit one choice. The envelope editor submits the selected IDs and separately identifies whole branches. Omitting the selection preserves existing links. An empty selection detaches the envelope. The saving service rechecks the signed reassignment preview inside the budget transaction. Changing only links advances the budget revision without adding an envelope version or changing cash history.
+
 **Stage 1.3 (D370).** The [envelopes app](ENVELOPE_DESIGN.md) owns current settings and version history. Its [services](../envelopes/services.py) accept a complete draft for creation or editing and a separate desired state for star changes. The server chooses a slot. The [budget write protocol](../budgets/transactions.py) serializes envelope and catalogue writes using the same revision. Targets use the [shared money parser](../shared/money.py). Block 2 adds category defaults and archive actions. Block 3 introduces funding records.
 
 **Stage 1.4.** The [overview](../envelopes/views.py) shares the [budget month picker](../shared/months.py) with Home. The [selector](../envelopes/selectors.py) reads active envelopes in creation order, counts archived rows separately and checks for active accounts. It builds five groups even when the budget is empty. The [browser](../static/envelopes/overview.js) filters the rendered cards and sorts within each group using Russian collation or signed kopecks. Filtering leaves the summary and group balances unchanged.

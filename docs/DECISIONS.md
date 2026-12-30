@@ -442,3 +442,12 @@ Question numbers refer to the original interviews. Decision IDs stay stable. Fol
 | D372 | Stage 1.4 review | The owner accepted the [Envelopes overview](UI_UX.md#envelope-overview-review-030-stage-11). Proceed with creation, details, editing and direct favorite actions on the same branch using D366–D369. |
 | D373 | Stage 1.5 review feedback | Add counts to the [group selector](UI_UX.md#envelopes), fill the empty line on untargeted reserve cards with monthly spending and separate [warning actions](UI_UX.md#modal-dialogs) so keyboard focus remains clear. |
 | D374 | Stage 1.5 approval | The owner accepted creation, editing, details and favorites after the D373 changes. Proceed to the block 1 demonstration and PR review. Merge requires separate approval. |
+| D375 | Block 1 acceptance | The owner approved stage 1.6 and the merge of [PR #16](https://github.com/Mei-py/Nvelope/pull/16). Start block 2 with a review of category defaults in Envelopes and Settings. |
+| D376 | Block 2 plan | The owner accepted the [eight-stage sequence](DEVELOPMENT_PLAN.md#2-category-defaults-details-and-archive). Review the picker, Settings, archive flows and schema before implementation. |
+| D377 | Stage 2.1 approval | The owner approved the [envelope category picker](design/envelopes-030/links.html), including partial selection and draft changes. |
+| D378 | Stage 2.2 approval | The owner approved [Settings and reassignment](design/envelopes-030/defaults.html), including inherited changes and retained overrides. |
+| D379 | Stage 2.3 approval | The owner approved the [revised mockups](design/envelopes-030/archive.html). Keep history in envelope details and reuse the account archive layout. |
+| D380 | Stage 2.4 approval | The owner approved [category defaults](DATABASE.md#stage-24-category-defaults-and-archive). Store explicit choices and opt-outs on category rows. Resolve inheritance on read so parent edits preserve independent choices. |
+| D381 | Stage 2.5 approval | The owner accepted [category links](TESTING.md#category-defaults-030-stage-25) in both editors and inline creation. Continue with movement history in the existing details dialog (D379). |
+| D382 | Stage 2.6 approval | The owner accepted [movement history](TESTING.md#envelope-movement-history-030-stage-26) inside the existing details dialog. Reuse it for archived envelopes. |
+| D383 | Stage 2.7 approval | The owner accepted [archive, restoration and deletion](TESTING.md#envelope-archive-030-stage-27). Proceed to block 2 acceptance and PR review. |

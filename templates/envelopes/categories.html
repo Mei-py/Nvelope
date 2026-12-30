@@ -1,0 +1,61 @@
+{% load l10n %}
+<dialog class="modal" id="envelope-category-picker" aria-labelledby="links-title">
+  <form method="dialog">
+    <div class="modal-header">
+      <h2 id="links-title">Связанные категории<small></small></h2>
+      <button type="button" class="modal-close" data-close aria-label="Закрыть">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <div class="control">
+          <svg class="field-icon" aria-hidden="true"><use href="#search-icon"/></svg>
+          <input type="search" aria-label="Поиск категорий" placeholder="Поиск категорий" autocomplete="off" {% if not category_choices %}disabled{% endif %}>
+        </div>
+      </div>
+      <div class="link-list">
+        {% for choice in category_choices %}
+          <section>
+            {% include "envelopes/category_row.html" with choice=choice only %}
+            {% if choice.children %}
+              <div id="children-{{ choice.category.pk|unlocalize }}" hidden>
+                {% for child in choice.children %}
+                  {% include "envelopes/category_row.html" with choice=child child=True only %}
+                {% endfor %}
+              </div>
+            {% endif %}
+          </section>
+        {% endfor %}
+        <p data-empty>{% if category_choices %}Категории не найдены{% else %}Категорий пока нет. Создай их в Настройках.{% endif %}</p>
+      </div>
+      <div class="link-hint" {% if not category_choices %}hidden{% endif %}>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></svg>
+        <span></span>
+      </div>
+    </div>
+    <div class="modal-footer confirm-actions">
+      <output></output>
+      <button type="button" class="btn btn-secondary" data-close>Отмена</button>
+      <button type="submit" class="btn"{% if not category_choices %} disabled{% endif %}>Применить</button>
+    </div>
+  </form>
+</dialog>
+<dialog class="modal envelope-dialog" id="envelope-reassign" aria-labelledby="reassign-title">
+  <form method="dialog">
+    <div class="modal-header">
+      <h2 id="reassign-title">Сменить конверт?</h2>
+      <button type="button" class="modal-close" data-close aria-label="Закрыть">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="envelope-incoming">
+        {% include "envelopes/icon.html" with c=preview_card key="reassign" only %}
+        <strong data-name></strong>
+      </div>
+      <div data-conflicts></div>
+      <p class="envelope-hint">Прошлые расходы и остатки в конвертах не изменятся.</p>
+    </div>
+    <div class="modal-footer confirm-actions">
+      <button type="button" class="btn btn-secondary" data-close>Отмена</button>
+      <button type="button" class="btn" data-confirm-links>Сменить конверт</button>
+    </div>
+  </form>
+</dialog>

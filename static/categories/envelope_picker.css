@@ -1,0 +1,63 @@
+.default-picker, .default-confirm { width: min(576px, 100% - 20px); }
+:is(.default-picker, .default-confirm, .category-envelope) { overflow-wrap: anywhere; }
+:is(.default-picker, .default-confirm, .category-envelope) .envelope-icon { width: 42px; flex: none; }
+.category-envelope [data-selection], .default-compare b, .default-note, .default-confirm h2 {
+  display: flex;
+  gap: var(--card-gap);
+  align-items: center;
+  min-width: 0;
+}
+.default-picker small, .default-confirm small {
+  display: block;
+  color: var(--muted);
+  font: 600 .9rem/1.5 var(--font-ui);
+  letter-spacing: normal;
+}
+.default-picker .modal-body { gap: var(--field-gap); }
+.default-picker .control { margin: 0 0 var(--field-gap); }
+.default-picker h3 { margin: var(--form-gap) 0 var(--field-gap); color: var(--muted); font-size: .875rem; }
+.default-picker .choice {
+  display: flex;
+  padding: var(--card-gap) var(--form-gap);
+  gap: var(--form-gap);
+  border: 1px solid transparent;
+  border-radius: var(--control-radius);
+  font-weight: 700;
+}
+.default-picker .choice + .choice { margin-top: var(--field-gap); }
+.default-picker .choice-symbol { flex: 0 0 42px; text-align: center; font: 400 1.5rem/1 var(--font-ui); }
+.default-picker .choice[hidden] { display: none; }
+.default-picker .choice:hover, .default-picker .choice:has(:checked) {
+  background: var(--nav);
+  border-color: var(--primary);
+}
+.default-picker .choice input { margin-left: auto; }
+.default-picker .choice small { font-size: .83rem; }
+.default-confirm h2 svg { color: var(--warning); flex: none; }
+.default-confirm [data-subject] { font-size: 1.125rem; }
+.default-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--card-gap);
+  align-items: center;
+}
+.default-compare > div {
+  padding: var(--form-gap);
+  border: 1px solid var(--border);
+  background: var(--page);
+  border-radius: var(--control-radius);
+}
+.default-compare > div:last-child { background: var(--nav); border-color: var(--primary); }
+.default-compare b { margin-top: var(--card-gap); }
+.default-confirm .default-note { display: flex; align-items: start; }
+.default-confirm .default-note svg, .default-compare > svg { color: var(--primary); flex: none; }
+.default-confirm [data-change] strong, .default-confirm [data-retained] strong {
+  display: block;
+  margin-bottom: var(--field-gap);
+}
+@media (max-width: 600px) {
+  .default-picker .choice { padding-inline: var(--field-gap); gap: var(--card-gap); }
+  .default-compare b { flex-direction: column; align-items: start; }
+  .default-compare > div { padding: var(--card-gap); }
+  .default-confirm .modal-footer .btn { flex: 1 1 auto; }
+}

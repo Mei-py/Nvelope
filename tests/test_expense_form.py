@@ -13,6 +13,7 @@ from access.models import UserPreferences
 from access.services import create_user
 from accounts.services import create_account, new_creation_key
 from categories.models import SpendingType
+from envelopes.services import EnvelopeDraft, create_envelope
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -546,6 +547,35 @@ def test_short_screen_category_sheet(open_expense, account):
         panel.get_by_role("button", name="Продукты", exact=True).click()
         expect(panel).to_be_hidden()
         expect(dialog.locator(".expense-tiles button")).to_have_attribute("aria-pressed", "true")
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("mobile", [False, True])
+def test_choose_default_while_creating_expense_category(open_expense, account, owner, mobile):
+    envelope = create_envelope(
+        owner,
+        revision=1,
+        draft=EnvelopeDraft(
+            name="Досуг", envelope_type="everyday", icon_id="food-cart", color_id="17"
+        ),
+    )
+    with open_expense(mobile=mobile) as (page, dialog):
+        dialog.locator("[name=amount]").fill("120")
+        button(dialog, "Все категории").click()
+        button(dialog, "Создать категорию").click()
+        category = page.locator("#category-dialog")
+        category.locator("[name=name]").fill("Кино")
+        category.locator("[name=spending_type]").select_option(SpendingType.EVERYDAY)
+        select_style(category)
+        category.locator("#category-envelope").click()
+        picker = page.locator("#category-envelope-picker")
+        picker.get_by_text("Досуг", exact=True).click()
+        button(picker, "Выбрать").click()
+        category.locator("[type=submit]").click()
+        expect(category).to_be_hidden()
+        expect(dialog).to_be_visible()
+        expect(dialog.locator("[name=amount]")).to_have_value("120")
+    assert account.budget.expense_categories.get(name="Кино").default_envelope_id == envelope.pk
 
 
 @pytest.mark.browser

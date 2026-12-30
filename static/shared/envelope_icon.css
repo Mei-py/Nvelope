@@ -1,0 +1,35 @@
+
+.envelope-icon {
+  --flap: var(--light-flap);
+  --front: var(--light-front);
+  --shadow: var(--light-shadow);
+  position: relative;
+  width: clamp(54px, 23cqw, 68px);
+  aspect-ratio: 68/48;
+  display: grid;
+  place-items: center;
+}
+[data-theme=dark] .envelope-icon {
+  --flap: var(--dark-flap);
+  --front: var(--dark-front);
+  --shadow: var(--dark-shadow);
+}
+.envelope-paper { position: absolute; width: 100%; height: 100%; stroke: none; }
+.envelope-glyph { width: 45%; height: auto; position: relative; margin-top: -3px; }
+
+.link-trigger {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: var(--field-gap) var(--form-gap);
+  gap: var(--card-gap);
+  background: var(--surface);
+  border: 1px solid var(--muted);
+  border-radius: var(--control-radius);
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.link-trigger > svg:last-child { flex: none; margin-left: auto; }
+.link-trigger:hover { border-color: var(--primary); }
+.link-trigger[aria-invalid=true] { border-color: var(--expense); }
+.link-trigger:disabled { background: var(--page); color: var(--muted); }

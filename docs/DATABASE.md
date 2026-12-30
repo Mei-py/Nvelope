@@ -42,6 +42,25 @@ Use PostgreSQL locally and in deployment. Store RUB amounts in numeric(12,2) acr
 
 **Stage 1.3 (D370).** The [envelope schema](ENVELOPE_DESIGN.md) separates current settings from historical names, types and goals. The [initial migration](../envelopes/migrations/0001_initial.py) creates both tables empty. Reversal requires both tables to be empty. Block 3 will introduce the allocation ledger separately. Existing accounts and cash movements keep their 0.2.0 structure.
 
+### Stage 2.4 category defaults and archive
+
+Approved in D380. Reuse the two-level expense category tree, envelope settings and versions. One category has at most one default, so both editors can read and write the same category row.
+
+| ExpenseCategory field | Storage | Meaning |
+| --- | --- | --- |
+| default_envelope | Nullable indexed FK to Envelope, Django PROTECT | Explicit choice for this row |
+| exclude_from_parent | Boolean, default false | A child explicitly opts out of inheritance |
+
+Add a database check requiring a parent and a null default whenever exclusion is true. Resolve a direct choice first, then an exclusion, otherwise use the parent's default if present. A root without a choice has no default. Read the parent in the same query. Never copy inherited values to children. Explicit choices remain independent even if they temporarily match the parent. Selecting inheritance clears both fields. Individual child selections never imply whole-parent selection.
+
+Changing the parent default preserves exceptions. Explicitly selecting the entire branch previews any overrides or exclusions that will be replaced and applies the confirmed set only. New children inherit unless given an explicit choice. Category deletion checks both direct and inherited links (D251).
+
+Use one shared service for Settings, inline creation and envelope editing. Lock the owned budget, check its revision, validate same-budget active targets and recheck the preview under lock. Commit the draft and links atomically with one revision increment per change. A stale preview requires a fresh confirmation. Defaults never rewrite actual expenses.
+
+Reuse archived_at and favorite_slot. At zero balance, clear the star and all direct references to the archived envelope, including those on archived categories. Inherited references disappear with the parent default. To avoid a silent reassignment, convert a cleared child override to an exclusion if another parent default remains. Keep unrelated choices and existing exclusions. Restore at zero after checking active name uniqueness, without recreating links or favorites. Preserve versions and append one for a required rename. Reject deletion of linked or used envelopes. Only confirmed deletion of an unused envelope removes its technical versions and current row together.
+
+[Category migration 0002](../categories/migrations/0002_envelope_links.py) depends on both initial migrations. Existing rows start with NULL and false. Refuse reversal while choices or exclusions remain. Test migration, inheritance, explicit opt-out, stale confirmation, cross-budget rejection, archive and restore with name conflict, protected deletion and rollback. Movement history starts empty until block 3 supplies the ledger.
+
 ## Cash movements in 0.2.0
 
 ### Reconciliation storage in stage 3.2 (D321)

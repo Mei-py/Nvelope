@@ -24,6 +24,8 @@ Catalogue archive, restoration and deletion use separate CSRF-protected action e
 
 The [overview](../envelopes/views.py) accepts authenticated GET and HEAD requests and disables caching. It derives the budget from the signed-in user and exposes only the count of archived envelopes. Search terms and filters stay in the browser. The month is the only overview control that changes the URL.
 
+Archive search runs locally on the owner's archived rows. Archived details and history are read-only. [Archive, restore and delete](../envelopes/lifecycle.py) require a CSRF-protected POST for preview and confirmation. The server binds the validated action to the owner, budget, revision, financial day, target state and relevant links. A replacement name requires a new signed proposal. Recheck eligibility under lock, reject stale confirmations and roll back every affected row on failure. Never retry an uncertain commit automatically.
+
 The [details endpoint](../envelopes/urls.py) reads a single active envelope and its description on demand. Creation, editing, a type preview and setting a star require authenticated, CSRF-protected POST requests. Accept only declared fields. The client cannot assign ownership, a balance, a favorite slot or archive status. Return the revision associated with the read or write. Reject stale updates with HTTP 409 and keep the draft open. After an uncertain response check the saved record before retrying.
 
 Local access checks are tracked in [Testing](TESTING.md). Financial ownership, backups and production controls require separate verification as those features ship.

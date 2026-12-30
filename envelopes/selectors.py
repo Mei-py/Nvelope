@@ -1,10 +1,16 @@
 from dataclasses import dataclass, field
+from datetime import datetime
 from decimal import Decimal
 
+from django.urls import reverse
+
 from budgets.models import Budget
+from categories.envelope_links import list_links
+from categories.models import ExpenseCategory
 from shared.palette import COLORS_BY_ID
 from shared.templatetags.catalogue_style import icon_path
 
+from . import lifecycle
 from .models import Envelope, EnvelopeType
 from .services import TypeChangePreview
 
@@ -35,6 +41,8 @@ class EnvelopeCard:
     balance: Decimal
     spent: Decimal | None
     target: Decimal | None
+    type_label: str = ""
+    archived_at: datetime | None = None
 
     @property
     def kopecks(self) -> int:
@@ -68,16 +76,17 @@ class EnvelopeOverview:
 
 
 def _card(envelope: Envelope) -> EnvelopeCard:
-    # Block 1 has no allocations or envelope-funded purchases. Targets are never balances.
     return EnvelopeCard(
         id=envelope.pk,
         name=envelope.name,
         icon=icon_path(envelope.icon_id),
         color=COLORS_BY_ID.get(envelope.color_id, COLORS_BY_ID["01"]),
         is_favorite=envelope.is_favorite,
-        balance=_ZERO,
+        balance=lifecycle.current_balance(envelope),
         spent=_ZERO if envelope.target_amount is None else None,
         target=envelope.target_amount,
+        type_label=envelope.get_envelope_type_display(),
+        archived_at=envelope.archived_at,
     )
 
 
@@ -96,8 +105,27 @@ def preview_card() -> EnvelopeCard:
 
 def envelope_details(envelope: Envelope) -> dict:
     card = _card(envelope)
+    archived = card.archived_at is not None
+    can_delete = lifecycle.can_delete(envelope)
+    archived_categories = []
+    if not archived and not can_delete:
+        archived_categories = list(
+            envelope.default_categories.filter(
+                budget_id=envelope.budget_id, archived_at__isnull=False
+            )
+            .order_by("name", "pk")
+            .values_list("name", flat=True)
+        )
     return {
         "id": str(card.id),
+        "history_url": reverse(
+            "envelope_archived_history" if archived else "envelope_history", args=[card.id]
+        ),
+        "lifecycle_url": reverse("envelope_lifecycle", args=[card.id]),
+        "archived": archived,
+        "can_delete": can_delete,
+        "archived_categories": archived_categories,
+        "type_label": card.type_label,
         "name": card.name,
         "envelope_type": envelope.envelope_type,
         "icon_id": envelope.icon_id,
@@ -124,21 +152,63 @@ def type_change_details(preview: TypeChangePreview) -> dict:
     }
 
 
-def envelope_overview(budget: Budget) -> EnvelopeOverview:
+def archived_envelopes(budget: Budget) -> list[EnvelopeCard]:
+    rows = budget.envelopes.filter(archived_at__isnull=False).order_by("-archived_at", "-pk")
+    return [_card(row) for row in rows]
+
+
+def active_envelope_groups(budget: Budget) -> tuple[EnvelopeGroup, ...]:
     groups = {
         code: EnvelopeGroup(code=code, name=name, icon=icon_path(icon))
         for code, name, icon in _GROUPS
     }
-    active = budget.envelopes.filter(archived_at__isnull=True).order_by("pk")
-    for envelope in active:
+    for envelope in budget.envelopes.filter(archived_at__isnull=True).order_by("pk"):
         groups[envelope.envelope_type].cards.append(_card(envelope))
+    return tuple(groups.values())
 
+
+@dataclass
+class CategoryChoice:
+    category: ExpenseCategory
+    envelope: EnvelopeCard | None
+    children: list["CategoryChoice"] = field(default_factory=list)
+
+
+def category_choices(
+    budget: Budget, overview: EnvelopeOverview | None = None
+) -> list[CategoryChoice]:
+    if overview is None:
+        # Read-only archive history needs filter labels, not account totals or current links.
+        rows = (
+            budget.expense_categories.filter(archived_at__isnull=True)
+            .only("name", "parent_id")
+            .order_by("pk")
+        )
+        choices = {row.pk: CategoryChoice(row, None) for row in rows}
+    else:
+        cards = {card.id: card for group in overview.groups for card in group.cards}
+        choices = {
+            row.pk: CategoryChoice(row, cards.get(row.effective_envelope_id))
+            for row in list_links(budget)
+        }
+    roots = []
+    for choice in choices.values():
+        parent_id = choice.category.parent_id
+        if parent_id is None:
+            roots.append(choice)
+        elif parent_id in choices:
+            choices[parent_id].children.append(choice)
+    return roots
+
+
+def envelope_overview(budget: Budget) -> EnvelopeOverview:
+    groups = active_envelope_groups(budget)
     return EnvelopeOverview(
-        groups=tuple(groups.values()),
-        count=len(active),
+        groups=groups,
+        count=sum(len(group.cards) for group in groups),
         archive_count=budget.envelopes.filter(archived_at__isnull=False).count(),
-        total=sum((group.total for group in groups.values()), _ZERO),
-        aside=sum((groups[code].total for code in _SET_ASIDE), _ZERO),
+        total=sum((group.total for group in groups), _ZERO),
+        aside=sum((group.total for group in groups if group.code in _SET_ASIDE), _ZERO),
         # Account balances cannot stand in for the eligible funds calculation in block 3.
         free=None if budget.accounts.filter(archived_at__isnull=True).exists() else _ZERO,
     )

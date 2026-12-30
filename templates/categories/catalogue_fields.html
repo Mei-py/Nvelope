@@ -35,11 +35,18 @@
           <label for="{{ form.spending_type.id_for_label }}">Тип расходов <span class="category-required" aria-hidden="true">*</span></label>
           <div class="control">{{ form.spending_type }}</div>
         </div>
-        <p class="category-hint">Цвет и тип расходов применяются ко всем подкатегориям.</p>
       </div>
       <div class="field category-envelope">
-        <label for="category-envelope">Конверт по умолчанию</label>
-        <div class="control"><select id="category-envelope" disabled><option>Не выбран</option></select></div>
+        <label for="category-envelope">Конверт по умолчанию <span data-inheritance-count></span></label>
+        <div class="control">
+          {{ form.envelope_choice }}
+          <button type="button" class="link-trigger" id="category-envelope" data-field-name="envelope_choice"
+                  aria-haspopup="dialog" aria-describedby="category-envelope-hint">
+            <span data-selection></span>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        </div>
+        <p class="category-hint" id="category-envelope-hint"></p>
       </div>
     {% endif %}
     <div class="category-preview editor-preview live-preview" {% if is_source %}data-source-preview{% else %}data-category-preview{% endif %}>

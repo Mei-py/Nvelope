@@ -13,7 +13,9 @@ from django.views.decorators.http import require_http_methods, require_safe
 from access.shell import shell_context
 from budgets.models import Budget
 from budgets.selectors import get_budget
+from envelopes.selectors import active_envelope_groups
 
+from .envelope_links import ReassignmentRequired
 from .forms import CatalogueStyleForm, CategoryForm, IncomeSourceForm
 from .models import ExpenseCategory, IncomeSource
 from .selectors import catalogue_overview
@@ -56,7 +58,13 @@ def _category_target(budget: Budget, category_id: int) -> ExpenseCategory:
             parent__parent__isnull=True,
         )
     )
-    return get_object_or_404(active, pk=category_id)
+    return get_object_or_404(active.select_related("parent"), pk=category_id)
+
+
+def _envelope_choice(category: ExpenseCategory) -> str:
+    if category.default_envelope_id:
+        return str(category.default_envelope_id)
+    return "inherit" if category.parent_id and not category.exclude_from_parent else ""
 
 
 def _draft(budget: Budget, category: ExpenseCategory | None = None) -> JsonResponse:
@@ -68,8 +76,24 @@ def _draft(budget: Budget, category: ExpenseCategory | None = None) -> JsonRespo
     if category is not None and category.parent_id is not None:
         if category.parent_id not in {parent.pk for parent in parents}:
             raise Http404
+    groups = active_envelope_groups(budget)
+    available = {card.id for group in groups for card in group.cards}
+    for row in [*parents, category]:
+        if row and row.default_envelope_id and row.default_envelope_id not in available:
+            raise Http404
     data = {
         "revision": str(budget.revision),
+        "envelope_groups": [
+            {
+                "name": group.name,
+                "cards": [
+                    {"id": str(card.id), "name": card.name, "icon": card.icon, "color": card.color}
+                    for card in group.cards
+                ],
+            }
+            for group in groups
+            if group.cards
+        ],
         "parents": [
             {
                 "id": str(parent.pk),
@@ -77,6 +101,7 @@ def _draft(budget: Budget, category: ExpenseCategory | None = None) -> JsonRespo
                 "color_id": parent.color_id,
                 "spending_type": parent.spending_type,
                 "spending_type_label": parent.get_spending_type_display(),
+                "envelope_id": _envelope_choice(parent) or None,
             }
             for parent in parents
         ],
@@ -88,16 +113,25 @@ def _draft(budget: Budget, category: ExpenseCategory | None = None) -> JsonRespo
                 "color_id": category.color_id,
                 "spending_type": category.spending_type,
                 "parent_id": str(category.parent_id) if category.parent_id is not None else None,
+                "envelope_choice": _envelope_choice(category),
             }
             if category is not None
             else None
         ),
     }
     if category is not None:
+        if category.parent_id is None:
+            children = category.children.filter(budget=budget, archived_at__isnull=True)
+            data["child_count"] = children.count()
+            data["inherited_count"] = children.filter(
+                default_envelope__isnull=True, exclude_from_parent=False
+            ).count()
         data["actions"] = {
             "archive_url": reverse("category_archive", args=[category.pk]),
             "delete_url": reverse("category_delete", args=[category.pk]),
-            "can_delete": not category.children.exists() and not category.expense_lines.exists(),
+            "can_delete": category.effective_envelope_id is None
+            and not category.children.exists()
+            and not category.expense_lines.exists(),
         }
     return JsonResponse(data)
 
@@ -130,6 +164,8 @@ def _submit(
             return JsonResponse({"errors": form.errors.get_json_data()}, status=422)
 
         fields = {"name": data["name"], "icon_id": data["icon_id"]}
+        if "envelope_choice" in request.POST:
+            fields["envelope_choice"] = data["envelope_choice"]
         if data["kind"] == "root":
             fields.update(color_id=data["color_id"], spending_type=data["spending_type"])
         if category is None:
@@ -139,9 +175,17 @@ def _submit(
             message = "Категория создана."
             status = 201
         else:
-            saved = edit_category(request.user, category.pk, revision=data["revision"], **fields)
+            saved = edit_category(
+                request.user,
+                category.pk,
+                revision=data["revision"],
+                confirmation=data["confirmation"] or None,
+                **fields,
+            )
             message = "Изменения сохранены."
             status = 200
+    except ReassignmentRequired as preview:
+        return JsonResponse({"reassignment": preview.preview})
     except ValidationError as error:
         return _validation_response(form, error)
 

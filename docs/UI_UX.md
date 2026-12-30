@@ -306,6 +306,14 @@ Use [IconField](../shared/icons.py) on a Django form, render the field with its 
 
 #### Envelope links and actions
 
+**Stage 2.1 approved (D377).** Open the [interactive picker](design/envelopes-030/links.html). The [desktop light](design/envelopes-030/links/1440-partial-light.png), [desktop dark](design/envelopes-030/links/1440-partial-dark.png), [phone light](design/envelopes-030/links/390-partial-light.png) and [phone dark](design/envelopes-030/links/390-partial-dark.png) examples show a parent with one exclusion. Distinguish automatic inheritance from individually selected children in the hint. Show the previous envelope alongside an assigned child. Apply changes to the draft only. Review reassignment separately in 2.2.
+
+**Stage 2.2 approved (D378).** Compare [Settings and reassignment](design/envelopes-030/defaults.html). Show the current and proposed envelopes. Confirm on save and list inherited changes separately from retained overrides. Past expenses and balances stay unchanged.
+
+**Stage 2.3 review feedback.** Populate the history section in the existing [envelope details dialog](../templates/envelopes/details.html). Follow the [account archive page](../templates/accounts/archive.html) with a desktop table and phone cards. Open archived envelopes in read-only details with a restore action.
+
+**Stage 2.3 approved (D379).** Compare [movement history, archive, restoration and deletion](design/envelopes-030/archive.html). The populated examples use fictional future movements. Block 2 starts with empty history and requires a zero balance for archiving.
+
 Required, everyday and discretionary envelopes can link multiple scheduled payments, including new ones created from this flow.
 
 See the light [categories](design/picker-categories.png) and [payments](design/picker-payments.png) dialogs. Use the [shared icon picker](#icon-picker) without search in both themes.

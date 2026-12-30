@@ -267,7 +267,7 @@ def test_shared_controls_in_every_section(home_page, live_server, width):
     }
     for path in SECTIONS:
         page.goto(live_server.url + path)
-        expect(page.locator(".month output")).to_have_count(int(path in {"/", "/envelopes/"}))
+        expect(page.locator("form.month output")).to_have_count(int(path in {"/", "/envelopes/"}))
         if path in stacked_blocks:
             top, bottom = (page.locator(css).bounding_box() for css in stacked_blocks[path])
             assert bottom["y"] - (top["y"] + top["height"]) == expected_gap, path

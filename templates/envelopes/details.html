@@ -1,11 +1,14 @@
+{% load l10n %}
 <dialog class="modal envelope-dialog" id="envelope-details" aria-labelledby="envelope-name">
   <form method="dialog">
     <div class="modal-header">
       {% include "envelopes/icon.html" with c=preview_card key="detail" only %}
       <h2 id="envelope-name"><span data-name></span><small data-kind></small></h2>
-      <button type="button" class="envelope-star" aria-label="Избранное" aria-pressed="false">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2.5 3.04 6.14 6.78.99-4.91 4.77 1.16 6.75L12 17.96l-6.07 3.19 1.16-6.75-4.91-4.77 6.78-.99Z"/></svg>
-      </button>
+      {% if not archived %}
+        <button type="button" class="envelope-star" aria-label="Избранное" aria-pressed="false">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2.5 3.04 6.14 6.78.99-4.91 4.77 1.16 6.75L12 17.96l-6.07 3.19 1.16-6.75-4.91-4.77 6.78-.99Z"/></svg>
+        </button>
+      {% endif %}
       <button type="button" class="modal-close" data-close aria-label="Закрыть">×</button>
     </div>
     <div class="modal-body">
@@ -23,43 +26,94 @@
         </div>
         <p data-description hidden></p>
       </section>
-      <div class="envelope-actions">
-        <button type="button" class="btn" disabled><svg aria-hidden="true"><use href="#env-plus"/></svg>Пополнить</button>
-        <button type="button" class="btn btn-secondary" disabled><svg aria-hidden="true"><use href="#transactions"/></svg>Перераспределить</button>
-        <button type="button" class="btn btn-secondary" disabled>
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21V3Zm4 5h6m-6 5h5"/></svg>Добавить расход
-        </button>
-      </div>
+      {% if not archived %}
+        <div class="envelope-actions">
+          <button type="button" class="btn" disabled><svg aria-hidden="true"><use href="#env-plus"/></svg>Пополнить</button>
+          <button type="button" class="btn btn-secondary" disabled><svg aria-hidden="true"><use href="#transactions"/></svg>Перераспределить</button>
+          <button type="button" class="btn btn-secondary" disabled>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21V3Zm4 5h6m-6 5h5"/></svg>Добавить расход
+          </button>
+        </div>
+      {% endif %}
       <section class="envelope-history" aria-labelledby="envelope-history-title">
         <div class="card-heading">
           <h2 id="envelope-history-title">История движений</h2>
           <div class="envelope-period">
-            <div class="month">
-              <button type="button" aria-label="Предыдущий месяц" disabled>
+            <div class="month" data-month="{{ month_picker.month }}">
+              <button type="button" aria-label="Предыдущий месяц" data-previous="{{ month_picker.previous_month|default:'' }}"{% if not month_picker.previous_month %} disabled{% endif %}>
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>
               </button>
-              <button type="button" disabled>{{ month_picker.month_label }}<svg aria-hidden="true"><use href="#env-down"/></svg></button>
-              <button type="button" aria-label="Следующий месяц" disabled>
+              <output>{{ month_picker.month_label }}</output>
+              <button type="button" aria-label="Следующий месяц" data-next="{{ month_picker.next_month|default:'' }}"{% if not month_picker.next_month %} disabled{% endif %}>
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
               </button>
             </div>
-            <button type="button" class="btn btn-secondary" aria-label="Фильтры" disabled>
+            <button type="button" class="btn btn-secondary" aria-label="Фильтры" aria-haspopup="dialog" aria-controls="envelope-history-filters">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18l-7 8v6l-4 2v-8Z"/></svg><span>Фильтры</span>
             </button>
           </div>
         </div>
-        <div class="envelope-empty">
-          <svg aria-hidden="true"><use href="#envelopes"/></svg>
-          <strong>Движений пока нет</strong>
-          <p>Здесь появятся пополнения, расходы и перераспределения.</p>
+        <div data-history-results aria-live="polite">
+          <div class="envelope-empty">
+            <svg aria-hidden="true"><use href="#envelopes"/></svg>
+            <strong>Движений пока нет</strong>
+            <p>Здесь появятся пополнения, расходы и перераспределения.</p>
+            <button type="button" class="btn btn-secondary" data-retry hidden>Повторить</button>
+          </div>
+          <ul class="envelope-movements" hidden></ul>
         </div>
       </section>
     </div>
     <div class="modal-footer">
-      <button type="button" class="btn btn-secondary" disabled><svg aria-hidden="true"><use href="#settings-archive"/></svg>В архив</button>
-      <button type="button" class="btn" data-edit aria-haspopup="dialog">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 16 16.7 3.3a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8L8 20l-5 1Z M14.5 5.5l4 4"/></svg>Редактировать
-      </button>
+      {% if archived %}
+        <button type="button" class="btn btn-secondary" data-close>Закрыть</button>
+        <button type="button" class="btn" data-restore aria-haspopup="dialog">Восстановить</button>
+      {% else %}
+        <button type="button" class="btn btn-secondary" data-archive aria-haspopup="dialog"><svg aria-hidden="true"><use href="#settings-archive"/></svg>В архив</button>
+        <button type="button" class="btn" data-edit aria-haspopup="dialog">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 16 16.7 3.3a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8L8 20l-5 1Z M14.5 5.5l4 4"/></svg>Редактировать
+        </button>
+      {% endif %}
     </div>
   </form>
 </dialog>
+
+<dialog id="envelope-history-filters" class="modal envelope-dialog" aria-labelledby="envelope-filters-title">
+  <form method="dialog">
+    <div class="modal-header">
+      <h2 id="envelope-filters-title">Фильтры</h2>
+      <button type="button" class="modal-close" data-close aria-label="Закрыть">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="movement-type">Тип движения</label>
+        <div class="control">
+          <select id="movement-type" name="type" autofocus>
+            <option value="">Все типы</option>
+            {% for value, label in history_types %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="movement-category">Категория</label>
+        <div class="control">
+          <select id="movement-category" name="category">
+            <option value="">Все категории</option>
+            {% for choice in category_choices %}
+              <option value="{{ choice.category.pk|unlocalize }}">{{ choice.category.name }}</option>
+              {% for child in choice.children %}
+                <option value="{{ child.category.pk|unlocalize }}">↳ {{ child.category.name }}</option>
+              {% endfor %}
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <p class="envelope-hint">Фильтры влияют только на список движений.</p>
+    </div>
+    <div class="modal-footer confirm-actions">
+      <button type="button" class="btn btn-secondary" data-reset>Сбросить</button>
+      <button type="submit" class="btn">Применить</button>
+    </div>
+  </form>
+</dialog>
+{% include "envelopes/lifecycle.html" %}

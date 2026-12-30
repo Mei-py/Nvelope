@@ -154,7 +154,7 @@ def test_overview_matches_home_in_empty_and_populated_budgets(
     expect(page.locator("nav [aria-current=page]")).to_have_text("Конверты")
     page.goto(url)
     expect(page.locator("html")).to_have_attribute("data-theme", theme)
-    expect(page.locator(".month output")).to_have_text("Апрель 2026")
+    expect(page.locator("form.month output")).to_have_text("Апрель 2026")
     mascot = page.locator('.summary-balance img[src*="baksik-calculator"]')
     expect(mascot).to_be_visible()
     assert mascot.evaluate("img => img.naturalWidth > 0")
@@ -162,7 +162,9 @@ def test_overview_matches_home_in_empty_and_populated_budgets(
     expect(page.locator(CARD)).to_have_count(len(EXAMPLES) if filled else 0)
     expect(page.locator(".summary-actions [data-create-envelope]")).to_be_enabled()
     expect(page.locator(".summary-actions button:disabled")).to_have_count(2)
-    expect(page.get_by_role("button", name="Архив", exact=False)).to_be_disabled()
+    archive = page.get_by_role("link", name="Архив")
+    expect(archive).to_have_attribute("href", reverse("envelope_archive") + "?month=2026-04")
+    expect(archive).to_contain_text("0")
     if filled:
         reserve = page.locator('[data-envelope-group="reserve"]')
         expect(reserve.locator("progress")).to_have_count(1)
@@ -291,9 +293,9 @@ def test_balance_filters_and_order_use_signed_kopecks(request, owner, monkeypatc
     expect(names).to_have_text(["Ипотека", "Интернет", "ЖКХ"])
     assert page.url == url
     page.get_by_role("button", name="Следующий месяц").click()
-    expect(page.locator(".month output")).to_have_text("Май 2026")
+    expect(page.locator("form.month output")).to_have_text("Май 2026")
     page.get_by_role("button", name="Предыдущий месяц").click()
-    expect(page.locator(".month output")).to_have_text("Апрель 2026")
+    expect(page.locator("form.month output")).to_have_text("Апрель 2026")
 
 
 def test_keyboard_folding_and_phone_group_menu(request, owner):

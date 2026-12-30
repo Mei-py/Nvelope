@@ -39,7 +39,9 @@
 .envelope-pin:has(input:checked) svg { fill: #ffd15a; stroke: #aa6a00; }
 [data-theme=dark] .envelope-pin:has(input:checked) svg { stroke: #ffcf56; }
 #envelope-editor .modal-footer { flex-wrap: wrap; }
-#envelope-editor [data-manage]:not([hidden]) { display: flex; gap: var(--action-gap); margin-right: auto; }
+#envelope-editor [data-manage]:not([hidden]) { display: flex; align-items: center; gap: var(--action-gap); margin-right: auto; }
+#envelope-editor [data-delete-hint] { max-width: 28ch; }
+#archived-category-links { overflow-wrap: anywhere; }
 #envelope-editor [data-missing] { max-width: 40ch; margin-right: auto; }
 
 /* Details and the type comparison keep the balance and optional goal together. */
@@ -91,14 +93,33 @@
 .envelope-period .month button {
   min-width: var(--control-height);
   padding: 0;
-  gap: var(--field-gap);
-  white-space: nowrap;
+}
+.envelope-period .month button:disabled {
   opacity: .4;
   cursor: not-allowed;
   box-shadow: none;
 }
-.envelope-period .month button:nth-child(2) svg { width: 16px; height: 16px; }
+.envelope-period .month button:focus-visible { outline-offset: -3px; }
 .envelope-period .btn { padding-inline: 16px; }
+.envelope-period .btn.is-active {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+#envelope-history-filters { width: min(576px, 100% - 20px); }
+.envelope-movements { list-style: none; margin: var(--card-gap) 0 0; padding: 0; }
+.envelope-movements li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--form-gap);
+  padding-block: var(--form-gap);
+  overflow-wrap: anywhere;
+}
+.envelope-movements li + li { border-top: 1px solid var(--border); }
+.envelope-movements small { display: block; color: var(--muted); font-weight: 600; }
+.envelope-movements b { flex: none; }
+.envelope-movements .inflow { color: var(--income); }
+.envelope-movements .outflow { color: var(--expense); }
 .envelope-empty {
   display: grid;
   justify-items: center;
@@ -110,6 +131,23 @@
 .envelope-empty p { font-size: .9375rem; color: var(--muted); max-width: 38ch; }
 #envelope-details .modal-footer { justify-content: space-between; }
 #envelope-details .modal-footer .btn { padding-inline: 20px; }
+
+#envelope-lifecycle { width: min(576px, 100% - 20px); }
+#envelope-lifecycle .envelope-incoming {
+  padding: var(--form-gap);
+  border-radius: var(--control-radius);
+  background: var(--nav);
+}
+#envelope-lifecycle .envelope-icon { width: 48px; }
+#envelope-lifecycle .envelope-incoming strong { font-size: 1.125rem; }
+#envelope-lifecycle [data-balance] { margin-left: auto; white-space: nowrap; }
+#envelope-lifecycle .feedback-error { overflow-wrap: anywhere; }
+#envelope-name-conflict { margin-bottom: var(--form-gap); font-weight: 700; }
+#envelope-lifecycle .envelope-hint { font-size: .9375rem; }
+@media (max-width: 600px) {
+  #envelope-lifecycle .modal-footer .btn { flex: 1 1 0; min-width: max-content; }
+  #envelope-lifecycle .envelope-incoming strong { font-size: 1rem; }
+}
 
 #envelope-change-type { width: min(564px, 96vw); }
 #envelope-change-type .modal-footer .btn { padding-inline: 16px; }
@@ -144,7 +182,7 @@
   #envelope-editor[data-mode="edit"] .modal-footer { grid-template-columns: 1fr 2.1fr; }
   #envelope-editor :is([data-manage], [data-fund], [data-missing]) { grid-column: 1 / -1; }
   #envelope-editor [data-manage]:not([hidden]) { margin: 0; }
-  #envelope-editor [data-manage] .btn { flex: 1; }
+  #envelope-editor [data-manage] .btn { flex: 1; min-width: max-content; }
 
   #envelope-details, #envelope-change-type { width: calc(100% - 20px); }
   #envelope-details .envelope-icon { width: 56px; margin: 0; }
@@ -165,6 +203,7 @@
   #envelope-name small { font-size: .8125rem; }
   .envelope-totals span, .envelope-totals [data-description] { font-size: .82rem; }
   .envelope-period .month { font-size: .85rem; }
+  .envelope-movements { font-size: .92rem; }
   .envelope-period .month svg { width: 17px; height: 17px; }
   .envelope-period .btn { padding-inline: 12px; font-size: .875rem; gap: 4px; }
   .envelope-types { padding-bottom: var(--field-gap); }
