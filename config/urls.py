@@ -7,6 +7,7 @@ urlpatterns = [
     path("health/", health, name="health"),
     path("admin/", admin.site.urls),
     path("accounts/", include("accounts.urls")),
+    path("envelopes/", include("envelopes.urls")),
     path("transactions/", include("transactions.urls")),
     path("settings/", include("categories.urls")),
     path("", include("access.urls")),

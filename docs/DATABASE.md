@@ -38,6 +38,10 @@ Use PostgreSQL locally and in deployment. Store RUB amounts in numeric(12,2) acr
 | Reserve envelope | Optional target and emergency fund designation. At most one active emergency fund per budget, with a fixed target in the MVP. |
 | Submission | Use a separate table for posting retries in 0.2.0 (D297). Account creation keeps its existing key and digest (D268). |
 
+## Envelopes in 0.3.0
+
+**Stage 1.3 (D370).** The [envelope schema](ENVELOPE_DESIGN.md) separates current settings from historical names, types and goals. The [initial migration](../envelopes/migrations/0001_initial.py) creates both tables empty. Reversal requires both tables to be empty. Block 3 will introduce the allocation ledger separately. Existing accounts and cash movements keep their 0.2.0 structure.
+
 ## Cash movements in 0.2.0
 
 ### Reconciliation storage in stage 3.2 (D321)

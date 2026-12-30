@@ -18,5 +18,5 @@ urlpatterns = [
 urlpatterns += [
     path(f"{section}/", views.index, {"section": section}, name=section)
     for section in SECTIONS
-    if section not in {"home", "accounts", "settings", "transactions"}
+    if section not in {"home", "accounts", "envelopes", "settings", "transactions"}
 ]

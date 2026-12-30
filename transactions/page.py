@@ -16,24 +16,9 @@ from budgets.models import Budget
 from budgets.selectors import get_budget
 from categories.forms import CategoryForm, IncomeSourceForm
 from categories.models import ExpenseCategory
+from shared.months import parse_month, selected_month
 
 from .history import transaction_history
-
-
-def selected_month(request: HttpRequest, today: date) -> date:
-    try:
-        return _month(request.GET.get("month"), today)
-    except ValueError:
-        raise Http404 from None
-
-
-def _month(value: str | None, today: date) -> date:
-    if value is None:
-        return today.replace(day=1)
-    first = date.fromisoformat(f"{value}-01")
-    if first.isoformat()[:7] != value:
-        raise ValueError
-    return first
 
 
 def transaction_forms(budget: Budget) -> dict[str, object]:
@@ -48,7 +33,7 @@ def _period(params: QueryDict, today: date) -> tuple[date, date, bool]:
     start, end = params.get("start"), params.get("end")
     try:
         if not start and not end:
-            first = _month(params.get("month") or None, today)
+            first = parse_month(params.get("month") or None, today)
             return first, first.replace(day=monthrange(first.year, first.month)[1]), False
         if start and end and not params.get("month"):
             first, last = date.fromisoformat(start), date.fromisoformat(end)

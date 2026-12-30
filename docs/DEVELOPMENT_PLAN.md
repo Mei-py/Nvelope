@@ -120,9 +120,105 @@ Django modules: `budgets` (Budget), `accounts` (Account, AccountMovement) and `c
 
 ## 0.3.0 · Envelopes and funding
 
-1. **Organization.** Implement the five groups, cards, favorites, category links, details, movement history and archive. Preserve historical purposes after renames or changes.
-2. **Distribution.** Implement receipt prompts, allocation suggestions, required-payment fill, manual reallocation and deficit coverage. Recheck balances on confirmation. Verify cancel, insufficient funds and simultaneous edits.
-3. **Purchases.** Support split lines, mixed funding, line corrections and deletion scope. Check that the account is debited once, reports count each line once and the [grocery example](BUSINESS_LOGIC.md#plans-funding-and-spending) balances.
+**Plan approved (D362).** Start from 0.2.0 including the interface fixes in PRs #14 and #15. Deliver envelope organization, distribution and purchases in the seven blocks below. The owner reviews each screen before implementation. Schema decisions and the open financial questions below need separate review.
+
+**Release outcome.** An owner can create envelopes, assign received money, move it between purposes, pay for a purchase from several sources and trace every change. An account shows where the money is held. An envelope shows its purpose. Review the [user stories](USER_STORIES.md#envelopes--find-and-compare-balances), [MVP scope](ROADMAP.md#personal-mvp-scope-review) and [financial rules](BUSINESS_LOGIC.md#plans-funding-and-spending) together.
+
+### Review cycle for each block
+
+1. Start one branch from the updated `main`. Keep the block, its fixes and documentation in one PR. Include the pending [branch cleanup instructions](../AGENTS.md#git-workflow) in the first PR.
+2. Agree on the user journey, data changes, migration safety and examples. Show desktop and phone mockups in both themes for each new or changed screen. Obtain owner approval before implementing the corresponding flow. Record accepted trade-offs in [Decisions](DECISIONS.md) and update affected requirements and stories together.
+3. Build a working flow with tests. Use [Home](../templates/transactions/home.html) and the [shared controls and dialogs](UI_UX.md#shared-controls-d237) for layout and styling. Use earlier illustrations for content and interactions within release scope. Keep future controls visibly disabled (D246). Use fictional data only in previews and tests.
+4. Run [local checks](ENGINEERING.md#local-checks), PostgreSQL tests and Playwright as each screen lands. Compare approved and working layouts, desktop before and after phone changes, and create and edit forms side by side. Check both themes at 320, 390, 1140 and 1366 px, around the 760 and 860 px breakpoints and in a short landscape window. Check computed styles, long text, kopecks, keyboard focus, scrolling, reachable actions and horizontal overflow. See [review after 0.2.0](TESTING.md#review-after-020).
+5. Demonstrate the working block in Russian with an example, changes, checks and gaps. Review the PR and GitHub Actions with the owner. Merge only after approval. Verify the merge and source head, then [clean up the source branch](../AGENTS.md#git-workflow) before branching for the next block.
+
+### 1. Envelope overview and editor
+
+Branch `feat/0.3.0-envelopes`. Start with the [approved gallery](design/envelopes-030/index.html), [current overview rules](UI_UX.md#envelopes) and [editor rules](UI_UX.md#create-and-edit-envelopes).
+
+| Stage | Work and review criteria |
+| --- | --- |
+| 1.1 | **Design approved (D363–D365).** See the [overview, summary and Baksik placement](UI_UX.md#envelope-overview-review-030-stage-11) and [envelope cards](UI_UX.md#envelope-card-review-030-stage-11) on desktop and phone in both themes. |
+| 1.2 | **Design approved (D366–D369).** See [create and edit forms](UI_UX.md#envelope-editor-review-030-stage-12), [details](UI_UX.md#envelope-details-review-030-stage-12) and [confirmations and errors](UI_UX.md#envelope-confirmations-and-errors-030-stage-12) on desktop and phone in both themes. |
+| 1.3 | **[Storage](ENVELOPE_DESIGN.md) verified locally and accepted (D370–D371).** The models and services cover budget ownership, unique active names, appearance, description, favorites, archive state and versioned names, types and goals. [Migration tests](../tests/test_envelope_migrations.py) cover empty and populated 0.2.0 databases, unchanged cash history and protected rollback. |
+| 1.4 | **[Overview](../templates/envelopes/overview.html) [verified locally](TESTING.md#envelope-overview-stage-14) and accepted (D372).** Open Envelopes from the main navigation. Keep required, everyday, discretionary, savings and reserve groups in that order. Show counts and balances when collapsed. Support collapse and expand all for the current visit. Include zero balances, search, type, favorite and balance filters, and sorting by name or balance. Use three equal card columns on wide screens. Combine savings and reserves under “Отложено” in the summary and keep separate group totals. |
+| 1.5 | **[Editor](../templates/envelopes/editor.html), [details](../templates/envelopes/details.html) and favorites implemented and [verified locally](TESTING.md#envelope-editor-and-favorites-stage-15). Accepted (D374).** Preselect only the originating group. Require name, type, icon and color. Reuse the 482 icons, 80 colors and the same card for live preview and saved appearance. Check either order of selection. Start at zero. Confirm type changes and preserve earlier history. Enforce the six-favorite limit and show the corner notification on a seventh selection (D368). Keep funding separate until block 5. |
+| 1.6 | **[Acceptance scenario](TESTING.md#envelope-block-acceptance-stage-16) verified locally. PR review pending.** From an empty group create “Продукты”, edit it, favorite it and find it after filtering. Check the preview against the saved card and verify unchanged account balances. Test duplicate names, cancellation, a second owner and two tabs. |
+
+### 2. Category defaults, details and archive
+
+Branch `feat/0.3.0-envelope-links`. Review the [category picker](UI_UX.md#envelope-links-and-actions), Settings, detail and [archive dialogs](UI_UX.md#editing-and-archive-review).
+
+1. Share one default per category between Envelopes and Settings. Support whole-parent selection, inheritance for new children, exclusions, partial selection and confirmed reassignment. Protect linked categories from deletion. Apply the same rules during inline category creation.
+2. Add filtered movement history to details and archived rows. Start with an empty state. Link to the corresponding transaction editor as each kind of cash movement ships. Show the current name and preserve the original purpose of past movements.
+3. Archive at zero, clear favorites and defaults, retain appearance and history. Search the archive and restore at zero, requesting a name only on conflict. Confirm permanent deletion only for an unused envelope. Connect positive-balance archiving in block 6.
+
+**Check.** Link a parent, exclude one child, add a new child and decline a conflicting reassignment. Archive and restore after reusing the name. Verify the old links stay cleared. See [envelope tests](TESTING.md#envelope-creation-and-editing).
+
+### 3. Available funds and existing cash operations
+
+Branch `feat/0.3.0-funding-balances`. Review the proposed assignment journal, upgrade path, and changes to account, receipt, transfer, reconciliation and correction previews. Cover all existing ways to change eligible cash before allowing allocations.
+
+1. Establish available funds from [eligible account balances](BUSINESS_LOGIC.md#accounts-and-reconciliation), independently of Home visibility. Show allocated and unallocated totals in Envelopes. Verify existing openings, backdated events, archived accounts, excluded accounts and overdrafts. Keep the original movements and identifiers. Extend read-only balance verification to assignments.
+2. Recheck opening corrections, account deletion, budget inclusion changes, income creation, reduction, account change and deletion. Check both the receiving balance and unallocated funds before deleting an eligible receipt. Preserve existing independent allocations.
+3. Handle transfers across the budget boundary, fees without a category (D311), reversals and [reconciliation](BUSINESS_LOGIC.md#voluntary-reconciliation) with “После корректировки” (D317). Show which funds cover a decrease. Require full coverage for a reconciliation shortfall.
+
+**Check.** A decrease of 500 RUB with 200 RUB unallocated requires the owner to supply the other 300 RUB from envelopes. A transfer between eligible accounts preserves assignments. Its fee counts once. Use controlled fixtures for funded states and repeat through the UI after block 5.
+
+### 4. Single expenses and deficit coverage
+
+Branch `feat/0.3.0-envelope-spending`. Connect the existing expense flow before enabling general distribution so owners can spend assigned money as soon as they allocate it.
+
+1. Review entry from Home, Transactions and envelope details. Use the originating envelope or category default, preserve manual overrides and support unallocated funds. Apply the [first-envelope and funding limits](BUSINESS_LOGIC.md#expense-details-and-tags). Add the fee funding selector independently of categories.
+2. Preview the paying account and funding balances separately. Offer [full, partial or deferred coverage](UI_UX.md#overspending-and-month-end-review) from several sources. Let the owner edit the [priority-based proposal](BUSINESS_LOGIC.md#envelopes-and-commitments). Keep cash overdraft confirmation distinct. Preserve a draft on dismissal. Reopen an outstanding deficit from its warning or envelope details. Block archive and type changes while a deficit remains.
+3. Save the expense and confirmed coverage together. Update cards, movement history and the Transactions envelope filter. Extend edits and deletions to reverse linked effects, preserve independent reallocations and respect archived references (D140).
+
+**Check.** Spend 3,000 RUB from an envelope holding 1,000 RUB. Cover 1,500 RUB and leave a visible 500 RUB deficit. Cover the rest later. Verify one expense and one debit. See [coverage scenarios](TESTING.md#envelope-deficit-coverage).
+
+### 5. Distribution of received funds
+
+Branch `feat/0.3.0-allocation`. Review the [receipt prompt, distribution page and confirmation](UI_UX.md#funding-suggestions).
+
+1. Enable “Распределить” on Home and Envelopes, and “Создать и пополнить” with the new envelope selected. Offer distribution after an eligible positive opening and for each eligible receipt of at least 1,000 RUB. Include previously unallocated funds. Deferral keeps the receipt. Canceling initial funding keeps the envelope at zero.
+2. Build grouped editable amounts, suggested top-ups, required-payment fill by due date, explicit zeros, clear and reset actions, a pinned remainder and projected balances. Respect [funding rules](BUSINESS_LOGIC.md#suggested-envelope-funding) and the input decision below. Keep the draft only until confirmation or departure.
+3. Block over-allocation. Review totals by group and revalidate under lock. Record assignments in envelope histories. Recheck blocks 3 and 4 with real allocations. Verify manual warning navigation, with deficits taking priority over unallocated funds.
+
+**Check.** Record 999 RUB, then 1,000 RUB. Only the second prompts. Both are available. Confirm that explicit zeros survive autofill, stale confirmation cannot overspend and repeated submission cannot allocate twice. See [allocation review](TESTING.md#allocation-review).
+
+### 6. Reallocation and archive with funds
+
+Branch `feat/0.3.0-reallocation`. Review [single and multiple destinations](UI_UX.md#manual-envelope-reallocation), warnings and the archive confirmation.
+
+1. Start from the overview or details. Choose one positive source and several distinct active destinations or unallocated funds. Preview all balances, the remaining amount, applicable warnings and an optional shared comment. Save the group together.
+2. Allow partial ordinary reallocation. For archiving, require the full positive balance to be reassigned in the same confirmation. Keep allocations and reallocations in envelope history only.
+
+**Check.** Archive an envelope holding 2,500 RUB by sending 1,500 RUB and 1,000 RUB to two destinations. Reject incomplete coverage. Cancel without changing links. Confirm once and verify unchanged cash, income and spending. See [reallocation tests](TESTING.md#manual-envelope-reallocation).
+
+### 7. Split purchases, history and corrections
+
+Branch `feat/0.3.0-split-purchases`. Review [split entry](UI_UX.md#split-purchases-and-expense-defaults), the multi-deficit dialog, [linked history rows and line corrections](UI_UX.md#history).
+
+1. Prepare Home, history, filters, editing, retry handling and `verify_balances` for several lines per purchase. Replace the [one-line constraint](DATABASE.md#cash-movements-in-020) with an index. Preserve existing line IDs and validate the combined amount against one debit. Test the upgrade and recovery path before enabling split writes.
+2. Start with two editable lines. Keep one paying account, date, time and comment. Require a category and funding choice per line, allow repeated categories and show one projected balance per envelope. Validate shared sources across all deficits. Confirm before discarding filled lines.
+3. Link rows in Transactions. Count only matching lines in filtered spending, including across the 50-row page boundary. Keep one debit in account history. Edit one line, preview shared changes and explicitly choose line or whole-purchase deletion. Preserve siblings, unrelated reallocations and the last surviving line as an ordinary expense.
+
+**Check.** Split 5,000 RUB into 3,000 for groceries, 1,200 for home and 800 from unallocated funds for pets. Verify three rows, one debit and correct filtered totals. Edit and delete a line, then repeat with whole-purchase deletion.
+
+### Decisions needed before the affected stages
+
+| When | Open question for the owner |
+| --- | --- |
+| Before block 3 | How should a negative total across eligible accounts carried from 0.2.0 be represented before any envelope exists? Agree on the same case for a new overdraft. Preserve the actual debt and reconcile D160 with D277 and D338. |
+| Before block 3 | Which parts of the [mixed transfer story](USER_STORIES.md#us-09--move-money-between-accounts) need outside-budget savings assignments in 0.3.0? The dedicated savings work is scheduled for 0.5.0. Confirm the boundary before designing transfer storage. |
+| Before block 5 | What supplies the outstanding amounts and due dates for required-payment fill (D123) before monthly planning and recurring schedules ship? Review a minimal dated payment input versus connecting autofill when those records exist. Keep manual allocation available without a plan. |
+| Before block 7 | When two lines use one envelope, how much of their shared deficit coverage should be reversed on deleting just one line? Agree on a worked example before storing the relationship (D44, D131). |
+
+### Release verification and boundaries
+
+- Check [ownership](SECURITY.md#approved-mvp-requirements-q1044q1052) on every page, fragment, preview and write. Use exact kopecks, lock the budget first and validate references, balances and revision again at confirmation. Commit linked changes once. Test a second user, stale tabs, cancellation, forced rollback, lost responses and intentional identical purchases. Verify allocation integrity after each financial operation.
+- Run the full suite on a fresh database and test an upgrade from populated 0.2.0. Reconcile accounts, envelope histories, Home and Transactions after corrections and month changes. Carry positive balances into the next month without posting new movements. In the [grocery example](BUSINESS_LOGIC.md#plans-funding-and-spending), allocating 15,000 RUB and spending 12,000 RUB leaves 3,000 RUB. The 8,000 RUB variance belongs to the separate 20,000 RUB plan comparison.
+- Keep monthly planning in 0.4.0, the dedicated savings workflow in 0.5.0, the daily allowance and recurring activity in 0.6.0, and the full dashboard and reports in 0.7.0. Do not invent plan figures, due dates or allowance values. List views, manual ordering, tags, saved allocation drafts and adding lines to saved purchases remain in 1.0.
+- Record actual results and outstanding gaps in [Testing](TESTING.md). Review the end-to-end workflow with the owner before marking 0.3.0 complete.
 
 ## 0.4.0 · Planning
 

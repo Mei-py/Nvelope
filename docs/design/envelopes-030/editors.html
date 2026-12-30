@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Создание и редактирование конвертов · Nvelope 0.3.0</title>
+  <link rel="icon" href="../../../static/shared/favicon.svg">
+  <link rel="stylesheet" href="../../../static/shared/theme.css">
+  <link rel="stylesheet" href="../../../static/shared/controls.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--text); font: 600 1rem/1.5 var(--font-ui); }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); }
+    main, .bar { width: min(1928px, 94%); margin: auto; }
+    .bar, .options, .filters, figcaption, .brand {
+      display: flex;
+      align-items: center;
+      gap: var(--action-gap);
+      flex-wrap: wrap;
+    }
+    .bar { padding: 14px 0; column-gap: var(--section-column-gap); }
+    .brand { margin-right: auto; font-size: 1.125rem; font-weight: 800; }
+    .brand small, p { font-size: .9rem; font-weight: 600; color: var(--muted); }
+    .btn { font-size: .9rem; padding-inline: 16px; }
+    h1 { font-size: clamp(1.25rem, 2vw, 1.875rem); line-height: 1.25; margin: 20px 0 16px; }
+    .filters { justify-content: space-between; gap: var(--form-gap); }
+    .field .control { margin: 0; }
+    p { margin: 12px 0 18px; }
+    .pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--section-column-gap);
+      margin: 0 auto 24px;
+    }
+    .pair[data-device="phone"] { max-width: 800px; }
+    figure { min-width: 0; margin: 0; }
+    figcaption { justify-content: space-between; font-weight: 800; margin-bottom: var(--card-gap); }
+    a { color: var(--primary); text-underline-offset: 3px; font-size: .9rem; }
+    figure img { display: block; width: 100%; border-radius: 12px; box-shadow: var(--card-shadow); }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    [hidden] { display: none; }
+    @media (max-width: 1060px) {
+      .pair[data-device="desktop"] { grid-template-columns: 1fr; max-width: 954px; }
+    }
+    @media (max-width: 740px) {
+      .bar { justify-content: center; }
+      .brand { width: 100%; justify-content: center; }
+      .pair[data-device="phone"] { grid-template-columns: 1fr; max-width: 390px; }
+      .options, .field { width: 100%; }
+      .btn { flex: auto; padding-inline: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <span class="brand"><img width="38" height="38" src="../../../static/shared/logo.svg" alt="">Nvelope <small>0.3.0 · Этап 1.2</small></span>
+      <a href="index.html">К обзору конвертов</a>
+      <a href="details.html">Детали конверта</a>
+      <div class="options" role="group" aria-label="Тема">
+        <button class="btn" data-theme-choice="light">Светлая тема</button>
+        <button class="btn btn-secondary" data-theme-choice="dark">Тёмная тема</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <h1>Создание и редактирование конвертов</h1>
+    <div class="filters">
+      <div class="field">
+        <div class="control">
+          <select aria-label="Примеры" id="examples">
+            <option value="spending">Конверты для расходов</option>
+            <option value="savings">Накопительные конверты</option>
+            <option value="start">Начало создания</option>
+            <option value="appearance">Выбор иконки и цвета</option>
+            <option value="actions">Доступность действий</option>
+          </select>
+        </div>
+      </div>
+      <div class="options" role="group" aria-label="Вид макета">
+        <button class="btn" data-screen="desktop">ПК</button>
+        <button class="btn btn-secondary" data-screen="phone">Телефон</button>
+        <button class="btn btn-secondary" data-screen="more">После прокрутки</button>
+      </div>
+    </div>
+    <p aria-live="polite"></p>
+    <div class="pair" data-device="desktop">
+      <figure>
+        <figcaption><span></span><a target="_blank" rel="noopener">На странице</a></figcaption>
+        <a target="_blank" rel="noopener"><img alt=""></a>
+      </figure>
+      <figure>
+        <figcaption><span></span><a target="_blank" rel="noopener">На странице</a></figcaption>
+        <a target="_blank" rel="noopener"><img alt=""></a>
+      </figure>
+    </div>
+  </main>
+  <script>
+    const examples = {
+      spending: {
+        pair: [['create', 'Создание'], ['edit', 'Редактирование']],
+        note: 'Макеты к выпуску 0.3.0. Новый конверт начинается с 0 ₽. Остаток и расходы в редакторе доступны только для просмотра.',
+        scroll: true,
+        full: true
+      },
+      savings: {
+        pair: [['goal-create', 'Создание цели'], ['goal-edit', 'Редактирование цели']],
+        note: 'Для накопительного конверта нужна сумма цели. Срок можно оставить пустым.',
+        scroll: true
+      },
+      start: {
+        pair: [['open', 'С панели действий'], ['group', 'Из группы «Свободные»']],
+        note: 'При создании из группы заранее выбран только тип. Иконку и цвет выбираешь сам.'
+      },
+      appearance: {
+        pair: [['icon', 'Выбрана только иконка'], ['color', 'Выбран только цвет']],
+        note: 'Карточка меняется после каждого выбора. У кнопок видно, чего ещё не хватает.'
+      },
+      actions: {
+        pair: [['block', 'Создание в блоке 1'], ['unused', 'Конверт без операций']],
+        note: 'Категории подключим в блоке 2, пополнение в блоке 5. Второй конверт можно удалить. Платежи появятся после 0.3.0.'
+      }
+    };
+    const select = document.querySelector('#examples');
+    const pair = document.querySelector('.pair');
+    const controls = document.querySelectorAll('button');
+    let view = matchMedia('(max-width: 740px)').matches ? 'phone' : 'desktop';
+    let theme = 'light';
+    function display() {
+      const current = examples[select.value];
+      if (!current.scroll && view === 'more') view = 'phone';
+      document.querySelector('[data-screen="more"]').hidden = !current.scroll;
+      document.documentElement.dataset.theme = theme;
+      document.querySelector('p').textContent = current.note;
+      for (const control of controls) {
+        const active = control.dataset.screen === view || control.dataset.themeChoice === theme;
+        control.setAttribute('aria-pressed', String(active));
+        control.classList.toggle('btn-secondary', !active);
+      }
+      const device = view === 'desktop' ? 'desktop' : 'phone';
+      pair.dataset.device = device;
+      current.pair.forEach(([mode, label], index) => {
+        const figure = pair.children[index];
+        const full = figure.querySelector('figcaption a');
+        const image = figure.querySelector('img');
+        const base = 'editors/' + device + '-' + mode + '-' + theme;
+        const file = base + (view === 'more' ? '-more' : '') + '.png';
+        figure.querySelector('span').textContent = label;
+        full.hidden = !(current.full && device === 'desktop');
+        if (full.hidden) full.removeAttribute('href');
+        else full.href = base + '-full.png';
+        image.alt = label + (view === 'more' ? ' после прокрутки' : '');
+        image.parentElement.href = file;
+        image.src = file;
+      });
+    }
+    for (const control of controls) {
+      control.addEventListener('click', () => {
+        view = control.dataset.screen || view;
+        theme = control.dataset.themeChoice || theme;
+        display();
+      });
+    }
+    select.addEventListener('change', display);
+    display();
+  </script>
+</body>
+</html>

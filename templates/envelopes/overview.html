@@ -1,0 +1,157 @@
+{% extends "shared/shell.html" %}
+{% load static account_display %}
+{% block styles %}
+  <link rel="stylesheet" href="{% static 'transactions/summary.css' %}?v=ui-020-2">
+  <link rel="stylesheet" href="{% static 'shared/icon_picker.css' %}?v=ui-020-2">
+  <link rel="stylesheet" href="{% static 'shared/palette.css' %}?v=ui-020-8">
+  <link rel="stylesheet" href="{% static 'envelopes/overview.css' %}?v=ui-030-4">
+  <link rel="stylesheet" href="{% static 'envelopes/editor.css' %}?v=ui-030-2">
+  <script defer src="{% static 'shared/icon_picker.js' %}?v=ui-020-4"></script>
+  <script defer src="{% static 'shared/palette.js' %}"></script>
+  <script defer src="{% static 'envelopes/overview.js' %}?v=ui-030-2"></script>
+  <script defer src="{% static 'envelopes/editor.js' %}?v=ui-030-3"></script>
+{% endblock %}
+{% block content %}
+  <svg hidden aria-hidden="true">
+    {% include "shared/editor_action_icons.html" only %}
+    <symbol id="env-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+    <symbol id="env-archive" viewBox="0 0 24 24"><path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"/></symbol>
+    <symbol id="env-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
+    <symbol id="env-fold" viewBox="0 0 24 24"><path d="m6 3 6 6 6-6M6 21l6-6 6 6"/></symbol>
+  </svg>
+
+  <div class="summary-grid envelope-summary">
+    <section class="card summary-banner" aria-label="Действия с конвертами">
+      <div class="summary-balance">
+        {% if not overview.count %}
+          <h2>Конвертов пока нет</h2>
+          <p>Создай первый конверт для продуктов, жилья или поездки.</p>
+        {% endif %}
+        <img src="{% static 'envelopes/baksik-calculator.png' %}" alt="Баксик с калькулятором">
+      </div>
+      <div class="summary-actions">
+        <button type="button" class="btn btn-quick" data-create-envelope="" aria-haspopup="dialog">
+          <svg aria-hidden="true"><use href="#env-plus"/></svg>Создать конверт
+        </button>
+        <button type="button" class="btn btn-quick btn-secondary" disabled>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5-10-5M2 12l10 5 10-5M2 16l10 5 10-5"/></svg>Распределить
+        </button>
+        <button type="button" class="btn btn-quick btn-secondary" disabled>
+          <svg aria-hidden="true"><use href="#transactions"/></svg>Перераспределить
+        </button>
+      </div>
+    </section>
+    <section class="card summary-details" aria-label="Сводка по конвертам">
+      <h2>Сводка по конвертам</h2>
+      <dl>
+        <div>
+          <dt><svg aria-hidden="true"><use href="#envelopes"/></svg>Распределено</dt>
+          <dd>{{ overview.total|rub }}</dd>
+        </div>
+        <div>
+          <dt><svg aria-hidden="true"><use href="#accounts"/></svg>Не распределено</dt>
+          <dd>{% if overview.free == None %}<span aria-hidden="true">—</span><span class="envelope-sr">Расчёт появится вместе с распределением средств</span>{% else %}{{ overview.free|rub }}{% endif %}</dd>
+        </div>
+        <div>
+          <dt><svg class="summary-credit" aria-hidden="true"><use href="#savings"/></svg>Отложено</dt>
+          <dd>{{ overview.aside|rub }}</dd>
+        </div>
+      </dl>
+    </section>
+  </div>
+
+  <div class="envelope-workspace" data-envelope-overview data-revision="{{ revision|stringformat:'d' }}"
+       data-favorite-limit="{{ favorite_limit }}" data-favorite-warning="{{ favorite_warning }}">
+    <aside class="card envelope-sidebar" aria-label="Группы конвертов">
+      <h2>Группы</h2>
+      <div class="group-choices">
+        {% include "envelopes/group_choices.html" %}
+      </div>
+      <button type="button" class="envelope-archive" disabled>
+        <svg aria-hidden="true"><use href="#env-archive"/></svg>Архив <span class="count">{{ overview.archive_count }}</span>
+      </button>
+    </aside>
+    <div class="envelope-catalogue">
+      <div class="envelope-compact">
+        <button type="button" class="btn btn-secondary" data-panel-toggle="groups" aria-expanded="false" aria-controls="group-picker">
+          <svg aria-hidden="true"><use href="#envelopes"/></svg>
+          <span data-current-group>Все конверты</span>
+          <svg aria-hidden="true"><use href="#env-down"/></svg>
+        </button>
+        <div class="group-choices card-surface" id="group-picker" data-panel="groups" hidden>
+          {% include "envelopes/group_choices.html" %}
+        </div>
+        <button type="button" class="btn btn-secondary compact-archive" disabled>
+          <svg aria-hidden="true"><use href="#env-archive"/></svg>Архив ({{ overview.archive_count }})
+        </button>
+        <button type="button" class="btn btn-secondary" data-fold-all aria-label="Свернуть все">
+          <svg aria-hidden="true"><use href="#env-fold"/></svg>
+        </button>
+      </div>
+
+      <div class="card envelope-toolbar">
+        <div class="card-heading">
+          <h2><span data-result-title>Все конверты</span><span class="count" data-result-count>{{ overview.count }}</span></h2>
+          <button type="button" data-fold-all aria-label="Свернуть все">
+            <svg aria-hidden="true"><use href="#env-fold"/></svg><span data-fold-label>Свернуть все</span>
+          </button>
+        </div>
+        <div class="envelope-search">
+          <div class="field">
+            <div class="control">
+              <svg class="field-icon" aria-hidden="true"><use href="#search-icon"/></svg>
+              <input data-search aria-label="Поиск по названию" placeholder="Поиск по названию" type="search"{% if not overview.count %} disabled{% endif %}>
+              <span class="short-search" aria-hidden="true">Поиск</span>
+            </div>
+          </div>
+          <button type="button" class="btn btn-secondary" data-panel-toggle="filters" aria-expanded="false" aria-controls="envelope-filters" aria-label="Фильтры"{% if not overview.count %} disabled{% endif %}>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18l-7 8v6l-4 2v-8Z"/></svg><span>Фильтры</span>
+          </button>
+          <button type="button" class="btn btn-secondary" data-panel-toggle="sort" aria-expanded="false" aria-controls="envelope-sort" aria-label="Сортировка"{% if not overview.count %} disabled{% endif %}>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 20V4m-4 4 4-4 4 4m6-4v16m-4-4 4 4 4-4"/></svg><span>Сортировка</span>
+          </button>
+        </div>
+        {% include "envelopes/filters.html" %}
+        <span class="envelope-sr" role="status" data-match-status></span>
+      </div>
+
+      <div class="card envelope-no-results" data-no-results hidden>
+        <p>Конверты не найдены</p>
+        <button type="button" class="btn btn-secondary" data-reset>Сбросить фильтры</button>
+      </div>
+      {% for g in overview.groups %}
+        <section class="envelope-group{% if not g.cards %} card{% endif %}" data-envelope-group="{{ g.code }}">
+          <div class="card-heading">
+            <h2>
+              <button type="button" class="group" data-fold-group aria-expanded="true" aria-controls="group-{{ g.code }}">
+                <svg aria-hidden="true"><use href="#env-down"/></svg>
+                {{ g.name }} <span class="count" data-group-count>{{ g.cards|length }}</span>
+                <b data-group-total title="Остаток всей группы">{{ g.total|rub }}</b>
+              </button>
+            </h2>
+            <button type="button" class="btn btn-secondary envelope-add" aria-label="Создать конверт в группе «{{ g.name }}»"
+                    data-create-envelope="{{ g.code }}" aria-haspopup="dialog"{% if not g.cards %} id="group-{{ g.code }}" data-group-body{% endif %}>
+              <svg aria-hidden="true"><use href="#env-plus"/></svg>{% if not g.cards %}Создать конверт{% endif %}
+            </button>
+          </div>
+          {% if g.cards %}
+            <div class="envelope-tiles" id="group-{{ g.code }}" data-group-body>
+              {% for c in g.cards %}
+                {% include "envelopes/card.html" with c=c only %}
+              {% endfor %}
+            </div>
+          {% endif %}
+        </section>
+      {% endfor %}
+    </div>
+  </div>
+  {% include "envelopes/details.html" %}
+  {% include "envelopes/editor.html" %}
+  {% include "envelopes/change_type.html" %}
+  {% include "shared/confirm.html" with dialog_id="discard-dialog" title="Отменить изменения?" description="Несохранённые изменения будут потеряны." submit="Не сохранять" %}
+  <div id="envelope-notice" class="toast" role="status" hidden>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2.5 3.04 6.14 6.78.99-4.91 4.77 1.16 6.75L12 17.96l-6.07 3.19 1.16-6.75-4.91-4.77 6.78-.99Z"/></svg>
+    <p><strong></strong> <span></span></p>
+    <button type="button" aria-label="Скрыть уведомление">×</button>
+  </div>
+{% endblock %}

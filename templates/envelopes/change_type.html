@@ -1,0 +1,31 @@
+<dialog class="modal envelope-dialog" id="envelope-change-type" aria-labelledby="envelope-change-title" aria-describedby="envelope-impact">
+  <form method="dialog">
+    <div class="modal-header">
+      <h2 id="envelope-change-title">Изменить тип конверта?</h2>
+      <button type="button" class="modal-close" data-close aria-label="Закрыть">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="envelope-incoming">
+        {% include "envelopes/icon.html" with c=preview_card key="change" only %}
+        <strong data-name></strong>
+      </div>
+      <div class="envelope-types">
+        <div><span>Сейчас</span><strong data-before></strong></div>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
+        <div><span>После смены</span><strong data-after></strong></div>
+      </div>
+      <section class="card-surface envelope-totals" aria-label="После смены типа">
+        <div><span>Остаток</span><strong data-balance></strong></div>
+        <div data-target hidden><span>Цель</span><strong></strong></div>
+        <div class="envelope-target" data-goal-progress hidden>
+          <progress aria-label="Прогресс цели" max="100" value="0"></progress><b>0%</b>
+        </div>
+      </section>
+      <p data-impact id="envelope-impact"></p>
+    </div>
+    <div class="modal-footer confirm-actions">
+      <button type="button" class="btn btn-secondary" data-close>Отмена</button>
+      <button type="button" class="btn" data-confirm-type>Изменить тип</button>
+    </div>
+  </form>
+</dialog>

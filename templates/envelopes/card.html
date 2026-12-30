@@ -1,0 +1,28 @@
+{% load account_display l10n %}
+<article class="card envelope-card"{% if not preview %} data-envelope-card="{{ c.id|unlocalize }}" data-balance="{{ c.kopecks|unlocalize }}" data-favorite="{{ c.is_favorite|yesno:'true,false' }}"{% endif %}>
+  {% if not preview %}
+    <button type="button" data-open-envelope aria-haspopup="dialog" aria-label="Открыть конверт «{{ c.name }}»" title="{{ c.name }}"
+            data-details="{% url 'envelope_details' c.id %}" data-favorite-url="{% url 'envelope_favorite' c.id %}"
+            data-edit-url="{% url 'envelope_edit' c.id %}" data-preview-url="{% url 'envelope_type_preview' c.id %}"></button>
+  {% endif %}
+  <div class="envelope-identity">
+    {% include "envelopes/icon.html" with key=c.id|unlocalize %}
+    <h3 title="{{ c.name }}">{{ c.name }}</h3>
+    <button type="button" class="envelope-star" aria-label="Избранное, {{ c.name }}" aria-pressed="{{ c.is_favorite|yesno:'true,false' }}"{% if preview %} disabled aria-hidden="true"{% endif %}>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2.5 3.04 6.14 6.78.99-4.91 4.77 1.16 6.75L12 17.96l-6.07 3.19 1.16-6.75-4.91-4.77 6.78-.99Z"/></svg>
+    </button>
+  </div>
+  {% with amount=c.balance|rub %}
+    <strong class="envelope-amount" style="--digits:{{ amount|length }}">{{ amount }}</strong>
+  {% endwith %}
+  {% if c.spent != None %}
+    <p>Потрачено {{ c.spent|rub }}</p>
+  {% endif %}
+  {% if c.target != None or preview %}
+    <div class="envelope-target"{% if preview %} hidden{% endif %}>
+      <span>Цель {% if c.target != None %}{{ c.target|rub }}{% endif %}</span>
+      <progress aria-label="Прогресс цели" max="100" value="{{ c.progress|default_if_none:0|unlocalize }}"></progress>
+      <b>{{ c.progress|default_if_none:0 }}%</b>
+    </div>
+  {% endif %}
+</article>

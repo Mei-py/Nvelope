@@ -304,7 +304,7 @@ For an active goal with a deadline, recommended monthly contribution = max(0, ta
 
 Savings and Envelopes share the same balances and movements. Total saved = sum of active savings envelope balances + sum of active reserve balances. Include the emergency fund once in reserves. Include assigned savings held outside the budget. Account balances and transfers of already assigned funds between accounts add nothing to the total. For a past month, use closing balances at the end of the selected month and only that month’s activity for the performance summary.
 
-Ordinary reserves may have an optional target and may be created without a deadline. The user may designate one reserve as the emergency fund with a fixed target in the personal MVP. Version 1.0 adds a target based on months of total expenses. The reference period for that option remains open.
+Ordinary reserves have an optional target and no deadline in 0.3.0 (D370). The user may designate one reserve as the emergency fund with a fixed target in the personal MVP. Version 1.0 adds a target based on months of total expenses. The reference period for that option remains open.
 
 Use existing allocation and reallocation rules for top-ups. A purchase can draw directly from savings or follow a reallocation to a spending envelope. Count the purchase once. Offer to reassign any remainder.
 

@@ -1,0 +1,65 @@
+<dialog class="modal envelope-dialog" id="envelope-details" aria-labelledby="envelope-name">
+  <form method="dialog">
+    <div class="modal-header">
+      {% include "envelopes/icon.html" with c=preview_card key="detail" only %}
+      <h2 id="envelope-name"><span data-name></span><small data-kind></small></h2>
+      <button type="button" class="envelope-star" aria-label="Избранное" aria-pressed="false">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2.5 3.04 6.14 6.78.99-4.91 4.77 1.16 6.75L12 17.96l-6.07 3.19 1.16-6.75-4.91-4.77 6.78-.99Z"/></svg>
+      </button>
+      <button type="button" class="modal-close" data-close aria-label="Закрыть">×</button>
+    </div>
+    <div class="modal-body">
+      <section class="card-surface envelope-totals" aria-label="Сводка">
+        <div>
+          <span data-balance-label>Остаток</span>
+          <strong data-balance></strong>
+        </div>
+        <div data-secondary>
+          <span data-secondary-label>Потрачено за {{ month_name }}</span>
+          <strong data-secondary-value></strong>
+        </div>
+        <div class="envelope-target" data-goal-progress hidden>
+          <progress aria-label="Прогресс цели" max="100" value="0"></progress><b>0%</b>
+        </div>
+        <p data-description hidden></p>
+      </section>
+      <div class="envelope-actions">
+        <button type="button" class="btn" disabled><svg aria-hidden="true"><use href="#env-plus"/></svg>Пополнить</button>
+        <button type="button" class="btn btn-secondary" disabled><svg aria-hidden="true"><use href="#transactions"/></svg>Перераспределить</button>
+        <button type="button" class="btn btn-secondary" disabled>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21V3Zm4 5h6m-6 5h5"/></svg>Добавить расход
+        </button>
+      </div>
+      <section class="envelope-history" aria-labelledby="envelope-history-title">
+        <div class="card-heading">
+          <h2 id="envelope-history-title">История движений</h2>
+          <div class="envelope-period">
+            <div class="month">
+              <button type="button" aria-label="Предыдущий месяц" disabled>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>
+              </button>
+              <button type="button" disabled>{{ month_picker.month_label }}<svg aria-hidden="true"><use href="#env-down"/></svg></button>
+              <button type="button" aria-label="Следующий месяц" disabled>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+              </button>
+            </div>
+            <button type="button" class="btn btn-secondary" aria-label="Фильтры" disabled>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18l-7 8v6l-4 2v-8Z"/></svg><span>Фильтры</span>
+            </button>
+          </div>
+        </div>
+        <div class="envelope-empty">
+          <svg aria-hidden="true"><use href="#envelopes"/></svg>
+          <strong>Движений пока нет</strong>
+          <p>Здесь появятся пополнения, расходы и перераспределения.</p>
+        </div>
+      </section>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" disabled><svg aria-hidden="true"><use href="#settings-archive"/></svg>В архив</button>
+      <button type="button" class="btn" data-edit aria-haspopup="dialog">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 16 16.7 3.3a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8L8 20l-5 1Z M14.5 5.5l4 4"/></svg>Редактировать
+      </button>
+    </div>
+  </form>
+</dialog>

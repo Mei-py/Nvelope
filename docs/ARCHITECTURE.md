@@ -128,6 +128,14 @@ The account service handles edits and opening corrections under the budget lock.
 
 **Catalogue archive actions.** The [action views](../categories/action_views.py) accept CSRF-protected POST requests for category archive, restoration and deletion or source archive and restoration. A request without a confirmation signature returns a read-only proposal with the affected names, retained archived children and budget revision. A restoration conflict returns an unsigned proposal and field errors for conflicting names. After corrections, request a new signed proposal and confirm it separately. The confirmed POST delegates to the existing service and rechecks the proposal under the budget lock. A stale revision or mismatched confirmation returns 409. The selector groups archived children under owned roots and independently archived children under active parents, deriving counts from the materialized rows.
 
+### Envelopes in 0.3.0
+
+**Stage 1.3 (D370).** The [envelopes app](ENVELOPE_DESIGN.md) owns current settings and version history. Its [services](../envelopes/services.py) accept a complete draft for creation or editing and a separate desired state for star changes. The server chooses a slot. The [budget write protocol](../budgets/transactions.py) serializes envelope and catalogue writes using the same revision. Targets use the [shared money parser](../shared/money.py). Block 2 adds category defaults and archive actions. Block 3 introduces funding records.
+
+**Stage 1.4.** The [overview](../envelopes/views.py) shares the [budget month picker](../shared/months.py) with Home. The [selector](../envelopes/selectors.py) reads active envelopes in creation order, counts archived rows separately and checks for active accounts. It builds five groups even when the budget is empty. The [browser](../static/envelopes/overview.js) filters the rendered cards and sorts within each group using Russian collation or signed kopecks. Filtering leaves the summary and group balances unchanged.
+
+**Stage 1.5.** The [HTTP handlers](../envelopes/views.py) validate [form data](../envelopes/forms.py) and pass a complete draft or an explicit favorite state to the storage services. Opening a card fetches its active settings and revision. Details, the editor preview and the overview use the same [card data](../envelopes/selectors.py) and [folded icon](../templates/envelopes/icon.html). The [editor](../static/envelopes/editor.js) requests a signed comparison when the type changes. Successful saves reload the selected month. Star changes update the current card, open details and active filters in place.
+
 ### Future modules
 
 - Planning stores expectations and supports future periods, templates and annual comparisons.

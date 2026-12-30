@@ -2,7 +2,7 @@
 
 | Term | Meaning |
 | --- | --- |
-| Budget | The boundary for one owner's accounts, categories and income sources in the MVP. |
+| Budget | The boundary for one owner's accounts, envelopes, categories and income sources in the MVP. |
 | Budget time zone | The time zone used to determine [today](BUSINESS_LOGIC.md#budget-calendar), initially Europe/Moscow. |
 | Budget revision | A counter that advances once per committed budget change. It helps detect [stale submissions](BLOCK_4_DESIGN.md#budget-revision). |
 | Account movement | A dated entry in an account's balance history, including its opening entry. |
@@ -18,6 +18,7 @@
 | Plan | Expected income, intended spending and intended savings contributions for a period. |
 | Actual spending | Recorded purchases and payments attributed to the period. |
 | Envelope | Money assigned to a purpose across accounts. Its balance can be negative after overspending. |
+| Envelope version | The name, type, target and deadline saved at a particular [budget revision](ENVELOPE_DESIGN.md#version-history). |
 | Allocation | Assignment of received funds to an envelope. |
 | Reallocation | Movement of assigned funds between envelopes or from an envelope back to unallocated funds. |
 | Unallocated funds | Received money that has yet to be assigned to an envelope. |

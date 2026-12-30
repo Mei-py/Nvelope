@@ -48,7 +48,7 @@ Keep both palettes shown in the [interactive comparison](design/theme-review.htm
 
 ### Desktop shell (D233)
 
-The [approved desktop layout](design/desktop-shell-v1.png) places the logo before eight horizontal links: Главная, Счета, Конверты, Операции, Планирование, Накопления, Аналитика and Настройки. Highlight the current section. On Home, place the title and month selector on the left of the second row, with the theme switch and notifications on the right. The sample financial content is illustrative.
+The [approved desktop layout](design/desktop-shell-v1.png) places the logo before eight horizontal links: Главная, Счета, Конверты, Операции, Планирование, Накопления, Аналитика and Настройки. Highlight the current section. On Home and Envelopes, place the title and month selector on the left of the second row, with the theme switch and notifications on the right. The sample financial content is illustrative.
 
 ### Mobile navigation (D234)
 
@@ -56,7 +56,7 @@ Use [option Б, the center preview](design/mobile-navigation-options-v1.png). Ke
 
 ### Shell review scope (stages 3.3–3.4)
 
-The [shared template](../templates/shared/shell.html) uses the [theme variables](../static/shared/theme.css) and local Manrope and Fredoka fonts. At widths below 1140 CSS pixels the navigation moves to the bottom. Home defaults to the current budget month. Its month selector sets the month query parameter so a reload preserves the selection. Each section renders the signed-in user's saved theme on page load. Changes on another device appear on the next page load. The bell opens an empty notification panel.
+The [shared template](../templates/shared/shell.html) uses the [theme variables](../static/shared/theme.css) and local Manrope and Fredoka fonts. At widths below 1140 CSS pixels the navigation moves to the bottom. Home and Envelopes default to the current budget month. Their shared month selector sets the `month` query parameter so a reload preserves the selection. Each section renders the signed-in user's saved theme on page load. Changes on another device appear on the next page load. The bell opens an empty notification panel.
 
 Use Settings for profile actions, password changes and sign-out. No sample financial data is created.
 
@@ -139,6 +139,8 @@ The [light](design/home-five-favorites.png) and [dark](design/home-dark.png) Hom
 
 ### Modal dialogs
 
+Give warning actions 16 px of clearance so the keyboard focus ring stays separate from the adjacent button. In compact confirmations let both actions share the footer width and wrap onto separate rows when their labels need more room.
+
 Keep the mint outline and dim the full page, including navigation. Support dismissal via the close button, a backdrop click or Escape. If there are unsaved changes, ask before discarding them. Canceling dismissal preserves the open dialog and all edits.
 
 **Q1011–Q1020, D355–D356.** Center dialogs and size them to their content. In long forms, pin the header and footer and scroll only the body. When the viewport is 360 px high or shorter, scroll the whole form so the controls remain reachable. Group “Отмена” and the primary action on the right, with “Отмена” first. Keep archive and delete actions separate on the left. Use a deep berry fill (`#983054`) with white text for the final delete confirmation.
@@ -150,6 +152,8 @@ Show success feedback in the bottom right for three seconds. Use green for succe
 The first use of the [shared dialog](../templates/shared/dialog.html) is password change on Home and Settings. The link still opens a standalone form without JavaScript. Canceling the [discard confirmation](../templates/shared/confirm.html) keeps the draft. Discarding or successfully saving clears the fields. On mobile, position the three-second success notice above the bottom navigation. Destructive confirmations and financial warnings are exercised with test data until their features ship.
 
 ### Envelopes
+
+Show active counts for all envelopes and each group in the sidebar and phone menu. Keep these counts stable during filtering. Show matches above the results. A reserve without a target shows monthly spending below the balance in the preview, saved card and details. A reserve with a target keeps its progress indicator.
 
 Group envelopes under collapsible headings for required, everyday, discretionary, savings and reserve envelopes. Use cards in the MVP. Version 1.0 adds a list and remembers the selected view. Show total allocated, unallocated funds, required top-up against the plan and funds in savings. Offer “Создать конверт”, “Распределить” and “Перераспределить”.
 
@@ -163,13 +167,13 @@ In 1.0, use the [grouped table](design/envelopes-list-v2.png) with numeric spend
 
 For the full overview, stack groups vertically with three equal columns on wide screens. Additional envelopes add rows. Keep incomplete rows left aligned and preserve the size and shape of the shared envelope icon across cards. Use a soft gradient behind Baksik.
 
-Use the [approved group sidebar and cards](design/envelopes-sidebar-v2.png) below the full-width banner. Keep the main navigation at the top. Show “Все” and five groups with balances. Keep group collapse controls in the full overview. Reuse the [Home](design/home-five-favorites.png) banner gradient and spacing between panels. Preserve the existing Envelopes banner height. Use white pictograms on uniform envelope icons and label the combined savings and reserve balance “Отложено”.
+Use the [group sidebar](design/envelopes-sidebar-v2.png) below the [split summary](#envelope-overview-review-030-stage-11). Keep the main navigation at the top. Show “Все” and five groups with balances. Keep group collapse controls in the full overview. Reuse the [Home](design/home-five-favorites.png) banner gradient and spacing between panels. Use white pictograms on uniform envelope icons and label the combined savings and reserve balance “Отложено”.
 
 The [savings presentation](design/envelopes-savings.png) and [dark everyday cards](design/envelopes-everyday-dark.png) are approved. Keep the thin dark-theme outlines. In 1.0, both views share the banner, sticky group sidebar and toolbar. Switching views preserves the selected group, search query, filters, sort order and favorites. Preserve each envelope's chosen icon and color across views despite illustration differences.
 
 Keep group backgrounds and equal card dimensions across groups at a given viewport size. Avoid an empty row for optional statuses. The [approved card layout](design/envelopes-inline.png) places status beside the balance and progress beside the target. The two-column detail illustrates card contents only. Retain three columns on wide screens.
 
-Use the approved [light](design/envelopes-overview-light.png) and [dark](design/envelopes-overview-dark.png) overviews as the current references. Wrap names to two lines, then use an ellipsis. Reveal the full name on hover and in details. Show the full amount, reducing its type size only within readable limits. If the warning cannot fit beside the amount, replace its text with a colored icon. Show the explanation on hover or activation.
+Use the [0.3.0 gallery](design/envelopes-030/index.html) for the current layout. The earlier [light](design/envelopes-overview-light.png) and [dark](design/envelopes-overview-dark.png) overviews illustrate warning placement. Wrap names to two lines, then use an ellipsis. Reveal the full name on hover and in details. Show the full amount, reducing its type size only within readable limits. If the warning cannot fit beside the amount, replace its text with a colored icon. Show the explanation on hover or activation.
 
 In 1.0, use the [approved list spacing](design/envelopes-list-v4.png) with separate spending and goal column headings. The list uses dashes for missing plan and percentage values and keeps actual spending visible.
 
@@ -177,11 +181,53 @@ Offer one action to collapse or expand all five fixed groups. Empty groups retai
 
 Show one warning at a time. Prioritize negative balances, upcoming required payment shortfalls, overspending and unallocated funds, in that order. In the MVP, let users navigate warnings manually. Version 1.0 adds automatic rotation every eight seconds with pause on hover, a pause control and manual navigation. Hide rotation controls for a single message. Omit the all-warnings link. Tips and achievements have the lowest priority.
 
-Keep the group order fixed and collapse state local to the current visit in the MVP. In 1.0, remember collapsed groups across visits and allow dragging groups and reordering envelopes within groups in edit mode. Keep active envelopes with zero balances visible. Omit a hide-zero filter. When a user tries to add a seventh favorite, open a dialog listing the six current favorites and let the user choose which to replace. Canceling keeps the selection intact.
+Keep the group order fixed and collapse state local to the current visit in the MVP. In 1.0, remember collapsed groups across visits and allow dragging groups and reordering envelopes within groups in edit mode. Keep active envelopes with zero balances visible. Omit a hide-zero filter.
+
+**Favorite limit (D368).** Use the star to add or remove a favorite directly. If all six slots are occupied, keep the seventh star empty and show a corner notification. Preserve the current selection, focus and scroll position. Do not open a replacement dialog. Apply the same limit to the favorite switch in the editor and preserve the draft.
 
 Use the [four approved statuses](design/envelopes-states.png) with icons and labels. Amber indicates a funding gap, berry indicates spending above plan, red indicates a negative balance and green indicates a reached goal. When both overspending and a negative balance apply, prioritize the deficit on the card and show both in details.
 
 Use Baksik with a calculator on Envelopes. The [updated scene](design/envelopes-baksik-v1.png) is an illustration reference only. Use the approved group sidebar and combined “Отложено” total for the actual layout. With no warnings, show only the illustration in the MVP. Version 1.0 may show a brief tip when enabled. Turning off tips keeps Baksik and important financial warnings visible. Track artwork in the [illustration inventory](ROADMAP.md#baksik-illustrations).
+
+#### Envelope overview review (0.3.0 stage 1.1)
+
+**Approved layout, summary and Baksik placement (D363).** Open the [comparison gallery](design/envelopes-030/index.html) locally to switch themes and budget states. Scroll the two screenshots independently or open a full page below. The mockups show the intended 0.3.0 overview with fictional data. Application controls in the screenshots are illustrative. Enable each action only when its block ships (D246).
+
+| Budget | Desktop, 1440 px | Phone, 390 px |
+| --- | --- | --- |
+| Populated | [Light](design/envelopes-030/desktop-filled-light.png) · [Dark](design/envelopes-030/desktop-filled-dark.png) | [Light](design/envelopes-030/phone-filled-light.png) · [Dark](design/envelopes-030/phone-filled-dark.png) |
+| Empty | [Light](design/envelopes-030/desktop-empty-light.png) · [Dark](design/envelopes-030/desktop-empty-dark.png) | [Light](design/envelopes-030/phone-empty-light.png) · [Dark](design/envelopes-030/phone-empty-dark.png) |
+
+- Follow the current [Home template](../templates/transactions/home.html) for the page shell, summary cards, mascot gradient, typography and quick actions. Split the old full-width banner into a warning or first-use panel and a summary. In the example, 1,410,000 RUB set aside is part of the 1,479,500 RUB assigned. The deficit in “Подарки” takes priority over the 29,500 RUB still unallocated.
+- Use a sticky group sidebar on desktop. Keep the archive count visible even at zero. Show three cards per row on wide screens. With no monthly plan, show the balance and actual spending. Progress bars on targeted envelopes show progress toward the target.
+- On the phone, keep all three summary figures in one row. Put the [group menu in light](design/envelopes-030/phone-groups-light.png) or [dark](design/envelopes-030/phone-groups-dark.png) beside the archive and collapse controls. Keep the search field visible. The first card fits above the bottom navigation at 390 × 844.
+- Show all five empty groups with zero totals and individual creation actions. Disable distribution, reallocation and search tools in the empty example.
+
+**[Stage 1.4 implementation](../templates/envelopes/overview.html) · accepted (D372).** Use the group sidebar from 1140 px and the compact group picker below it. The picker and type filter stay in sync. Search and filters change the visible counts. Each group balance and the summary still cover all active cards in their scope. Sorting applies within groups. Reloading starts with all groups expanded.
+
+The overview shows zero balances and spending until funding and spending records exist. With no active accounts, “Не распределено” is zero. With active accounts, show a dash until block 3 can calculate eligible funds. Stage 1.5 enables creation, details, editing and stars. Keep archive, distribution and reallocation disabled until their blocks ship.
+
+<details>
+<summary>Provisional calculator artwork</summary>
+
+The [transparent mockup asset](design/envelopes-030/baksik-calculator.png) was generated with the built-in imagegen tool using the [calculator reference](design/envelopes-baksik-v1.png) and the [Home mascot](../static/transactions/18-savings.png). The same image appears in both themes. Final prompt follows.
+
+> Extract just the one seated Baksik mascot with his dark navy calculator, from the top right of the first reference (the Envelopes UI). Return a single transparent PNG cutout for use at 160px, square composition filled almost to the edges with just 4% margins. Preserve the seated pose, proportions, smile, inward gaze toward the calculator on viewer's left, one paw holding it and the other pointing to its keys, pink nose, cream cheeks, green eyes, two round dark forehead spots (smaller one on viewer's right), tuft, spotted haunches, round black ears and full thick black and mauve striped tail curving up on viewer's right with one mint band. The second reference (piggy bank) is for the exact official Baksik character styling and colors: crisp vector-like shapes, gentle gradients. No piggy bank, no coins, no text or numerals, no UI elements, no floor, no decoration, no glow, no shadow. Background entirely transparent.
+
+</details>
+
+#### Envelope card review (0.3.0 stage 1.1)
+
+**Monthly spending confirmed (D364).** Keep “Потрачено” below the current balance on spending cards in both themes and on both device sizes. Show actual spending for the selected month even without a monthly plan.
+
+**Card design approved (D365).** The [close-ups](design/envelopes-030/index.html#cards) show the same eight examples from all five groups in each theme. The images use two pixels per CSS pixel. The desktop comparison pairs cards for easier inspection. The wide overview keeps three columns.
+
+| Source viewport | Light | Dark |
+| --- | --- | --- |
+| Desktop, 1440 px | [Cards](design/envelopes-030/cards-desktop-light.png) | [Cards](design/envelopes-030/cards-desktop-dark.png) |
+| Phone, 390 px | [Cards](design/envelopes-030/cards-phone-light.png) | [Cards](design/envelopes-030/cards-phone-dark.png) |
+
+Review the icon, name and favorite star against the balance. Check the two-line name, zero balance, deficit label, seven-digit amount and 50% and 100% target bars.
 
 ### Create and edit envelopes
 
@@ -189,7 +235,54 @@ Open a centered dialog above the dimmed page. Require a name, type, icon and col
 
 Offer optional linked categories, description and favorite status. Tags follow in 1.0. Keep monthly planning separate. For savings goals require the target amount and offer a deadline. Follow the [creation and editing rules](BUSINESS_LOGIC.md#envelope-creation-and-editing) for conflicts and type changes. Offer “Создать” and “Создать и пополнить”.
 
-Use two columns with fields on the left and appearance and preview on the right. Group all 80 colors by hue. Different envelopes may share an icon and color. Disable both creation actions until all required fields are complete and explain what is missing. Reuse the overview card component in the preview, including its rectangular envelope, proportions, pictogram, gradient, spacing and inline goal progress.
+Use the shared editor layout from 0.2.0. D366 moves the desktop preview below the fields on the left and keeps appearance controls on the right. Group all 80 colors by hue. Different envelopes may share an icon and color. Disable both creation actions until all required fields are complete and explain what is missing. Reuse the overview card component in the preview, including its rectangular envelope, proportions, pictogram, gradient, spacing and inline goal progress.
+
+#### Envelope editor review (0.3.0 stage 1.2)
+
+**Design approved (D366).** Open the [create and edit comparison](design/envelopes-030/editors.html) locally. Switch between desktop, phone and the lower part of the phone form in either theme. The images use fictional examples and illustrate the intended 0.3.0 release.
+
+| State | Desktop, 1440 × 960 | Phone, 390 × 844 |
+| --- | --- | --- |
+| Create a spending envelope | [Light](design/envelopes-030/editors/desktop-create-light-full.png) · [Dark](design/envelopes-030/editors/desktop-create-dark-full.png) | [Light](design/envelopes-030/editors/phone-create-light.png) · [Dark](design/envelopes-030/editors/phone-create-dark.png) |
+| Edit an existing envelope | [Light](design/envelopes-030/editors/desktop-edit-light-full.png) · [Dark](design/envelopes-030/editors/desktop-edit-dark-full.png) | [Light](design/envelopes-030/editors/phone-edit-light.png) · [Dark](design/envelopes-030/editors/phone-edit-dark.png) |
+
+- Follow the [shared editor layout](#modal-dialogs) from D361. Align the name with the icon picker in two equal columns within 930 px. Place the [approved card](#envelope-card-review-030-stage-11) at the bottom left. On phones keep it under the title while the fields scroll. Put the required choices and the favorite switch before optional links and description.
+- Use the [shared palette](../static/shared/palette.css). At 390 × 844 it shows three scrollable rows of six colors to keep each touch target at least 44 px high. The same narrow palette shows four rows on taller phones.
+- Compare initial creation from the toolbar and from a group. Only the group supplies a type. Use a neutral placeholder until an icon or color is chosen. Show each choice independently and explain any remaining requirements next to the disabled actions.
+- A new envelope starts at zero. In the edit example, “Продукты” shows 15,000 RUB remaining and 5,000 RUB spent. Both figures are read-only. Offer archive with a brief explanation when history prevents deletion (D94). Show deletion for an unused envelope. For savings show the target, optional date and progress.
+- The gallery includes a block 1 creation example. Keep category links disabled until block 2 and “Создать и пополнить” disabled until block 5. The latter opens a separate allocation. Scheduled payments remain disabled throughout 0.3.0 (D246).
+
+**Stage 1.5.** The [editor](../templates/envelopes/editor.html) checks the active names in the current overview while typing. The server repeats validation on save. The [live card](../templates/envelopes/card.html) reflects each confirmed appearance choice. Keep the phone tab order consistent with the visible controls. Closing a changed draft asks for confirmation. Canceling a type comparison keeps the draft intact. Closing the editor after opening it from [details](../templates/envelopes/details.html) returns to details.
+
+Stars on saved cards and in details apply immediately. The editor switch changes the draft and is committed with it. All three use the same limit and warning. Favorite filtering works in Envelopes now. The Home row is part of the full dashboard in 0.7.0.
+
+#### Envelope details review (0.3.0 stage 1.2)
+
+**Design approved (D367).** Open the [details gallery](design/envelopes-030/details.html) to compare the desktop and phone dialogs. These previews extend the [Home dialog](design/home-dark-details.png) for the Envelopes page. The examples illustrate the intended 0.3.0 release and a separate block 1 state.
+
+| Spending envelope | Desktop, 1440 × 960 | Phone, 390 × 844 |
+| --- | --- | --- |
+| Light | [Dialog](design/envelopes-030/details/desktop-everyday-light.png) · [Full page](design/envelopes-030/details/desktop-everyday-light-full.png) | [Dialog](design/envelopes-030/details/phone-everyday-light.png) |
+| Dark | [Dialog](design/envelopes-030/details/desktop-everyday-dark.png) · [Full page](design/envelopes-030/details/desktop-everyday-dark-full.png) | [Dialog](design/envelopes-030/details/phone-everyday-dark.png) |
+
+- Keep the full name, type, folded envelope, favorite and close controls in the header. Show the current balance beside spending for the selected month, or the target and progress for savings. Include the description and linked categories when present.
+- Put “Пополнить”, “Перераспределить” and “Добавить расход” below the summary. A deficit replaces the top-up shortcut with “Покрыть дефицит”. Disable outgoing reallocation without a positive balance and archive while a deficit remains. Keep archive and edit in the footer.
+- Start the movement history at the selected month. Offer period navigation and filters by movement type and category. Filters affect only the list. Show the opening balance when nonzero in an unfiltered month. An expense row opens its transaction editor. Keep allocations and reallocations in envelope history only.
+- In the spending example, the April allocation of 20,000 RUB and purchases of 4,000 and 1,000 RUB leave 15,000 RUB. The savings example starts at 1,200,000 RUB. Two allocations and an incoming reallocation bring the balance to 1,250,000 RUB, half the target.
+- Follow the [release sequence](DEVELOPMENT_PLAN.md#030--envelopes-and-funding) and D246. In block 1 keep future actions visible and disabled. Introduce links, filters and zero-balance archive in block 2, spending and deficit coverage in block 4, funding in block 5 and manual reallocation and positive-balance archive in block 6.
+
+#### Envelope confirmations and errors (0.3.0 stage 1.2)
+
+**Design approved (D369).** The [comparison gallery](design/envelopes-030/confirmations.html) shows all four scenarios on desktop and phone in both themes. Select a preview to see the full screen.
+
+| Scenario | Approved interaction |
+| --- | --- |
+| [Change type](design/envelopes-030/confirmations.html#type) | Compare the current and proposed types before saving. Moving “Здоровье” from everyday spending to savings keeps 4,000 RUB in the envelope and counts it toward the 20,000 RUB target. Show 20% progress. Cancel returns to the editor. Follow the [type change rules](BUSINESS_LOGIC.md#envelope-creation-and-editing). |
+| [Favorite limit](design/envelopes-030/confirmations.html#favorite) | D368 confirms a notification. The mockups use a three-second amber warning at the bottom right, above the bottom navigation on phones. Announce “В избранном уже 6 конвертов. Сначала сними одну звёздочку.” as a status message and allow early dismissal. |
+| [Duplicate name](design/envelopes-030/confirmations.html#duplicate) | Show the error below the name in the approved editor. Preserve the draft, including the selected type, icon and color. Disable both creation actions while the name conflicts with another active envelope in this budget. |
+| [Discard changes](design/envelopes-030/confirmations.html#discard) | Reuse the [shared confirmation](../templates/shared/confirm.html) after a change. Cancel returns to the draft. Confirming closes the editor without saving. |
+
+The [release boundaries](DEVELOPMENT_PLAN.md#release-verification-and-boundaries) defer the daily allowance until 0.6.0. The approved 0.3.0 type dialog omits that comparison until the calculation is available. D95 still applies once the allowance ships.
 
 #### Shared palette
 
@@ -225,7 +318,7 @@ Show current envelope assignments in the category picker. Select all children wh
 
 Prefill the creation form for editing. Show actual spending and the read-only balance in the preview. Offer “Отмена” and “Сохранить изменения”. Confirm [type changes](BUSINESS_LOGIC.md#envelope-creation-and-editing) before applying them. Hide deletion unless the envelope qualifies under [archiving rules](BUSINESS_LOGIC.md#archiving).
 
-Before a type change show today's available amount before and after the change. For an eligible deletion require a short confirmation explaining that deletion is irreversible.
+When the daily allowance is available, show today's available amount before and after a type change (D95). For an eligible deletion require a short confirmation explaining that deletion is irreversible.
 
 Keep “Архив” and its count at the bottom of the sidebar even at zero. Use a searchable table with archive dates and a restore action. Opening a row shows movement history with filters and links to transaction details. Show a name warning and replacement field only on conflict. In the empty state show “Здесь будут храниться архивные конверты” without artwork in the MVP.
 
@@ -635,7 +728,7 @@ Use four groups on one page. Apply simple preferences immediately. Preview the i
 - “Категории расходов” uses an expandable category and subcategory list with icons, names and default envelopes. Offer creation, editing and archiving. Place the archive below the list.
 - “Источники доходов” supports creation, editing, schedules and archiving. Offer cancellation or reassignment of future payouts before archiving. The creation form starts with a blank name and no selected icon or color. Display the neutral question-mark preview while styling is incomplete. Require all three fields before saving. Allow editing the icon and color, and preserve the saved style when renaming a source (D273).
 
-Keep the sun and moon switch beside the bell in all eight sections (D235). On desktop, align both controls to the right of the page title row. On mobile, keep both beside the logo. Show the month selector only on [Home](design/home-five-favorites.png). Default to light, apply changes immediately and store the preference in the user profile across devices. Omit a separate appearance group in Settings.
+Keep the sun and moon switch beside the bell in all eight sections (D235). On desktop, align both controls to the right of the page title row. On mobile, keep both beside the logo. Show the month selector on [Home](design/home-five-favorites.png) and [Envelopes](#envelope-overview-review-030-stage-11). Default to light, apply changes immediately and store the preference in the user profile across devices. Omit a separate appearance group in Settings.
 
 ## Categories
 

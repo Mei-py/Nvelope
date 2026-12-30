@@ -34,6 +34,12 @@ Apply these rules to every new or changed screen, form and dialog. Use [Home](te
 
 Use one branch and one pull request per feature block. Branch from `main` and keep fixes for the block on the same branch. Review the GitHub Actions results with the owner. Merge into `main` only after the owner reviews and approves the block.
 
+After each pull request merges into `main`, clean up its source branch as part of the merge workflow.
+
+1. Fetch from `origin`, switch to `main` and fast-forward it to `origin/main`.
+2. Verify that `main` contains the merge result and that each existing copy of the source branch still points to the PR's final head commit. For squash merges, use the merged PR on GitHub to identify both commits.
+3. Delete the verified source branch locally and on GitHub, then prune stale remote-tracking references. Never delete `main`. If a branch has new work, is in use in another worktree or cannot be verified, keep it and report why.
+
 ## Project agents
 
 Use the [project roles](.codex/agents/) for substantive, separable work. Keep small tasks local. The main agent coordinates scope, checks results, resolves conflicts and reports to the owner. Respect explicit instructions about delegation.

@@ -20,6 +20,12 @@ Category draft reads and saves resolve the budget from the authenticated user. E
 
 Catalogue archive, restoration and deletion use separate CSRF-protected action endpoints and signed proposals scoped to the authenticated owner, target, action and budget revision. A conflict response contains only affected records from the current budget. The browser requests a new proposal after replacement-name changes and confirms that proposal before any mutation. Preserve drafts after stale or uncertain submissions and require review of current data before retrying.
 
+[Envelope services](../envelopes/services.py) resolve active targets inside the authenticated budget. A foreign or archived ID fails before revision checks. Type changes require a signature over the owner, budget, revision, financial day, envelope, previous type and validated proposal. Rebuild it under lock. A stale revision, a different day or an edited proposal requires a fresh preview. Envelope settings have no admin registration.
+
+The [overview](../envelopes/views.py) accepts authenticated GET and HEAD requests and disables caching. It derives the budget from the signed-in user and exposes only the count of archived envelopes. Search terms and filters stay in the browser. The month is the only overview control that changes the URL.
+
+The [details endpoint](../envelopes/urls.py) reads a single active envelope and its description on demand. Creation, editing, a type preview and setting a star require authenticated, CSRF-protected POST requests. Accept only declared fields. The client cannot assign ownership, a balance, a favorite slot or archive status. Return the revision associated with the read or write. Reject stale updates with HTTP 409 and keep the draft open. After an uncertain response check the saved record before retrying.
+
 Local access checks are tracked in [Testing](TESTING.md). Financial ownership, backups and production controls require separate verification as those features ship.
 
 Both sign-in forms share a rolling counter per normalized username and client address (`REMOTE_ADDR`). A successful login clears that pair. The limit does not cover attempts spread across different names or addresses. Revisit broader rate limits and trusted proxy configuration before deployment. Remembered sessions expire 30 days from sign-in. Browser session restoration can preserve session cookies, so use explicit sign-out on shared devices.

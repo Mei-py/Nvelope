@@ -11,6 +11,7 @@ from django.db.models.lookups import LessThanOrEqual
 from django.utils import timezone
 
 from shared.models import TimestampedModel
+from shared.money import MAX_MONEY
 from shared.names import CANONICAL_NAME, normalize_name, normalized_name
 
 from .validators import parse_money, validate_color, validate_icon
@@ -36,7 +37,6 @@ class MovementType(models.TextChoices):
 CREDIT_TYPES = (MovementType.INCOME, MovementType.TRANSFER_IN)
 DEBIT_TYPES = (MovementType.EXPENSE, MovementType.TRANSFER_OUT, MovementType.TRANSFER_FEE)
 NO_COMMENT_TYPES = (MovementType.TRANSFER_IN, MovementType.TRANSFER_FEE)
-MAX_MONEY = Decimal("9999999999.99")
 DIGEST_PATTERN = r"^[0-9a-f]{64}$"
 
 
