@@ -1,13 +1,19 @@
-"""Stage 1.5. Exercise the approved editor, details and direct favorite actions."""
+"""Exercise the envelope editor, details, linked categories and lifecycle actions."""
 
 import os
+from datetime import date
+from decimal import Decimal
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from django.urls import reverse
 from playwright.sync_api import expect, sync_playwright
 
 from access.services import create_user
+from categories.models import SpendingType
+from categories.services import create_category
+from envelopes import history
 from envelopes.services import EnvelopeDraft, create_envelope
 
 pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True)]
@@ -23,8 +29,30 @@ WARNING = "В избранном уже 6 конвертов. Сначала с�
 def editor_page(live_server, request, settings, client):
     owner = create_user("envelope_editor_example")
     client.force_login(owner)
-    # A parameter supplies the number of occupied favorite slots in this budget.
-    if hasattr(request, "param"):
+    # Link scenarios use two envelopes. Numeric parameters seed favorite slots.
+    if getattr(request, "param", None) in ("links", "linked"):
+        for revision, name in enumerate(("Продукты", "Досуг")):
+            envelope = create_envelope(
+                owner,
+                revision=revision,
+                draft=EnvelopeDraft(
+                    name=name, envelope_type="everyday", icon_id="food-cart", color_id="17"
+                ),
+            )
+        parent = create_category(
+            owner,
+            revision=2,
+            name="Питание",
+            icon_id="food-basket",
+            color_id="17",
+            spending_type=SpendingType.EVERYDAY,
+            envelope_choice=str(envelope.pk) if request.param == "linked" else "",
+        )
+        for revision, name in enumerate(("Рынки", "Кафе и рестораны"), 3):
+            create_category(
+                owner, revision=revision, name=name, icon_id="food-dining", parent_id=parent.pk
+            )
+    elif hasattr(request, "param"):
         names = ("Ипотека", "ЖКХ", "Продукты", "Кафе и рестораны", "Подарки", "Такси", "Здоровье")
         for revision, name in enumerate(names):
             create_envelope(
@@ -75,6 +103,235 @@ def check_dialog(dialog):
     assert dialog.locator(":scope, .modal-body:visible, .modal-footer:visible").evaluate_all(
         "nodes => nodes.every(node => node.scrollWidth <= node.clientWidth + 1)"
     )
+
+
+@SCREENS
+@pytest.mark.parametrize("editor_page", ["linked"], indirect=True)
+def test_history_period_filters_and_reopen(editor_page, width, theme):
+    page = editor_page
+    configure(page, width, theme)
+    original = page.url
+    details = page.locator("#envelope-details")
+    panel = details.locator(".envelope-history")
+    month = panel.locator(".month output")
+    empty = panel.locator(".envelope-empty strong")
+    trigger = panel.get_by_role("button", name="Фильтры")
+    filters = page.locator("#envelope-history-filters")
+    kind = filters.get_by_label("Тип движения")
+    category = filters.get_by_label("Категория")
+
+    def request(control, **expected):
+        expect(control).to_be_enabled()
+        with page.expect_response("**/envelopes/*/history/**") as response:
+            control.press("Enter")
+        assert response.value.status == 200
+        assert parse_qs(urlsplit(response.value.url).query) == {
+            key: [value] for key, value in expected.items()
+        }
+
+    cards = page.locator(CARD).locator("[data-open-envelope]")
+    request(cards.first, month="2026-04")
+    expect(month).to_have_text("Апрель 2026")
+    expect(empty).to_have_text("Движений пока нет")
+    check_dialog(details)
+    capture(page, "history")
+    request(panel.get_by_role("button", name="Предыдущий месяц"), month="2026-03")
+    expect(month).to_have_text("Март 2026")
+    expect(details.locator("[data-secondary-label]")).to_have_text("Потрачено за март")
+    trigger.press("Enter")
+    expect(kind).to_be_focused()
+    kind.select_option("expense")
+    child_id = category.select_option(label="↳ Рынки")[0]
+    check_dialog(filters)
+    capture(page, "history-filters")
+    chosen = {"type": "expense", "category": child_id}
+    request(filters.get_by_role("button", name="Применить"), month="2026-03", **chosen)
+    expect(trigger).to_be_focused()
+    expect(empty).to_have_text("По этим фильтрам движений нет")
+    expect(details.locator("[data-balance]")).to_have_text("0 ₽")
+    capture(page, "history-filtered")
+    request(panel.get_by_role("button", name="Следующий месяц"), month="2026-04", **chosen)
+    expect(month).to_have_text("Апрель 2026")
+    trigger.click()
+    expect(category).to_have_value(child_id)
+    kind.select_option("allocation")
+    page.keyboard.press("Escape")
+    expect(trigger).to_be_focused()
+    trigger.click()
+    expect(kind).to_have_value("expense")
+    request(filters.get_by_role("button", name="Сбросить"), month="2026-04")
+    expect(empty).to_have_text("Движений пока нет")
+
+    trigger.click()
+    kind.select_option("reallocation")
+    request(filters.get_by_role("button", name="Применить"), month="2026-04", type="reallocation")
+    request(
+        panel.get_by_role("button", name="Следующий месяц"), month="2026-05", type="reallocation"
+    )
+    expect(month).to_have_text("Май 2026")
+    page.keyboard.press("Escape")
+    expect(details).to_be_hidden()
+    assert page.url == original
+    expect(page.locator("form.month output")).to_have_text("Апрель 2026")
+    request(cards.last, month="2026-04")
+    expect(month).to_have_text("Апрель 2026")
+    expect(empty).to_have_text("Движений пока нет")
+
+
+@pytest.mark.parametrize("editor_page", ["linked"], indirect=True)
+def test_history_renders_signed_amounts_and_filtered_rows(editor_page, monkeypatch):
+    def sample(envelope, first):
+        return history.MonthHistory(
+            opening_balance=Decimal("100.01"),
+            spent=Decimal("1250.25"),
+            movements=(
+                history.Movement(
+                    date(2026, 4, 17), "expense", "Рынки <овощи>", Decimal("-1250.25")
+                ),
+                history.Movement(date(2026, 4, 10), "allocation", "Пополнение", Decimal("1150.24")),
+            ),
+        )
+
+    monkeypatch.setattr(history, "read_month", sample)
+    page = editor_page
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.locator(CARD).first.locator("[data-open-envelope]").click()
+    details = page.locator("#envelope-details")
+    rows = details.locator(".envelope-movements li")
+    expect(rows).to_have_count(3)
+    expect(rows.first).to_contain_text("Рынки <овощи>")
+    expect(rows.last).to_contain_text("На начало месяца")
+    expect(rows.locator("b")).to_have_text(["−1 250,25 ₽", "+1 150,24 ₽", "100,01 ₽"])
+    check_dialog(details)
+    details.get_by_role("button", name="Фильтры").click()
+    filters = page.locator("#envelope-history-filters")
+    filters.get_by_label("Тип движения").select_option("allocation")
+    filters.get_by_role("button", name="Применить").click()
+    expect(rows).to_have_count(1)
+    expect(rows).to_contain_text("Пополнение")
+    expect(details.locator("[data-secondary-value]")).to_have_text("1 250,25 ₽")
+
+
+@pytest.mark.parametrize("editor_page", ["linked"], indirect=True)
+def test_history_retry_and_short_window(editor_page):
+    page = editor_page
+    page.set_viewport_size({"width": 320, "height": 568})
+    page.route("**/envelopes/*/history/**", lambda route: route.abort(), times=1)
+    page.locator(CARD).first.locator("[data-open-envelope]").click()
+    details = page.locator("#envelope-details")
+    retry = details.get_by_role("button", name="Повторить")
+    expect(retry).to_be_visible()
+    check_dialog(details)
+    retry.click()
+    expect(details.locator(".envelope-empty strong")).to_have_text("Движений пока нет")
+    expect(retry).to_be_hidden()
+    page.set_viewport_size({"width": 667, "height": 320})
+    details.get_by_role("button", name="Фильтры").click()
+    filters = page.locator("#envelope-history-filters")
+    check_dialog(filters)
+    filters.get_by_label("Тип движения").select_option("expense")
+    filters.get_by_role("button", name="Применить").click()
+    expect(details.locator(".envelope-empty strong")).to_have_text("По этим фильтрам движений нет")
+    details.locator("[data-edit]").click()
+    expect(page.locator("#envelope-editor")).to_be_visible()
+
+
+@SCREENS
+@pytest.mark.parametrize("editor_page", ["links"], indirect=True)
+def test_link_categories_and_reassign_in_settings(editor_page, live_server, width, theme):
+    page = editor_page
+    configure(page, width, theme)
+    page.locator(CARD).filter(has_text="Продукты").locator("[data-open-envelope]").click()
+    page.locator("#envelope-details [data-edit]").click()
+    editor = page.locator("#envelope-editor")
+    editor.locator("#envelope-categories").click()
+    picker = page.locator("#envelope-category-picker")
+    expect(picker).to_be_visible()
+    picker.get_by_role("checkbox", name="Питание", exact=True).click()
+    market = picker.get_by_role("checkbox", name="Рынки", exact=True)
+    expect(market).to_be_checked()
+    picker.get_by_role("checkbox", name="Кафе и рестораны", exact=True).click()
+    check_dialog(picker)
+    capture(page, "links")
+    picker.get_by_role("button", name="Применить").click()
+    with page.expect_navigation():
+        editor.locator("[type=submit]").click()
+    page.goto(live_server.url + reverse("settings"))
+    edit = page.get_by_role("button", name="Редактировать категорию «Питание»", exact=True)
+    edit.click()
+    category = page.locator("#category-dialog")
+    field = category.locator("#category-envelope")
+    expect(field).to_contain_text("Продукты")
+    field.click()
+    choices = page.locator("#category-envelope-picker")
+    choices.get_by_text("Досуг", exact=True).click()
+    check_dialog(choices)
+    capture(page, "defaults")
+    choices.get_by_role("button", name="Выбрать").click()
+    save = category.locator("button[type=submit]")
+    save.click()
+    confirm = page.locator("#category-envelope-confirm")
+    expect(confirm).to_contain_text("Рынки")
+    check_dialog(confirm)
+    capture(page, "reassign")
+    confirm.get_by_role("button", name="Отмена").click()
+    expect(field).to_contain_text("Досуг")
+    save.click()
+    with page.expect_navigation():
+        confirm.get_by_role("button", name="Сменить конверт").click()
+    edit.click()
+    expect(field).to_contain_text("Досуг")
+    page.keyboard.press("Escape")
+    page.get_by_role("button", name="Редактировать подкатегорию «Кафе и рестораны»").click()
+    expect(field).to_contain_text("Без конверта")
+    field.click()
+    choices.get_by_role("searchbox").fill("Дос")
+    choices.locator('input[value="inherit"]').check()
+    choices.get_by_role("button", name="Выбрать").click()
+    expect(category.locator("#category-envelope-hint")).to_contain_text("Наследуется")
+    save.click()
+    expect(confirm).to_contain_text("Без конверта")
+    with page.expect_navigation():
+        confirm.get_by_role("button", name="Сменить конверт").click()
+    page.get_by_role("button", name="Редактировать подкатегорию «Кафе и рестораны»").click()
+    expect(field).to_contain_text("Досуг")
+    expect(category.locator("#category-envelope-hint")).to_contain_text("Наследуется")
+
+
+@SCREENS
+@pytest.mark.parametrize("editor_page", ["linked"], indirect=True)
+def test_reassign_one_child_from_envelope_editor(editor_page, width, theme):
+    page = editor_page
+    configure(page, width, theme)
+    card = page.locator(CARD).filter(has_text="Продукты")
+    editor = page.locator("#envelope-editor")
+    picker = page.locator("#envelope-category-picker")
+
+    def open_links():
+        card.locator("[data-open-envelope]").click()
+        page.locator("#envelope-details [data-edit]").click()
+        editor.locator("#envelope-categories").click()
+
+    open_links()
+    search = picker.get_by_role("searchbox")
+    expect(search).to_be_focused()
+    search.fill("рынк")
+    child = picker.get_by_role("checkbox", name="Рынки")
+    child.check()
+    picker.get_by_role("button", name="Применить").click()
+    editor.locator("[type=submit]").click()
+    confirm = page.locator("#envelope-reassign")
+    expect(confirm).to_contain_text("Досуг")
+    expect(confirm).to_contain_text("Рынки")
+    expect(confirm).not_to_contain_text("Кафе")
+    check_dialog(confirm)
+    expect(page.locator("html")).to_have_attribute("data-theme", theme)
+    capture(page, "change")
+    with page.expect_navigation():
+        confirm.get_by_role("button", name="Сменить конверт").click()
+    open_links()
+    expect(child).to_be_checked()
+    expect(picker.get_by_role("checkbox", name="Кафе и рестораны")).not_to_be_checked()
 
 
 def editor_styles(editor):
@@ -239,7 +496,8 @@ def test_group_creation_preview_and_saved_details(editor_page, live_server, widt
     expect(details.locator("[data-secondary-label]")).to_have_text("Потрачено за апрель")
     expect(details.locator("[data-secondary-value]")).to_have_text("0 ₽")
     expect(details).to_contain_text("Движений пока нет")
-    for action in ("Пополнить", "Перераспределить", "Добавить расход", "В архив"):
+    expect(details.get_by_role("button", name="В архив")).to_be_enabled()
+    for action in ("Пополнить", "Перераспределить", "Добавить расход"):
         expect(details.get_by_role("button", name=action)).to_be_disabled()
     capture(page, "details")
     details.locator("[data-edit]").click()
@@ -266,7 +524,8 @@ def test_edit_goal_cancel_then_confirm_type_change(editor_page, width, theme):
     editor = page.locator("#envelope-editor")
     check_dialog(editor)
     expect(editor.locator("[name=name]")).to_have_value("Здоровье")
-    expect(editor.locator("[data-manage] button:enabled")).to_have_count(0)
+    expect(editor.locator("[data-manage] [data-archive]")).to_be_enabled()
+    expect(editor.locator("[data-manage] [data-delete]")).to_be_enabled()
     capture(page, "edit")
     kind = editor.locator("[name=envelope_type]")
     target = editor.locator("[name=target_amount]")

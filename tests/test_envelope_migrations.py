@@ -77,10 +77,13 @@ def test_envelope_upgrade_preserves_cash_history_and_blocks_unsafe_reversal():
         # Exercise the initial migration with both an empty and a populated 0.2.0 schema.
         MigrationExecutor(connection).migrate(previous)
         upgrade()
-        MigrationExecutor(connection).migrate(previous)
+        # Current services need the category FK. Seed before returning to 0.2.0.
+        MigrationExecutor(connection).migrate(latest)
         budget = populate_cash_history()
         before = cash_history()
+        MigrationExecutor(connection).migrate(previous)
         envelope, version = upgrade()
+        MigrationExecutor(connection).migrate(latest)
         assert cash_history() == before
 
         fields = {"name": "Здоровье", "envelope_type": "everyday"}
@@ -102,6 +105,8 @@ def test_envelope_upgrade_preserves_cash_history_and_blocks_unsafe_reversal():
             MigrationExecutor(connection).migrate(previous)
         item.refresh_from_db()
         saved.refresh_from_db()
+        # A failed envelope reversal can still remove the dependent category migration.
+        MigrationExecutor(connection).migrate(latest)
         assert cash_history() == before
     finally:
         MigrationExecutor(connection).migrate(latest)

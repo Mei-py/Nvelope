@@ -31,7 +31,13 @@
           <div class="envelope-pair envelope-links">
             <div class="field">
               <label for="envelope-categories">Категории</label>
-              <div class="control"><select id="envelope-categories" disabled><option>Выбрать</option></select></div>
+              <div class="control">
+                <button type="button" class="link-trigger" id="envelope-categories" data-field-name="category_ids"
+                        aria-haspopup="dialog" aria-controls="envelope-category-picker" aria-describedby="archived-category-links">
+                  <span>Выбрать</span><svg aria-hidden="true"><use href="#env-down"/></svg>
+                </button>
+              </div>
+              <p class="envelope-hint" id="archived-category-links" hidden></p>
             </div>
             <div class="field" data-payments>
               <label for="envelope-payments">Платежи</label>
@@ -65,8 +71,9 @@
     </div>
     <div class="modal-footer">
       <div data-manage hidden>
-        <button type="button" class="btn btn-secondary" disabled><svg aria-hidden="true"><use href="#settings-archive"/></svg>В архив</button>
-        <button type="button" class="btn btn-danger" disabled>Удалить</button>
+        <button type="button" class="btn btn-secondary" data-archive aria-haspopup="dialog"><svg aria-hidden="true"><use href="#settings-archive"/></svg>В архив</button>
+        <button type="button" class="btn btn-danger" data-delete aria-haspopup="dialog">Удалить</button>
+        <p data-delete-hint class="envelope-hint" hidden></p>
       </div>
       <p class="envelope-hint" data-missing aria-live="polite">Введи название и выбери тип, иконку и цвет.</p>
       <button type="button" class="btn btn-secondary" data-close>Отмена</button>

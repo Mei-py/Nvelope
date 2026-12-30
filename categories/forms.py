@@ -42,6 +42,8 @@ class CatalogueStyleForm(forms.Form):
 
 
 class CategoryForm(CatalogueStyleForm):
+    envelope_choice = forms.CharField(required=False, max_length=19, widget=forms.HiddenInput)
+    confirmation = forms.CharField(required=False, widget=forms.HiddenInput)
     kind = forms.ChoiceField(
         choices=[("root", "Категория"), ("child", "Подкатегория")],
         initial="root",
@@ -94,6 +96,9 @@ class CategoryForm(CatalogueStyleForm):
     def clean(self) -> dict:
         data = super().clean()
 
+        for field in ("envelope_choice", "confirmation"):
+            if len(self.data.getlist(field)) > 1:
+                self.add_error(field, "Повторяющееся поле.")
         kind = data.get("kind")
         if self.category is not None:
             expected_kind = "child" if self.category.parent_id is not None else "root"

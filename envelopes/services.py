@@ -14,6 +14,7 @@ from django.utils.crypto import constant_time_compare
 from budgets.models import Budget
 from budgets.selectors import get_budget
 from budgets.transactions import advance_revision, budget_transaction, check_revision
+from categories.envelope_links import LinkPlan, ReassignmentRequired, plan_links
 from shared.names import normalized_name
 
 from .models import FAVORITE_LIMIT, Envelope, EnvelopeVersion
@@ -41,6 +42,8 @@ class EnvelopeDraft:
     target_amount: Decimal | str | int | None = None
     deadline: date | None = None
     is_favorite: bool = False
+    category_ids: list[int] | None = None
+    whole_ids: list[int] | None = None
 
 
 @dataclass(frozen=True)
@@ -52,10 +55,10 @@ class TypeChangePreview:
     token: str
 
 
-def _active(budget: Budget, envelope_id: int, *, lock: bool) -> Envelope:
-    if type(envelope_id) is not int:
+def _lookup(budget: Budget, envelope_id: int, *, lock: bool, archived: bool = False) -> Envelope:
+    if type(envelope_id) is not int or not 0 < envelope_id < 2**63:
         raise Http404
-    rows = budget.envelopes.filter(archived_at__isnull=True)
+    rows = budget.envelopes.filter(archived_at__isnull=not archived)
     if lock:
         rows = rows.select_for_update()
     try:
@@ -64,8 +67,10 @@ def _active(budget: Budget, envelope_id: int, *, lock: bool) -> Envelope:
         raise Http404 from None
 
 
-def get_envelope(user: User | AnonymousUser, envelope_id: int) -> Envelope:
-    return _active(get_budget(user), envelope_id, lock=False)
+def get_envelope(
+    user: User | AnonymousUser, envelope_id: int, *, archived: bool = False
+) -> Envelope:
+    return _lookup(get_budget(user), envelope_id, lock=False, archived=archived)
 
 
 def _set_star(budget: Budget, envelope: Envelope, desired: bool) -> None:
@@ -92,18 +97,22 @@ def _apply_draft(budget: Budget, envelope: Envelope, draft: EnvelopeDraft) -> No
     _set_star(budget, envelope, draft.is_favorite)
     # Normalize before comparing, signing or checking the active name.
     envelope.full_clean(exclude={"budget"}, validate_unique=False, validate_constraints=False)
-    if (
-        budget.envelopes.filter(archived_at__isnull=True)
-        .exclude(pk=envelope.pk)
-        .alias(key=normalized_name("name"))
-        .filter(key=normalized_name(Value(envelope.name)))
-        .exists()
-    ):
+    if _name_taken(budget, envelope.name, exclude_pk=envelope.pk):
         raise ValidationError({"name": _NAME_TAKEN})
 
 
+def _name_taken(budget: Budget, name: str, *, exclude_pk: int | None = None) -> bool:
+    return (
+        budget.envelopes.filter(archived_at__isnull=True)
+        .exclude(pk=exclude_pk)
+        .alias(key=normalized_name("name"))
+        .filter(key=normalized_name(Value(name)))
+        .exists()
+    )
+
+
 def _preview(
-    budget: Budget, envelope: Envelope, previous_type: str, day: date
+    budget: Budget, envelope: Envelope, previous_type: str, day: date, draft: EnvelopeDraft
 ) -> TypeChangePreview:
     if previous_type == envelope.envelope_type:
         raise ValidationError({"confirmation": _CONFIRM_AGAIN})
@@ -123,6 +132,8 @@ def _preview(
             envelope.color_id,
             envelope.description,
             envelope.favorite_slot,
+            draft.category_ids,
+            draft.whole_ids,
         ],
         default=str,
     )
@@ -136,11 +147,56 @@ def preview_type_change(
     user: User | AnonymousUser, envelope_id: int, *, revision: int, draft: EnvelopeDraft
 ) -> TypeChangePreview:
     budget = get_budget(user)
-    envelope = _active(budget, envelope_id, lock=False)
+    envelope = _lookup(budget, envelope_id, lock=False)
     check_revision(budget, revision)
     previous_type = envelope.envelope_type
     _apply_draft(budget, envelope, draft)
-    return _preview(budget, envelope, previous_type, budget.local_date())
+    return _preview(budget, envelope, previous_type, budget.local_date(), draft)
+
+
+def _category_plan(
+    budget: Budget, envelope: Envelope, draft: EnvelopeDraft, confirmation: str | None
+) -> LinkPlan | None:
+    if draft.category_ids is None:
+        if draft.whole_ids is not None or confirmation is not None:
+            raise ValidationError({"confirmation": "Проверьте выбор категорий."})
+        return None
+
+    plan = plan_links(
+        budget,
+        envelope if envelope.pk else None,
+        draft.category_ids,
+        whole_ids=draft.whole_ids,
+        lock=True,
+    )
+    if plan.conflicts or confirmation is not None:
+        message = json.dumps(
+            [
+                budget.owner_id,
+                budget.pk,
+                budget.revision,
+                envelope.pk,
+                [getattr(envelope, field) for field in _DRAFT_FIELDS],
+                envelope.favorite_slot,
+                draft.category_ids,
+                draft.whole_ids,
+                plan.conflicts,
+            ],
+            default=str,
+        )
+        token = Signer(salt="envelopes.category-change").signature(message)
+        if confirmation is None:
+            raise ReassignmentRequired(
+                {"category_confirmation": token, "conflicts": plan.conflicts}
+            )
+        if not (
+            plan.conflicts
+            and isinstance(confirmation, str)
+            and confirmation.isascii()
+            and constant_time_compare(confirmation, token)
+        ):
+            raise ValidationError({"confirmation": "Подтвердите смену конверта заново."})
+    return plan
 
 
 def _save(
@@ -161,12 +217,21 @@ def _save(
         )
 
 
-def create_envelope(user: User | AnonymousUser, *, revision: int, draft: EnvelopeDraft) -> Envelope:
+def create_envelope(
+    user: User | AnonymousUser,
+    *,
+    revision: int,
+    draft: EnvelopeDraft,
+    category_confirmation: str | None = None,
+) -> Envelope:
     with budget_transaction(user, conflicts=_CONFLICTS) as budget:
         check_revision(budget, revision)
         envelope = Envelope(budget=budget)
         _apply_draft(budget, envelope, draft)
+        plan = _category_plan(budget, envelope, draft, category_confirmation)
         _save(budget, envelope, at=timezone.now())
+        if plan and plan.changed:
+            plan.apply(envelope)
         return envelope
 
 
@@ -177,24 +242,32 @@ def edit_envelope(
     revision: int,
     draft: EnvelopeDraft,
     confirmation: str | None = None,
+    category_confirmation: str | None = None,
 ) -> Envelope:
     with budget_transaction(user, conflicts=_CONFLICTS) as budget:
-        envelope = _active(budget, envelope_id, lock=True)
+        envelope = _lookup(budget, envelope_id, lock=True)
         check_revision(budget, revision)
         before = {field: getattr(envelope, field) for field in (*_DRAFT_FIELDS, "favorite_slot")}
         _apply_draft(budget, envelope, draft)
         changed = {field for field, value in before.items() if getattr(envelope, field) != value}
         at = timezone.now()
         if "envelope_type" in changed or confirmation is not None:
-            preview = _preview(budget, envelope, before["envelope_type"], budget.local_date(at))
+            preview = _preview(
+                budget, envelope, before["envelope_type"], budget.local_date(at), draft
+            )
             if not (
                 isinstance(confirmation, str)
                 and confirmation.isascii()
                 and constant_time_compare(confirmation, preview.token)
             ):
                 raise ValidationError({"confirmation": _CONFIRM_AGAIN})
+        plan = _category_plan(budget, envelope, draft, category_confirmation)
         if changed:
             _save(budget, envelope, at=at, changed=changed)
+        if plan and plan.changed:
+            plan.apply(envelope)
+            if not changed:
+                advance_revision(budget)
         return envelope
 
 
@@ -203,7 +276,7 @@ def set_favorite(
 ) -> Envelope:
     """Set the desired state explicitly so a retry cannot toggle the star again."""
     with budget_transaction(user, conflicts=_CONFLICTS) as budget:
-        envelope = _active(budget, envelope_id, lock=True)
+        envelope = _lookup(budget, envelope_id, lock=True)
         check_revision(budget, revision)
         previous = envelope.favorite_slot
         _set_star(budget, envelope, is_favorite)

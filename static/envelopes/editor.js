@@ -3,6 +3,7 @@
   const editor = document.querySelector("#envelope-editor");
   const details = document.querySelector("#envelope-details");
   const changeType = document.querySelector("#envelope-change-type");
+  const reassign = document.querySelector("#envelope-reassign");
   const notice = document.querySelector("#envelope-notice");
   const success = document.querySelector(".toast:not(#envelope-notice)");
   const form = editor.querySelector("form");
@@ -51,60 +52,9 @@
   notice.querySelector("button").addEventListener("click", hideNotice);
   for (const dialog of [details, editor]) dialog.addEventListener("close", hideNotice);
 
-  async function request(url, body) {
-    const response = await fetch(url, {
-      method: body ? "POST" : "GET",
-      headers: {"X-Requested-With": "XMLHttpRequest"},
-      body,
-      redirect: "error",
-      signal: AbortSignal.timeout(15000),
-    });
-    if (response.status === 404) {
-      throw new Error("Конверт недоступен. Обнови страницу.", {cause: response.status});
-    }
-    if (!response.ok && ![400, 409].includes(response.status)) throw new Error();
-    const result = await response.json();
-    if (!response.ok) {
-      const error = new Error(Object.values(result.errors).flat().join(" "));
-      error.fields = result.errors;
-      throw error;
-    }
-    return result;
-  }
-
-  function errorMessage(error) {
-    if (error.fields || error.cause === 404) return error.message;
-    return "Нет ответа от сервера. Обнови страницу и проверь данные.";
-  }
-
-  function amountText(value) {
-    const [whole, fraction] = String(value).replace(",", ".").split(".");
-    const digits = whole.replace(/\s/g, "").replace(/^0+(?=\d)/, "");
-    return digits.replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") +
-      (Number(fraction) ? "," + fraction.padEnd(2, "0") : "");
-  }
-  const rub = value => amountText(value) + "\u00a0₽";
-
-  function appearance(container, colors, path) {
-    const icon = container.querySelector(".envelope-icon");
-    icon.style.cssText = colors || neutral;
-    for (const glyph of icon.querySelectorAll(".envelope-glyph path")) {
-      glyph.setAttribute("d", path || question);
-    }
-  }
-
-  function copyIcon(source, destination) {
-    appearance(destination, source.querySelector(".envelope-icon").style.cssText,
-      source.querySelector(".envelope-glyph path").getAttribute("d"));
-  }
-
-  function progress(container, percent) {
-    const row = container.querySelector("[data-goal-progress]");
-    row.hidden = percent == null;
-    if (row.hidden) return;
-    row.querySelector("progress").value = percent;
-    row.querySelector("b").textContent = percent + "%";
-  }
+  const {
+    request, errorMessage, amountText, rub, appearance, copyIcon, progress, showDetails, openLifecycle,
+  } = setupEnvelopeDetails(details, overview);
 
   function atLimit(card) {
     return card?.dataset.favorite !== "true" &&
@@ -143,30 +93,6 @@
     overview.querySelector("[data-search]").focus();
   }
 
-  function showDetails(card, envelope) {
-    current = {card, envelope};
-    const find = selector => details.querySelector(selector);
-    copyIcon(card, details);
-    find("[data-name]").textContent = envelope.name;
-    find("[data-kind]").textContent = typeNames.get(envelope.envelope_type) + " конверт";
-    find(".envelope-star").setAttribute("aria-pressed", String(envelope.is_favorite));
-    find("[data-balance-label]").textContent = envelope.target_amount ? "Накоплено" : "Остаток";
-    find("[data-balance]").textContent = rub(envelope.balance);
-    find("[data-secondary]").hidden = !envelope.target_amount && envelope.spent == null;
-    const due = envelope.deadline && new Date(envelope.deadline + "T12:00:00").toLocaleDateString(
-      "ru", {day: "numeric", month: "short", year: "numeric"}).replace(/ г\.$/, "");
-    const label = find("[data-secondary-label]");
-    label.textContent = envelope.target_amount ? (due ? "Цель к " + due : "Цель") : label.dataset.spending;
-    find("[data-secondary-value]").textContent = rub(envelope.target_amount ?? envelope.spent ?? 0);
-    progress(details, envelope.progress);
-    find("[data-description]").hidden = !envelope.description;
-    find("[data-description]").textContent = envelope.description;
-    details.showModal();
-    find(".modal-body").scrollTop = 0;
-  }
-
-  details.querySelector("[data-secondary-label]").dataset.spending =
-    details.querySelector("[data-secondary-label]").textContent;
   details.querySelector(".envelope-star").addEventListener("click", () => star(current.card));
   details.addEventListener("close", () => {
     if (!current.card.getClientRects().length) focusSearch();
@@ -183,6 +109,7 @@
         if (String(revision) !== overview.dataset.revision) {
           return warn("Бюджет изменился. Обнови страницу.");
         }
+        current = {card, envelope};
         showDetails(card, envelope);
       } catch (error) {
         warn(errorMessage(error));
@@ -278,7 +205,8 @@
 
     const heading = preview.querySelector("h3");
     heading.textContent = heading.title = name || "Название конверта";
-    appearance(preview, color?.closest(".swatch").style.cssText, picker.querySelector("path").getAttribute("d"));
+    appearance(preview, color?.closest(".swatch").style.cssText || neutral,
+      picker.querySelector("path").getAttribute("d") || question);
     preview.querySelector(".envelope-star").setAttribute("aria-pressed", String(favorite.checked));
     preview.querySelector("p").hidden = savings || Boolean(amount);
     const row = preview.querySelector(".envelope-target");
@@ -297,6 +225,16 @@
     submit.textContent = previous ? "Сохранить изменения" : "Создать";
     form.querySelector("[data-fund]").hidden = Boolean(previous);
     form.querySelector("[data-manage]").hidden = !previous;
+    form.querySelector("[data-delete]").hidden = !previous?.can_delete;
+    const archived = previous?.archived_categories || [];
+    const links = form.querySelector("#archived-category-links");
+    links.hidden = !archived.length;
+    links.textContent = archived.length ? "В архиве: " + archived.map(name => "«" + name + "»").join(", ") : "";
+    const restriction = form.querySelector("[data-delete-hint]");
+    restriction.hidden = !previous || previous.can_delete;
+    restriction.textContent = archived.length
+      ? "Для удаления восстанови категории в Настройках и сними привязки."
+      : "Чтобы удалить конверт, сначала сними привязки категорий.";
     title.value = previous?.name || "";
     type.value = previous?.envelope_type || group;
     target.value = previous?.target_amount ? amountText(previous.target_amount) : "";
@@ -306,6 +244,7 @@
     field("icon_id").value = previous?.icon_id || "";
     field("icon_id").dispatchEvent(new Event("change"));
     field("color_id").value = previous?.color_id || "";
+    form.dispatchEvent(new CustomEvent("envelope-draft", {detail: previous?.id}));
     // The shared discard dialog compares the current controls against this draft.
     for (const control of form.querySelectorAll("input, textarea, select, .icon-trigger")) {
       control.dataset.initialValue = control.matches("[type=checkbox],[type=radio]") ?
@@ -321,6 +260,16 @@
   for (const button of document.querySelectorAll("[data-create-envelope]")) {
     button.addEventListener("click", () => openEditor(null, button.dataset.createEnvelope));
   }
+  details.querySelector("[data-archive]").addEventListener("click", () => {
+    if (!pending) openLifecycle("archive", current.envelope.lifecycle_url, current.card);
+  });
+  for (const action of ["archive", "delete"]) {
+    form.querySelector("[data-" + action + "]").addEventListener("click", () => {
+      if (pending || !editing) return;
+      const dirty = [...form.querySelectorAll(fieldSelector)].some(isEdited);
+      openLifecycle(action, editing.envelope.lifecycle_url, editing.card, dirty);
+    });
+  }
   details.querySelector("[data-edit]").addEventListener("click", () => openEditor(current));
   form.addEventListener("input", event => {
     if (event.target === favorite) {
@@ -329,7 +278,7 @@
         warn(overview.dataset.favoriteWarning);
       }
     }
-    if (event.target.name) syncForm();
+    if (event.target.name || event.target.dataset.fieldName) syncForm();
   });
   field("icon_id").addEventListener("change", syncForm);
   target.addEventListener("blur", () => {
@@ -356,14 +305,37 @@
     changeType.showModal();
   }
 
+  function showReassignment(result, typeToken) {
+    copyIcon(preview, reassign);
+    reassign.querySelector("[data-name]").textContent = cleanName(title.value);
+    const changes = reassign.querySelector("[data-conflicts]");
+    changes.replaceChildren();
+    for (const conflict of result.conflicts) {
+      const row = document.createElement("div");
+      const category = document.createElement("strong");
+      category.textContent = conflict.name;
+      const from = conflict.envelope_name ? "«" + conflict.envelope_name + "»" : "Без конверта";
+      const to = conflict.action === "inherit" ? "Как у категории" : "«" + cleanName(title.value) + "»";
+      row.append(category, from + " → " + to);
+      changes.append(row);
+    }
+    reassign.querySelector("[data-confirm-links]").onclick = () => {
+      reassign.close();
+      save(typeToken, result.category_confirmation);
+    };
+    reassign.showModal();
+    reassign.querySelector(".modal-body").scrollTop = 0;
+  }
+
   let confirmation;
-  async function save(token) {
+  async function save(token, categoryToken) {
     if (pending || submit.disabled) return;
     const urls = editing?.card.querySelector("[data-open-envelope]").dataset;
     const compare = editing && type.value !== editing.envelope.envelope_type && !token;
     const body = new FormData(form);
     body.set("revision", overview.dataset.revision);
     if (token) body.set("confirmation", token);
+    if (categoryToken) body.set("category_confirmation", categoryToken);
     hideNotice();
     pending = true;
     form.setAttribute("aria-busy", "true");
@@ -390,6 +362,8 @@
     if (!result) {
       submit.disabled = Boolean(form.querySelector("[aria-invalid=true]"));
       form.querySelector("[aria-invalid=true]")?.focus({preventScroll: true});
+    } else if (result.category_confirmation) {
+      showReassignment(result, token);
     } else if (compare) {
       confirmation = result.token;
       showChange(result);

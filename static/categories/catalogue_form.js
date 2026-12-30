@@ -246,10 +246,15 @@ function setupCatalogueForm(dialog, options) {
     });
   });
 
-  form.addEventListener("submit", async event => {
+  form.addEventListener("submit", event => {
     event.preventDefault();
+    save();
+  });
+
+  async function save(confirmation) {
     if (submit.disabled || refreshRequired || form.matches("[aria-busy=true]")) return;
     const body = new FormData(form);
+    if (confirmation) body.set("confirmation", confirmation);
     const enabled = [...form.querySelectorAll(":is(button, input:not([type=hidden]), select):enabled")];
     form.setAttribute("aria-busy", "true");
     for (const control of enabled) control.disabled = true;
@@ -271,6 +276,10 @@ function setupCatalogueForm(dialog, options) {
         requireRefresh(options.unavailableMessage);
       } else if (response.status === (editing ? 200 : 201)) {
         const result = await response.json();
+        if (result.reassignment && options.confirmReassignment) {
+          options.confirmReassignment(result.reassignment, save);
+          return;
+        }
         if (typeof result.message !== "string") throw new Error("Invalid save response");
         if (inline) {
           dialog.close();
@@ -294,7 +303,7 @@ function setupCatalogueForm(dialog, options) {
         if (!feedback.hidden) feedback.scrollIntoView({ block: "nearest" });
       }
     }
-  });
+  }
 
   return controls;
 }

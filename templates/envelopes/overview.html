@@ -4,12 +4,14 @@
   <link rel="stylesheet" href="{% static 'transactions/summary.css' %}?v=ui-020-2">
   <link rel="stylesheet" href="{% static 'shared/icon_picker.css' %}?v=ui-020-2">
   <link rel="stylesheet" href="{% static 'shared/palette.css' %}?v=ui-020-8">
-  <link rel="stylesheet" href="{% static 'envelopes/overview.css' %}?v=ui-030-4">
-  <link rel="stylesheet" href="{% static 'envelopes/editor.css' %}?v=ui-030-2">
+  <link rel="stylesheet" href="{% static 'envelopes/overview.css' %}?v=ui-030-6">
+  {% include "envelopes/detail_assets.html" %}
+  <link rel="stylesheet" href="{% static 'envelopes/categories.css' %}?v=ui-030-1">
   <script defer src="{% static 'shared/icon_picker.js' %}?v=ui-020-4"></script>
   <script defer src="{% static 'shared/palette.js' %}"></script>
   <script defer src="{% static 'envelopes/overview.js' %}?v=ui-030-2"></script>
-  <script defer src="{% static 'envelopes/editor.js' %}?v=ui-030-3"></script>
+  <script defer src="{% static 'envelopes/categories.js' %}?v=ui-030-1"></script>
+  <script defer src="{% static 'envelopes/editor.js' %}?v=ui-030-7"></script>
 {% endblock %}
 {% block content %}
   <svg hidden aria-hidden="true">
@@ -67,9 +69,9 @@
       <div class="group-choices">
         {% include "envelopes/group_choices.html" %}
       </div>
-      <button type="button" class="envelope-archive" disabled>
+      <a class="envelope-archive" href="{% url 'envelope_archive' %}?month={{ month_picker.month }}">
         <svg aria-hidden="true"><use href="#env-archive"/></svg>Архив <span class="count">{{ overview.archive_count }}</span>
-      </button>
+      </a>
     </aside>
     <div class="envelope-catalogue">
       <div class="envelope-compact">
@@ -81,9 +83,9 @@
         <div class="group-choices card-surface" id="group-picker" data-panel="groups" hidden>
           {% include "envelopes/group_choices.html" %}
         </div>
-        <button type="button" class="btn btn-secondary compact-archive" disabled>
+        <a class="btn btn-secondary compact-archive" href="{% url 'envelope_archive' %}?month={{ month_picker.month }}">
           <svg aria-hidden="true"><use href="#env-archive"/></svg>Архив ({{ overview.archive_count }})
-        </button>
+        </a>
         <button type="button" class="btn btn-secondary" data-fold-all aria-label="Свернуть все">
           <svg aria-hidden="true"><use href="#env-fold"/></svg>
         </button>
@@ -147,6 +149,7 @@
   </div>
   {% include "envelopes/details.html" %}
   {% include "envelopes/editor.html" %}
+  {% include "envelopes/categories.html" %}
   {% include "envelopes/change_type.html" %}
   {% include "shared/confirm.html" with dialog_id="discard-dialog" title="Отменить изменения?" description="Несохранённые изменения будут потеряны." submit="Не сохранять" %}
   <div id="envelope-notice" class="toast" role="status" hidden>

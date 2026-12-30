@@ -23,6 +23,14 @@ class ExpenseCategory(TimestampedModel):
     parent = models.ForeignKey(
         "self", on_delete=models.PROTECT, related_name="children", null=True, blank=True
     )
+    default_envelope = models.ForeignKey(
+        "envelopes.Envelope",
+        on_delete=models.PROTECT,
+        related_name="default_categories",
+        null=True,
+        blank=True,
+    )
+    exclude_from_parent = models.BooleanField(default=False)
     name = models.CharField(max_length=100)
     icon_id = models.CharField(max_length=64, validators=[validate_icon])
     # NULL denotes inheritance from the parent (D248–D260).
@@ -33,6 +41,11 @@ class ExpenseCategory(TimestampedModel):
 
     class Meta:
         constraints = [
+            models.CheckConstraint(
+                condition=Q(exclude_from_parent=False)
+                | Q(parent__isnull=False, default_envelope__isnull=True),
+                name="category_valid_envelope_exclusion",
+            ),
             models.CheckConstraint(
                 condition=Q(parent__isnull=True) | ~Q(parent=F("pk")),
                 name="category_not_self_parent",
@@ -80,6 +93,12 @@ class ExpenseCategory(TimestampedModel):
         return f"ExpenseCategory {self.pk}"
 
     @property
+    def effective_envelope_id(self) -> int | None:
+        if self.default_envelope_id is not None or not self.parent_id or self.exclude_from_parent:
+            return self.default_envelope_id
+        return self.parent.default_envelope_id
+
+    @property
     def effective_color_id(self) -> str | None:
         return self.parent.color_id if self.parent_id is not None else self.color_id
 
@@ -99,6 +118,17 @@ class ExpenseCategory(TimestampedModel):
         errors: dict[str, str] = {}
         if (self.archived_at is None) != (self.archive_batch is None):
             errors["archive_batch"] = "Укажите дату и идентификатор архивирования вместе."
+        if self.exclude_from_parent and (not self.parent_id or self.default_envelope_id):
+            errors["exclude_from_parent"] = "Исключить можно только подкатегорию без конверта."
+        if self.default_envelope_id is not None:
+            from envelopes.models import Envelope
+
+            try:
+                target = self.default_envelope
+            except Envelope.DoesNotExist:
+                target = None
+            if not target or target.budget_id != self.budget_id or target.archived_at is not None:
+                errors["default_envelope"] = "Выберите активный конверт этого бюджета."
 
         try:
             parent = self.parent

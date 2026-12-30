@@ -2,7 +2,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 from django.contrib.auth.models import AnonymousUser, User
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Q
 
 from budgets.selectors import get_budget
 from transactions.models import ExpenseLine
@@ -43,6 +43,8 @@ def catalogue_overview(user: User | AnonymousUser) -> CatalogueOverview:
         budget.expense_categories.annotate(
             can_delete=~Exists(ExpenseLine.objects.filter(category_id=OuterRef("pk")))
             & ~Exists(ExpenseCategory.objects.filter(parent_id=OuterRef("pk")))
+            & Q(default_envelope__isnull=True)
+            & (Q(exclude_from_parent=True) | Q(parent__default_envelope__isnull=True))
         ).order_by("created_at", "pk")
     )
     sources = list(budget.income_sources.order_by("created_at", "pk"))

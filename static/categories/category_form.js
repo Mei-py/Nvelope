@@ -6,6 +6,7 @@
   const kind = form.elements.namedItem("kind");
   const parent = form.elements.namedItem("parent_id");
   const spending = form.elements.namedItem("spending_type");
+  const envelopes = setupEnvelopePicker(form);
   const colors = [...form.querySelectorAll("input[name=color_id]")];
   const preview = form.querySelector("[data-category-preview]");
   const inheritedSwatch = form.querySelector("[data-inherited-swatch]");
@@ -67,6 +68,7 @@
     form.querySelector("[data-locked-parent]").textContent = child && controls.editing ? selectedParent(controls)?.name || "" : "";
     parent.disabled = !child || Boolean(controls.editing);
     parent.required = child && !controls.editing;
+    envelopes.show(child, selectedParent(controls));
     spending.disabled = child;
     spending.required = !child;
     for (const color of colors) {
@@ -91,8 +93,10 @@
     refreshSelector: "[data-category-refresh]",
     openErrorSelector: ".category-open-error",
     unavailableMessage: "Категория больше недоступна. Правки остались в форме. Обновите данные.",
-    extraFields: ["parent_id", "spending_type"],
+    extraFields: ["parent_id", "spending_type", "envelope_choice"],
+    confirmReassignment: envelopes.confirm,
     knownField(fieldName, state) {
+      if (fieldName === "envelope_choice") return true;
       if (kind.value === "root") return fieldName === "color_id" || fieldName === "spending_type";
       return !state.editing && fieldName === "parent_id";
     },
@@ -102,12 +106,14 @@
       for (const item of parents.values()) parent.add(new Option(item.name, item.id));
       setSelectDefault(parent, state.editing?.parent_id ?? "");
       setSelectDefault(spending, state.editing?.spending_type ?? "");
+      envelopes.prepare(data);
       kind.defaultValue = state.editing?.parent_id ? "child" : "root";
       updateKind(kind.defaultValue, state);
     },
     updatePreview,
   });
 
+  parent.addEventListener("change", () => envelopes.show(true, selectedParent(controls)));
   for (const mode of modes) mode.addEventListener("click", () => {
     if (controls.editing || mode.disabled || controls.refreshRequired) return;
     controls.clearErrors();

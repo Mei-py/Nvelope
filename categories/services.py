@@ -6,6 +6,7 @@ from django.http import Http404
 from budgets.models import Budget
 from shared.names import normalize_name, normalized_name
 
+from .envelope_links import confirm_choice, set_choice
 from .models import ExpenseCategory
 from .transactions import advance_revision, catalogue_transaction, check_revision
 
@@ -59,6 +60,7 @@ def create_category(
     parent_id: int | None = None,
     color_id: str | None = None,
     spending_type: str | None = None,
+    envelope_choice: str | None = None,
 ) -> ExpenseCategory:
     """Create an independent root or a child with inherited branch attributes."""
     with catalogue_transaction(user) as budget:
@@ -79,6 +81,8 @@ def create_category(
             color_id=color_id,
             spending_type=spending_type,
         )
+        if envelope_choice is not None:
+            set_choice(budget, category, envelope_choice)
         category.save()
         advance_revision(budget)
         return category
@@ -117,13 +121,29 @@ def _locked_category(budget: Budget, category_id: int) -> ExpenseCategory:
 
 
 def edit_category(
-    user: User | AnonymousUser, category_id: int, *, revision: int, **changes: str | None
+    user: User | AnonymousUser,
+    category_id: int,
+    *,
+    revision: int,
+    envelope_choice: str | None = None,
+    confirmation: str | None = None,
+    **changes: str | None,
 ) -> ExpenseCategory:
     """Apply changes to an active category without moving its parent."""
     with catalogue_transaction(user) as budget:
         category = _locked_category(budget, category_id)
         check_revision(budget, revision)
         changed = set()
+        old_id = category.effective_envelope_id
+        was_excluded = category.exclude_from_parent
+        if envelope_choice is not None:
+            direct_id = category.default_envelope_id
+            set_choice(budget, category, envelope_choice)
+            if (
+                category.default_envelope_id != direct_id
+                or category.exclude_from_parent != was_excluded
+            ):
+                changed.update(("default_envelope", "exclude_from_parent"))
         for field, value in changes.items():
             if field not in _EDIT_FIELDS:
                 raise ValidationError({field: "Это поле нельзя изменить."})
@@ -137,9 +157,15 @@ def edit_category(
                 setattr(category, field, value)
                 changed.add(field)
 
+        reassign = old_id != category.effective_envelope_id and (old_id is not None or was_excluded)
+        if confirmation is not None and not reassign:
+            raise ValidationError({"confirmation": "Проверьте выбор конверта заново."})
         if changed:
             if "name" in changed:
                 check_category_name(budget, category.name, exclude_pk=category.pk)
+            if reassign:
+                category.full_clean(validate_unique=False, validate_constraints=False)
+                confirm_choice(budget, category, old_id, confirmation)
             category.save(update_fields=[*changed, "updated_at"])
             advance_revision(budget)
         return category

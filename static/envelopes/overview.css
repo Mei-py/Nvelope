@@ -59,7 +59,12 @@
 .group-choices svg, .envelope-archive svg { width: 24px; height: 24px; color: var(--primary); }
 .group-choices [aria-pressed=true] { background: var(--nav); color: var(--primary); }
 .group-choices [aria-pressed=true] strong { color: var(--text); font-weight: 750; }
+.envelope-archive:hover { color: var(--primary); }
 .envelope-archive {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  min-height: var(--control-height);
   border-top: 1px solid var(--border);
   border-radius: 0;
   padding: 16px 16px 2px;
@@ -149,23 +154,6 @@
   font-weight: 800;
   line-height: 1.23;
 }
-.envelope-icon {
-  --flap: var(--light-flap);
-  --front: var(--light-front);
-  --shadow: var(--light-shadow);
-  position: relative;
-  width: clamp(54px, 23cqw, 68px);
-  aspect-ratio: 68/48;
-  display: grid;
-  place-items: center;
-}
-[data-theme=dark] .envelope-icon {
-  --flap: var(--dark-flap);
-  --front: var(--dark-front);
-  --shadow: var(--dark-shadow);
-}
-.envelope-paper { position: absolute; width: 100%; height: 100%; stroke: none; }
-.envelope-glyph { width: 45%; height: auto; position: relative; margin-top: -3px; }
 .envelope-star {
   width: var(--control-height);
   padding: 0;

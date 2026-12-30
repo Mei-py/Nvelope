@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Привязка категорий · Макет 2.1 · Nvelope</title>
+<link rel="stylesheet" href="../../../static/shared/theme.css">
+<link rel="stylesheet" href="../../../static/shared/shell.css">
+<link rel="stylesheet" href="../../../static/shared/controls.css">
+<link rel="stylesheet" href="../../../static/shared/dialogs.css">
+<style>
+body {min-height:100dvh;background:var(--page) var(--screen) center/cover no-repeat}
+main {position:fixed;inset:0;background:#081e3780;display:grid;place-items:center}
+dialog.modal {position:static;margin:0;width:min(670px,100% - 20px);overflow:hidden}
+.modal-header small {color:var(--muted);font-size:.9rem;display:block;letter-spacing:normal;font-weight:600;margin-top:3px}
+.modal-body {overflow:hidden;grid-template-rows:auto minmax(0,1fr) auto;min-height:0}
+.control {margin:0!important}
+#list {overflow:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent;max-height:452px}
+section+section {border-top:1px solid var(--border)}
+.row,label {display:flex;align-items:center;min-height:50px}
+label {flex:1;cursor:pointer;gap:12px;padding:4px 10px 4px 0;min-width:0}
+.row:hover {background:var(--page);border-radius:12px}
+.row button {padding:0;width:44px;color:var(--muted)}
+.row button[aria-expanded=false] svg {transform:rotate(-90deg)}
+.row button svg {width:18px}
+.pic {width:36px;height:36px;background:var(--nav);color:var(--primary);display:grid;place-items:center;border-radius:12px;flex:none}
+.pic svg {width:23px}
+.parent {font-size:1.08rem;font-weight:800;min-height:60px}
+.parent small {font-weight:600;color:var(--muted);font-size:13px;margin-left:8px}
+.child {margin-left:62px;padding-left:22px;position:relative;font-weight:600}
+.child:before {content:"";position:absolute;left:0;top:0;width:14px;height:50%;border:solid var(--border);border-width:0 0 1px 1px;border-radius:0 0 0 8px}
+.child:not(:last-child):after {content:"";position:absolute;left:0;top:50%;height:50%;border-left:1px solid var(--border)}
+.child .pic {background:none;color:var(--muted);width:24px}
+.child .pic svg {width:21px}
+.link {color:var(--muted);font-size:.84rem;margin-left:auto;display:flex;align-items:center;gap:6px}
+.link svg {width:16px}
+input[type=checkbox] {width:21px;height:21px;flex:none;accent-color:var(--primary);margin:0 0 0 auto;cursor:pointer}
+.link+input {margin-left:4px}
+.hint {background:var(--page);border-radius:12px;padding:10px 14px;display:flex;gap:10px;font-size:.875rem;align-items:center}
+.hint svg {flex:none;color:var(--primary);width:21px}
+output {margin-right:auto;font-weight:700}
+output b {color:var(--primary)}
+.modal-footer {gap:16px}
+#return {display:grid;gap:16px;text-align:center;padding:24px;max-width:92vw}
+#empty {padding:24px;text-align:center}
+[hidden] {display:none!important}
+@media(max-width:600px){
+ .modal-footer {display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+ output {grid-column:1/-1;font-size:.91rem}
+ .modal-body {padding-inline:12px}
+ .row button {width:34px}
+ .parent {font-size:1rem}
+ .child {margin-left:40px;padding-left:18px;font-size:.94rem}
+ label {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 8px;padding-right:6px}
+ .pic,input[type=checkbox] {grid-row:1/3}
+ input[type=checkbox] {grid-column:3}
+ .link {grid-column:2;margin:0;font-size:.77rem}
+ .parent small {margin-left:5px;font-size:.76rem}
+ .hint {font-size:.81rem;padding:9px}
+ .modal-header small {font-size:.8rem}
+ #list {max-height:388px}
+}
+@media(max-height:540px){.modal form {overflow:auto}.modal-body{overflow:visible;flex:none}#list{max-height:none}}
+</style>
+<main>
+<dialog open class="modal" aria-labelledby="heading">
+<form>
+<div class="modal-header"><h2 id="heading">Связанные категории<small>Конверт «Продукты»</small></h2><button class="modal-close" type="button" aria-label="Закрыть">×</button></div>
+<div class="modal-body">
+<div class="field"><div class="control"><svg class="field-icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="Поиск категорий" placeholder="Поиск категорий"></div></div>
+<div id="list"></div>
+<div class="hint"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></svg><span></span></div>
+</div>
+<div class="modal-footer"><output></output><button type="button" id="cancel" class="btn btn-secondary">Отмена</button><button class="btn">Применить</button></div>
+</form>
+</dialog>
+<div id="return" class="card" hidden><strong>Конверт «Продукты»</strong><span></span><button class="btn">Выбрать категории</button><button class="btn btn-secondary">Сменить тему</button></div>
+</main>
+<script>
+const icons={"food-basket":"M2 10 L22 10 L19 20 L5 20 Z M6 10 L10 3 M18 10 L14 3 M9 14 L9 16 M15 14 L15 16","food-cart":"M2 3 L5 3 L8 16 L19 16 L22 7 L6 7 M10 20 C10 18.6 8 18.6 8 20 C8 21.4 10 21.4 10 20 Z M19 20 C19 18.6 17 18.6 17 20 C17 21.4 19 21.4 19 20 Z","food-apple":"M12 8 C-1 2 3 22 9 21 L12 20 L15 21 C21 22 25 2 12 8 Z M12 8 C12 5 13 2 17 2 C17 5 15 6 12 6","food-bread":"M3 21 C-1 17 15 -2 21 3 C26 8 7 25 3 21 Z M6 12 L10 16 M10 8 L14 12 M14 5 L18 9","food-dining":"M4 3 L4 9 C4 13 10 13 10 9 L10 3 M7 3 L7 21 M19 21 L19 3 C15 5 15 9 15 13 L19 13","home-house":"M2 11 L12 2 L22 11 M5 9 L5 21 L10 21 L10 14 L14 14 L14 21 L19 21 L19 9","home-tap":"M2 9 L14 9 C19 9 21 11 21 15 L16 15 C16 13 15 13 13 13 L2 13 M2 7 L2 15 M9 9 L9 4 M5 4 L13 4 M18.5 18 C14 23 23 23 18.5 18 Z","home-hammer":"M3 19 L13 9 L16 12 L6 22 Z M9 5 L12 2 C16 2 18 5 20 7 L22 9 L18 13 L15 10 L12 7 Z","transport-car":"M3 11 L6 4 L18 4 L21 11 L21 18 L3 18 Z M3 11 L21 11 M6 14.5 L8 14.5 M16 14.5 L18 14.5 M5 18 L5 21 M19 18 L19 21 M2 9 L4 10 M22 9 L20 10","transport-fuel":"M2 21 L15 21 M4 21 L4 3 L13 3 L13 21 M4 10 L13 10 M13 13 C20 10 13 21 19 19 C21 19 21 17 21 15 L21 8 L17 4 M18 6 L18 10 L21 10","transport-taxi":"M2 17 L2 12 L5 11 L8 6 L16 6 L19 11 L22 12 L22 17 L20 17 M14 17 L10 17 M5 11 L19 11 M10 6 L10 3 L14 3 L14 6 M9.5 17 C9.5 20.33 4.5 20.33 4.5 17 C4.5 13.67 9.5 13.67 9.5 17 Z M19.5 17 C19.5 20.33 14.5 20.33 14.5 17 C14.5 13.67 19.5 13.67 19.5 17 Z","health-cross":"M9 2 L15 2 L15 9 L22 9 L22 15 L15 15 L15 22 L9 22 L9 15 L2 15 L2 9 L9 9 Z"};
+const groups=[
+ ['Питание','food-basket',[['Супермаркеты','food-cart'],['Рынки','food-apple'],['Пекарни','food-bread'],['Кафе и рестораны','food-dining','Досуг']]],
+ ['Жильё','home-house',[['Коммунальные услуги','home-tap','ЖКХ'],['Ремонт','home-hammer']]],
+ ['Транспорт','transport-car',[['Бензин','transport-fuel'],['Такси','transport-taxi']]],
+ ['Здоровье','health-cross',[['Аптеки','health-cross']]]
+];
+const find=s=>document.querySelector(s), dialog=find('dialog'), list=find('#list'), search=find('input');
+const mode=new URLSearchParams(location.search);
+function theme(t){
+ document.documentElement.dataset.theme=t;
+ const device=innerWidth<=600?'phone':'desktop';
+ document.body.style.setProperty('--screen','url(editors/'+device+'-edit-'+t+(device==='desktop'?'-full':'')+'.png)');
+}
+theme(mode.get('theme')==='dark'?'dark':'light');
+window.onresize=()=>theme(document.documentElement.dataset.theme);
+const svg=d=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+d+'"/></svg>';
+const pic=id=>'<span class="pic">'+svg(icons[id])+'</span>';
+const opened=new Set([0]);
+let selected=new Set(mode.get('state')==='full'?['0-0','0-1','0-2','0-3']:mode.get('state')==='single'?['0-0']:['0-0','0-1','0-2']);
+let parents=new Set(mode.get('state')==='single'?[]:[0]);
+let saved=[new Set(selected), new Set(parents)];
+function draw(){
+ const query=search.value.trim().toLowerCase();
+ list.innerHTML='';
+ groups.forEach(([name,icon,items],i)=>{
+ const all=items.map((_,j)=>i+'-'+j), count=all.filter(id=>selected.has(id)).length;
+ const match=name.toLowerCase().includes(query);
+ if(!match&&!items.some(([text])=>text.toLowerCase().includes(query)))return;
+ const open=opened.has(i)||!!query, section=document.createElement('section');
+ section.innerHTML='<div class="row parent"><button type="button" aria-label="'+name+'" aria-expanded="'+open+'">'+svg('M6 9l6 6 6-6')+'</button><label>'+pic(icon)+'<span>'+name+'<small>'+count+' из '+items.length+'</small></span><input type="checkbox" data-key="p'+i+'"></label></div>';
+ const box=section.querySelector('input');
+ box.checked=parents.has(i)&&count===items.length;
+ box.indeterminate=!box.checked&&(count>0||parents.has(i));
+ section.querySelector('button').onclick=()=>{opened.has(i)?opened.delete(i):opened.add(i);draw();sectionFocus(i)};
+ box.onchange=()=>{box.checked?parents.add(i):parents.delete(i);all.forEach(id=>box.checked?selected.add(id):selected.delete(id));opened.add(i);draw();find('[data-key=p'+i+']').focus({preventScroll:true})};
+ if(open)items.forEach(([text,id,link],j)=>{
+ if(!match&&!text.toLowerCase().includes(query))return;
+ const row=document.createElement('div'),key=all[j];
+ row.className='row child';
+ row.innerHTML='<label>'+pic(id)+'<span>'+text+'</span>'+(link?'<span class="link">'+svg('M2 5h20v14H2z M2 6l10 8L22 6')+link+'</span>':'')+'<input data-key="'+key+'" type="checkbox"></label>';
+ const check=row.querySelector('input');check.checked=selected.has(key);
+ check.onchange=()=>{check.checked?selected.add(key):selected.delete(key);if(!all.some(k=>selected.has(k)))parents.delete(i);draw();find('[data-key="'+key+'"]').focus({preventScroll:true})};
+ section.append(row);
+ });
+ list.append(section);
+ });
+ if(!list.children.length)list.innerHTML='<p id="empty">Категории не найдены</p>';
+ find('output').innerHTML='Выбрано подкатегорий <b>'+selected.size+'</b>';
+ find('.hint span').textContent=selected.has('0-3')?'«Кафе и рестораны» уже связаны с «Досугом». Смену конверта нужно будет подтвердить.':parents.has(0)?'Новые подкатегории «Питания» попадут в «Продукты» автоматически.':'Выбери категорию целиком, чтобы новые подкатегории тоже попадали в конверт.';
+}
+function sectionFocus(i){find('[data-key=p'+i+']').closest('.row').querySelector('button').focus({preventScroll:true})}
+search.oninput=draw;
+function finish(apply){
+ if(apply)saved=[new Set(selected),new Set(parents)];
+ dialog.close();find('#return').hidden=false;
+ find('#return span').textContent='В черновике выбрано подкатегорий: '+saved[0].size;
+}
+find('form').onsubmit=e=>{e.preventDefault();finish(true)};
+find('#cancel').onclick=find('.modal-close').onclick=()=>finish(false);
+find('#return button').onclick=()=>{selected=new Set(saved[0]);parents=new Set(saved[1]);search.value='';draw();find('#return').hidden=true;dialog.show()};
+find('#return .btn-secondary').onclick=()=>theme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+document.onkeydown=e=>{if(e.key==='Escape'&&dialog.open)finish(false)};
+draw();
+</script></html>

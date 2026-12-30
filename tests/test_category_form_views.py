@@ -68,7 +68,12 @@ def test_open_and_save_root_and_child_forms(client, owner):
     url = reverse("category_create")
     opened = client.get(url)
     assert opened.status_code == 200 and "no-store" in opened["Cache-Control"]
-    assert opened.json() == {"revision": "0", "parents": [], "category": None}
+    assert opened.json() == {
+        "revision": "0",
+        "parents": [],
+        "category": None,
+        "envelope_groups": [],
+    }
     assert revision(owner) == 0
     assert ExpenseCategory.objects.count() == 0
     result = client.post(url, root_draft(owner, name="  МоЯ    Ёлка "))
@@ -86,6 +91,7 @@ def test_open_and_save_root_and_child_forms(client, owner):
             "color_id": "18",
             "spending_type": SpendingType.EVERYDAY,
             "spending_type_label": SpendingType.EVERYDAY.label,
+            "envelope_id": None,
         }
     ]
     created = client.post(url, child_draft(owner, name="Елка", parent_id=str(parent.pk)))
@@ -104,6 +110,7 @@ def test_open_and_save_root_and_child_forms(client, owner):
         "color_id": "18",
         "spending_type": SpendingType.EVERYDAY,
         "parent_id": None,
+        "envelope_choice": "",
     }
     assert data["revision"] == "2"
     assert (
@@ -127,6 +134,7 @@ def test_open_and_save_root_and_child_forms(client, owner):
         "color_id": None,
         "spending_type": None,
         "parent_id": str(parent.pk),
+        "envelope_choice": "inherit",
     }
     assert data["parents"][0]["color_id"] == "01"
     response = client.post(

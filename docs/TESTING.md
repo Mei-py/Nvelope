@@ -10,6 +10,34 @@ A clean local copy of main at `3f28836` (PR #5) passed all 440 tests with Python
 
 Run the [local checks](ENGINEERING.md#local-checks) on a fresh database. For this run, use `python manage.py makemigrations --check --dry-run` to check model drift and `python -m pytest -q --browser-channel msedge` for the full suite. Dependency checks, Ruff lint and formatting, Django checks, fresh migrations and the pending migration check all passed. Verify the optional walkthrough in 0.8.0 (D275).
 
+## Envelope archive (0.3.0, stage 2.7)
+
+Run `python -m pytest -q tests/test_envelope_lifecycle.py tests/test_envelope_lifecycle_browser.py` after [local setup](ENGINEERING.md#local-checks).
+
+1. Archive a starred envelope at zero. Verify archive counts, appearance, history and the cleared star. Check links on active and archived categories, including a child with a different parent default. Its fallback must stay disabled.
+2. Search by name and inspect the read-only history. Restore with and without a name collision. Check that restoration leaves stars and links unset. Only a rename adds a version.
+3. Cancel deletion, then confirm removal of an unused envelope. Check that a linked or used envelope cannot be deleted. Simulate a nonzero balance before confirmation and a failed revision write. Verify no partial changes. Race archive and deletion in separate sessions and check that only one action commits.
+4. Compare the archive table, phone cards, action spacing and keyboard behavior with the account archive in both themes. Include a short window, long names and an empty archive.
+
+## Envelope movement history (0.3.0, stage 2.6)
+
+Run `python -m pytest -q tests/test_envelope_history.py tests/test_envelope_editor_browser.py -k history` after [local setup](ENGINEERING.md#local-checks).
+
+Open an envelope from a past month. Check the dialog starts there. Move across a year boundary without changing the overview. Apply a movement type and parent category, then try one child. Compare the summary before and after filtering. Check reset, cancellation and reopening another envelope. Test both themes at desktop and phone widths.
+
+Use an injected month in tests only. Include a nonzero opening balance, allocations, reallocations and expenses in different subcategories. The parent matches its children. The opening balance appears only without filters. A category default alone never turns an account transaction into an envelope movement.
+
+## Category defaults (0.3.0, stage 2.5)
+
+After [local setup](ENGINEERING.md#local-checks), use Chromium or append `--browser-channel chrome` for local Chrome.
+
+```sh
+python -m pytest -q tests/test_envelope_links.py tests/test_envelope_selection.py tests/test_envelope_migrations.py
+python -m pytest -q -m browser -k "link_categories or reassign_one_child or choose_default"
+```
+
+In the envelope editor select a whole category, exclude one child and save. In Settings change the parent default. Verify the preview lists the inheriting child and preserves the exception. Cancel to inspect the draft, confirm and reopen. Return the excluded child to inheritance. Check both themes at 1440 and 390 px. From an expense, create a category with a default and verify the original amount remains in the expense draft.
+
 ## Review after 0.2.0
 
 **Expense shortcuts (D359–D360).** The follow-up run passed 181 targeted checks in two batches. Run `python -m pytest -q --browser-channel chrome tests/test_expense_form.py tests/test_income_form.py tests/test_account_interactions.py tests/test_account_create_form.py` for the core cases. Include the phone editor with an opening correction available and an account with subsequent movements. After choosing an icon, move straight to a color and press Space. The palette keeps keyboard focus even when the icon dialog's close event arrives later.

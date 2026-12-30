@@ -52,6 +52,8 @@ def seed_editors(owner):
         effective_time=time(12),
         submission_key=new_submission_key(),
     )
+    # Include the inheritance count when comparing the edit and create layouts.
+    create_category(owner, revision=4, name="Рынки", icon_id="food-cart", parent_id=category.pk)
 
 
 @pytest.fixture
