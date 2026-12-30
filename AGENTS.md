@@ -33,6 +33,8 @@ Apply these rules to every new or changed screen, form and dialog. Use [Home](te
 
 ## Git workflow
 
+Before pushing, run the [full Linux checks](docs/ENGINEERING.md#local-checks) on the final code and wait for success. Run focused tests during development. For browser geometry assertions, wait for the relevant layout and fonts before measuring. Do not mask failures with sleeps or retries.
+
 Use one branch and one pull request per feature block. Branch from `main` and keep fixes for the block on the same branch. Review the GitHub Actions results with the owner. Merge into `main` only after the owner reviews and approves the block.
 
 After each pull request merges into `main`, clean up its source branch as part of the merge workflow.

@@ -9,7 +9,7 @@ These apply to planned implementation. See [repository instructions](../AGENTS.m
 - Keep planned values, actual cash movements and envelope assignments distinct. An approved plan does not post money. A transfer between owned accounts does not create income. A fee is spending.
 - Verify ownership and current balances on the server. Commit linked changes in one database transaction. A retry of the same submission must not post twice. Two intentional identical purchases remain distinct.
 - Keep secrets out of the repository and personal financial details out of diagnostics. Use fictional fixtures. Start new budgets without sample transactions.
-- Test behavior with pytest and PostgreSQL, exercise browser journeys with Playwright and run tests on push through GitHub Actions. Verify both themes and responsive layouts during implementation.
+- Test behavior with pytest and PostgreSQL, exercise browser journeys with Playwright and run tests on pull requests and main pushes through GitHub Actions. Verify both themes and responsive layouts during implementation.
 - Write documentation in English and interface copy in Russian. Report tests and unresolved gaps. Review each working block with the owner before continuing.
 
 ## Coding conventions
@@ -73,7 +73,19 @@ python -m pytest -q
 docker compose down
 ```
 
-The [quality workflow](../.github/workflows/quality.yml) configures Ruff, Compose recreation, pytest and Playwright on pushes and pull requests.
+### Full Linux checks before push
+
+Run from the repository root with Docker Compose. Wait for exit code zero before pushing.
+
+```sh
+docker compose -p nvelope-checks -f compose.tests.yaml up --build --exit-code-from tests
+```
+
+The test project uses a private network, no published ports, read-only source mounts and disposable PostgreSQL storage. The first run builds Chromium and Python dependencies. Later runs reuse the image. Keep the mount list in sync with new modules and test fixtures. To remove stopped test containers, run `docker compose -p nvelope-checks -f compose.tests.yaml down`.
+
+The command checks dependencies, Ruff, Django and migrations, then runs the server suite and Chromium suite. Set BROWSER_WORKERS to 2 on smaller machines. The default is four. pytest-django gives each xdist worker a separate test database. Use serial runs for focused debugging or screenshot collection.
+
+The [quality workflow](../.github/workflows/quality.yml) runs once per pull request update and again on main after merge. It cancels superseded PR runs, uses two browser workers and additionally checks Compose recreation and HTTP endpoints. Required job names remain ruff and smoke.
 
 ## Project roles
 

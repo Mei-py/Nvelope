@@ -1,6 +1,13 @@
 name: Code quality
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: quality-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -56,13 +63,13 @@ jobs:
           curl --fail http://127.0.0.1:8000/health/
           curl --fail --silent --show-error http://127.0.0.1:8000/login/ -o /dev/null
           curl --fail --silent --show-error http://127.0.0.1:8000/static/admin/css/base.css -o /dev/null
-      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pip install -r ci-requirements.txt
       - run: python -m pip check
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py migrate --check
-      - run: python -m pytest -m "not browser"
-      - run: python -m playwright install --with-deps chromium
-      - run: python -m pytest -m browser
+      - run: python -m pytest -m "not browser" --durations=5
+      - run: python -m playwright install --with-deps chromium --only-shell
+      - run: python -m pytest -m browser -n 2 --durations=10
       - if: always()
         run: docker compose down

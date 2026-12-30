@@ -2,7 +2,7 @@
 
 On each screen, verify that controls for unimplemented features remain visible and disabled in both themes. Hover and focus must show no tooltip. Clicking, tapping or pressing Enter or Space must trigger no action or request (D246).
 
-Write tests alongside features at each [milestone](ROADMAP.md). At 0.1.0 verify that two users cannot access each other's financial records. At 0.8.0 verify the entire [personal MVP](PRD.md) workflow through the start of the next month, including carryover and reconciliation. Use pytest with PostgreSQL for server and financial tests. Cover every financial calculation, including rounding, boundary cases, overspending and rollover. Use Playwright for critical browser workflows. Run both suites in GitHub Actions on push. See [local checks](ENGINEERING.md#local-checks).
+Write tests alongside features at each [milestone](ROADMAP.md). At 0.1.0 verify that two users cannot access each other's financial records. At 0.8.0 verify the entire [personal MVP](PRD.md) workflow through the start of the next month, including carryover and reconciliation. Use pytest with PostgreSQL for server and financial tests. Cover every financial calculation, including rounding, boundary cases, overspending and rollover. Use Playwright for critical browser workflows. Run both suites in GitHub Actions on pull requests and main pushes. Before measuring geometry, wait for the relevant UI state, loaded styles and document fonts. Avoid fixed delays. See [local checks](ENGINEERING.md#local-checks).
 
 ## Version 0.1.0 verification
 

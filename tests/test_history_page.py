@@ -209,11 +209,11 @@ def check_history_geometry(page, width):
 
 
 def check_layout(page, device, theme, state):
+    page.evaluate("document.fonts.ready")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     if folder := os.environ.get("HISTORY_SCREENSHOTS"):
         directory = Path(folder)
         directory.mkdir(parents=True, exist_ok=True)
-        page.evaluate("document.fonts.ready")
         page.screenshot(
             path=directory / f"{device}-{theme}-{state}.png", full_page=True, animations="disabled"
         )
@@ -473,6 +473,7 @@ def test_clear_account_only_keeps_period_search_and_other_filters(reserve, histo
     expect(clear).to_be_visible()
     expect(clear).to_have_text("Копилка")
     expect(page.locator("[data-day-net]")).to_have_text("+3 000 ₽")
+    page.evaluate("document.fonts.ready")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.locator("[data-toggle-filters]").click()
     form.locator("[name=kind]").select_option("expense")

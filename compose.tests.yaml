@@ -1,0 +1,65 @@
+name: nvelope-checks
+services:
+  db:
+    image: postgres:17
+    command: ["postgres", "-c", "log_min_messages=fatal", "-c", "log_min_error_statement=panic"]
+    environment: &env
+      POSTGRES_DB: nvelope
+      POSTGRES_USER: nvelope
+      POSTGRES_PASSWORD: local-disposable
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      DJANGO_SECRET_KEY: local-disposable-for-isolated-tests-only
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "nvelope"]
+      interval: 2s
+      retries: 20
+  tests:
+    tmpfs:
+      - /tmp/source
+    build:
+      context: .
+      dockerfile: Dockerfile.tests
+    environment:
+      <<: *env
+      BROWSER_WORKERS: ${BROWSER_WORKERS:-4}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./accounts:/app/accounts:ro
+      - ./access:/app/access:ro
+      - ./budgets:/app/budgets:ro
+      - ./categories:/app/categories:ro
+      - ./shared:/app/shared:ro
+      - ./config:/app/config:ro
+      - ./envelopes:/app/envelopes:ro
+      - ./transactions:/app/transactions:ro
+      - ./tests:/app/tests:ro
+      - ./static:/app/static:ro
+      - ./templates:/app/templates:ro
+      - ./pyproject.toml:/app/pyproject.toml:ro
+      - ./manage.py:/app/manage.py:ro
+      - ./docs/design/icon-picker-review.html:/app/docs/design/icon-picker-review.html:ro
+      - ./docs/design/envelope-palette.md:/app/docs/design/envelope-palette.md:ro
+
+    command:
+      - sh
+      - -ec
+      - |
+        cp -r /app/. /tmp/source/
+        cd /tmp/source
+        python -m pip check
+        python -m ruff check .
+        python -m ruff format --check .
+        python manage.py check
+        python manage.py makemigrations --check --dry-run
+        python manage.py migrate --noinput
+        python manage.py migrate --check
+        python -m pytest -m "not browser" --durations=5
+        python -m pytest -m browser -n "$$BROWSER_WORKERS" --durations=10
+networks:
+  default:
+    internal: true
