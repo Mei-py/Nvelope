@@ -334,6 +334,8 @@
   .envelope-target, .envelope-card p { font-size: .8125rem; }
 }
 @media (max-width: 365px) {
+  .envelope-card:has(.envelope-target:not([hidden])) .envelope-icon { grid-row: 1 / 3; }
+  .envelope-card .envelope-target { grid-column: 1 / -1; }
   .envelope-search .field input::placeholder { color: transparent; }
   .envelope-search input:placeholder-shown + .short-search {
     display: block;

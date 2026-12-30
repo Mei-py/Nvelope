@@ -78,6 +78,8 @@ def check_dialog(dialog):
 
 
 def editor_styles(editor):
+    expect(editor).to_be_visible()
+    editor.page.evaluate("document.fonts.ready")
     return editor.evaluate("""dialog => {
         function styles(selector, ...keys) {
             const css = getComputedStyle(dialog.querySelector(selector));
