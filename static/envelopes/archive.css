@@ -5,4 +5,9 @@
 .archive-list[hidden], .archive-list tbody tr[hidden] { display: none; }
 @media (max-width: 900px) {
   .archive-account .envelope-icon { width: 48px; }
+  .archive-history { max-width: 100%; }
+}
+@media (max-width: 360px) {
+  .archive-list tbody tr { grid-template-columns: minmax(0, 1fr); }
+  .archive-restore { width: 100%; }
 }

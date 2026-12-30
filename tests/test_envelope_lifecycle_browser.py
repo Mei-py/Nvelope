@@ -272,13 +272,16 @@ def test_archive_cancel_keeps_draft_and_stale_preview_cannot_commit(lifecycle_pa
     expect(page.get_by_role("link", name="Архив")).to_contain_text("1")
 
 
-@pytest.mark.parametrize(("width", "theme"), [(320, "light")])
+@pytest.mark.parametrize(("width", "theme"), [(320, "light"), (320, "dark")])
 @pytest.mark.parametrize("lifecycle_page", [{"name": "Я" * 100}], indirect=True)
 def test_long_archived_name_keeps_restore_reachable(lifecycle_page, width, theme):
     page = lifecycle_page
     page.get_by_role("link", name="Архив").click()
     row = page.locator(".archive-list tbody tr")
     expect(row).to_contain_text("Я" * 100)
+    date = row.locator("time").bounding_box()
+    restore = row.locator(".archive-restore").bounding_box()
+    assert date["y"] + date["height"] <= restore["y"]
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     row.locator(".archive-restore").click()
     dialog = page.locator("#envelope-lifecycle")
