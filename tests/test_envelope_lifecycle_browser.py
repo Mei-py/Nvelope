@@ -80,6 +80,7 @@ def lifecycle_page(live_server, request, settings, client, width, theme):
 
 
 def inspect_state(page, state, dialog=None):
+    page.wait_for_load_state("load")
     page.evaluate("document.fonts.ready")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     if dialog is not None:
@@ -279,7 +280,6 @@ def test_long_archived_name_keeps_restore_reachable(lifecycle_page, width, theme
     page.get_by_role("link", name="Архив").click()
     row = page.locator(".archive-list tbody tr")
     expect(row).to_contain_text("Я" * 100)
-    page.wait_for_load_state("load")
     expect(row).to_have_css("display", "grid")
     inspect_state(page, "archive-long")
     row.locator(".archive-restore").click()

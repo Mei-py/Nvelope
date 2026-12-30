@@ -97,6 +97,7 @@ def test_quick_actions_match_across_pages(owner, visit, live_server, mobile):
 
         def banner_height():
             expect(page.locator(".summary-actions")).to_have_css("gap", "8px")
+            page.evaluate("document.fonts.ready")
             return page.locator(".summary-banner").bounding_box()["height"]
 
         height = banner_height()

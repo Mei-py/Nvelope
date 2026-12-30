@@ -253,6 +253,7 @@ def test_home_actions_and_warnings(two_accounts, home_page, expected_gap, expect
     payments = home_page.locator('[data-home-placeholder="payments"]')
     expect(warnings).to_be_visible()
     expect(payments).to_be_visible()
+    home_page.evaluate("document.fonts.ready")
     box = warnings.bounding_box()
     gap = payments.bounding_box()["y"] - (box["y"] + box["height"])
     assert gap == expected_gap

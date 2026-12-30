@@ -269,6 +269,7 @@ def test_access_journey(live_server, request, django_user_model, width, height):
         try:
             page = browser.new_page(viewport={"width": width, "height": height})
             page.goto(f"{live_server.url}/login/")
+            page.evaluate("document.fonts.ready")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.get_by_label("Логин", exact=True).fill(CREDENTIALS["username"])
             password = page.get_by_label("Пароль", exact=True)

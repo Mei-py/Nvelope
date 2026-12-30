@@ -145,6 +145,7 @@ def test_desktop_shell(home_page):
     expect(nav.get_by_role("button", name="Ещё")).to_be_hidden()
     for path, title in SECTIONS.items():
         expect(nav.get_by_role("link", name=title, exact=True)).to_have_attribute("href", path)
+    page.evaluate("document.fonts.ready")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
     light = page.get_by_role("button", name="Светлая тема")
@@ -187,6 +188,7 @@ def test_mobile_navigation(home_page, width):
     more.press("Enter")
     expect(more).to_have_attribute("aria-expanded", "true")
     expect(nav.get_by_role("link")).to_have_count(8)
+    page.evaluate("document.fonts.ready")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.keyboard.press("Escape")
     expect(more).to_be_focused()
@@ -269,6 +271,7 @@ def test_shared_controls_in_every_section(home_page, live_server, width):
         page.goto(live_server.url + path)
         expect(page.locator("form.month output")).to_have_count(int(path in {"/", "/envelopes/"}))
         if path in stacked_blocks:
+            page.evaluate("document.fonts.ready")
             top, bottom = (page.locator(css).bounding_box() for css in stacked_blocks[path])
             assert bottom["y"] - (top["y"] + top["height"]) == expected_gap, path
         if path == "/settings/" and width > 1139:

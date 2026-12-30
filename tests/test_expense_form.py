@@ -241,6 +241,7 @@ def open_expense(live_server, request, client, settings, owner):
             dialog = page.locator("#expense-dialog")
             expect(dialog).to_be_visible()
             expect(dialog.locator("[name=amount]")).to_be_focused()
+            page.evaluate("document.fonts.ready")
             assert dialog.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
             try:
                 yield page, dialog
