@@ -289,10 +289,10 @@ def test_future_income_cannot_mask_overdraft(owner, account, purchase):
     assert not account.budget.submissions.exists()
 
 
-def test_category_is_required(owner, account):
+def test_envelope_is_required(owner, account):
     with pytest.raises(ValidationError) as error:
         post_expense(owner, **draft(account, category_id=None))
-    assert "category_id" in error.value.message_dict
+    assert "envelope_id" in error.value.message_dict
     assert_state(account)
 
 

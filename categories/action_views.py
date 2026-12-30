@@ -33,6 +33,7 @@ from .sources import (
     restore_income_source,
 )
 from .transactions import check_revision
+from .views import legacy_category_budget
 
 _MAX_BIGINT = 2**63 - 1
 _REVISION = re.compile(r"0|[1-9][0-9]{0,18}")
@@ -193,7 +194,7 @@ _SOURCE_ACTIONS = {
 @sensitive_variables()
 @require_POST
 def category_action(request: HttpRequest, category_id: str, action: str) -> JsonResponse:
-    budget = get_budget(request.user)
+    budget = legacy_category_budget(request)
     target_id = _positive_id(category_id)
     # Fail closed on an invalid parent association, including deletion requests.
     get_object_or_404(

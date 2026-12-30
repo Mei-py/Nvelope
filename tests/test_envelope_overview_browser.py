@@ -1,5 +1,4 @@
 import os
-from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 
@@ -9,7 +8,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from access.models import UserPreferences
 from access.services import create_user
-from envelopes import selectors
+from envelopes import funding
 from envelopes.services import EnvelopeDraft, create_envelope
 
 pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True)]
@@ -268,13 +267,14 @@ def test_filter_search_sort_and_reset(request, owner):
 def test_balance_filters_and_order_use_signed_kopecks(request, owner, monkeypatch):
     # Exercise nonzero display values without creating allocations before block 3.
     populate(owner)
-    original = selectors._card
     amounts = {"Ипотека": "1200.01", "ЖКХ": "-0.01", "Интернет": "1200.00"}
 
-    def card(item):
-        return replace(original(item), balance=Decimal(amounts.get(item.name, "0")))
+    def balances(budget):
+        return {
+            env.pk: Decimal(amounts[env.name]) for env in budget.envelopes.filter(name__in=amounts)
+        }
 
-    monkeypatch.setattr(selectors, "_card", card)
+    monkeypatch.setattr(funding, "balances", balances)
     page, url = request.getfixturevalue("overview_page")
     page.goto(url)
     resize(page, 390)

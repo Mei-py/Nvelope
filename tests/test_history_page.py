@@ -1,9 +1,11 @@
 import os
 from datetime import date, time
+from io import StringIO
 from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from django.core.management import call_command
 from django.test import Client
 from django.urls import reverse
 from playwright.sync_api import expect, sync_playwright
@@ -12,6 +14,7 @@ from access.models import UserPreferences
 from access.services import create_user
 from accounts.services import create_account, new_creation_key
 from categories.models import SpendingType
+from envelopes.services import EnvelopeDraft, create_envelope
 from transactions.reconciliation import post_reconciliation
 from transactions.services import post_expense, post_income
 from transactions.transfers import post_transfer
@@ -339,10 +342,68 @@ def test_account_card_opens_current_month_with_separate_edit_and_visibility(
     expect(page.locator("#history-form [name=account]")).to_have_value(str(reserve.pk))
 
 
+@pytest.fixture
+def mapped_april(april):
+    report = StringIO()
+    call_command("map_expense_categories", budget=april.budget_id, stdout=report)
+    digest = report.getvalue().splitlines()[-1]
+    call_command("map_expense_categories", budget=april.budget_id, apply=digest)
+    return april
+
+
+@pytest.fixture
+def posted_purchase(owner):
+    card = account(owner, "Основной")
+    post_income(owner, **movement(card, 1000, 9, time(10)))
+    card.budget.refresh_from_db()
+    envelope = create_envelope(
+        owner,
+        revision=card.budget.revision,
+        draft=EnvelopeDraft(
+            name="Продукты",
+            envelope_type="everyday",
+            icon_id="food-cart",
+            color_id="17",
+            subcategories=[dict(name="Рынки", icon_id="food-basket", archived=False)],
+        ),
+    )
+    return post_expense(
+        owner, **movement(card, 200, 10, time(15)), envelope_id=envelope.pk, use_free=True
+    )
+
+
+@pytest.mark.browser
+def test_correction_saves_child_on_new_expense(posted_purchase, history_page):
+    page, url = history_page
+    page.goto(url)
+    row = page.locator("[data-row][data-kind=expense]")
+    row.click()
+    dialog = page.locator("#operation-detail")
+    choice = dialog.locator(".expense-purpose [data-choice]")
+    choice.click()
+    picker = dialog.locator("#correction-picker")
+    child = picker.locator(".expense-results .expense-child")
+    expect(child).to_contain_text("Рынки")
+    expect(child).to_contain_text("Продукты")
+    picker.locator("input[type=search]").fill("рын")
+    expect(picker.locator(".expense-results button")).to_have_count(1)
+    child.click()
+    expect(choice).to_contain_text("Рынки")
+    dialog.get_by_role("button", name="Сохранить", exact=True).click()
+    dialog.get_by_role("button", name="Подтвердить", exact=True).click()
+    expect(dialog).to_be_hidden()
+    expect(row).to_contain_text("Рынки")
+    row.click()
+    expect(choice).to_contain_text("Рынки")
+
+
 @pytest.mark.browser
 @pytest.mark.parametrize("theme", ["light", "dark"])
 @pytest.mark.parametrize("width", [390, 1366])
-def test_history_edit_and_delete_expense_keep_account_filter(april, history_page, width, theme):
+def test_history_edit_and_delete_expense_keep_account_filter(
+    mapped_april, history_page, width, theme
+):
+    april = mapped_april
     page, url = history_page
     page.set_viewport_size({"width": width, "height": 844})
     page.goto(f"{url}&account={april.pk}")
@@ -350,7 +411,44 @@ def test_history_edit_and_delete_expense_keep_account_filter(april, history_page
     purchase = rows.filter(has_text="Продукты")
     purchase.click()
     dialog = page.get_by_role("dialog")
-    expect(dialog.locator("[name=category_id] option:checked")).to_contain_text("Продукты")
+    purpose = dialog.locator(".expense-purpose")
+    expect(purpose.get_by_text("Конверт", exact=True)).to_be_visible()
+    choice = purpose.locator("[data-choice]")
+    expect(choice).to_contain_text("Продукты")
+    choice.click()
+    picker = dialog.locator("#correction-picker")
+    search = picker.locator("input[type=search]")
+    expect(search).to_be_focused()
+    results = picker.locator(".expense-results button")
+    expect(results).to_have_count(3)
+    expect(results.locator("svg")).to_have_count(3)
+    expect(choice).to_have_attribute("aria-expanded", "true")
+    search.fill("ТРАНС")
+    choice.click()
+    expect(choice).to_have_attribute("aria-expanded", "false")
+    expect(picker).to_be_hidden()
+    expect(choice).to_contain_text("Продукты")
+    choice.click()
+    expect(search).to_have_value("")
+    expect(results).to_have_count(3)
+    search.press("Escape")
+    expect(picker).to_be_hidden()
+    expect(choice).to_be_focused()
+    choice.click()
+    expect(search).to_be_focused()
+    check_layout(page, str(width), theme, "expense-purpose")
+    assert picker.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+    search.fill("нет такого конверта")
+    expect(results).to_have_count(0)
+    search.fill("ТРАНС")
+    expect(results).to_have_count(1)
+    results.click()
+    expect(choice).to_contain_text("Транспорт")
+    choice.click()
+    search.fill("прод")
+    search.press("Enter")
+    expect(choice).to_contain_text("Продукты")
+    expect(choice).to_be_focused()
     expect(dialog.locator("[name=account_id]")).to_have_value(str(april.pk))
     settings = dialog.get_by_role("button", name="Доп. настройки")
     day = dialog.locator("[name=effective_date]")
@@ -643,7 +741,7 @@ def test_repeated_arrow_click_in_filters_and_movement_editors(april, history_pag
     expect(page.locator("[data-filters]")).to_be_hidden()
     dialog = page.get_by_role("dialog")
     for kind, fields in [
-        ("expense", ("account_id", "category_id")),
+        ("expense", ("account_id",)),
         ("income", ("account_id", "income_source_id")),
         ("transfer", ("account_id", "destination_id")),
     ]:

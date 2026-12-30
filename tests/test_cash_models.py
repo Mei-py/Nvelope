@@ -295,7 +295,7 @@ def test_cash_migrations_preserve_the_opening_and_block_loss_of_posting_data(acc
         line = ExpenseLine.objects.create(
             movement=debit, category=category(account.budget), amount=1
         )
-        with pytest.raises(IrreversibleError):
+        with pytest.raises(IrreversibleError), transaction.atomic():
             MigrationExecutor(connection).migrate([("transactions", None)])
         line.refresh_from_db()
         line.delete()
@@ -306,11 +306,11 @@ def test_cash_migrations_preserve_the_opening_and_block_loss_of_posting_data(acc
             digest="a" * 64,
             result_id=debit.pk,
         )
-        with pytest.raises(IrreversibleError):
+        with pytest.raises(IrreversibleError), transaction.atomic():
             MigrationExecutor(connection).migrate([("transactions", None)])
         saved.refresh_from_db()
         saved.delete()
-        with pytest.raises(IrreversibleError):
+        with pytest.raises(IrreversibleError), transaction.atomic():
             MigrationExecutor(connection).migrate(previous)
         debit.refresh_from_db()
         assert debit.amount == -1

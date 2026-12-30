@@ -30,13 +30,39 @@ class TransferForm(PostingForm):
 
 
 class ExpensePreviewForm(MovementForm):
-    category_id = forms.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
-
-
-class ExpenseForm(MovementForm):
-    category_id = forms.IntegerField(
-        min_value=1, max_value=2**63 - 1, error_messages={"required": "Выберите категорию."}
+    envelope_id = forms.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
+    subcategory_id = forms.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
+    new_envelope = forms.JSONField(required=False)
+    new_subcategory = forms.JSONField(required=False)
+    use_free = forms.TypedChoiceField(
+        choices=[("1", "Да"), ("0", "Нет")],
+        coerce=lambda v: v == "1",
+        required=False,
+        empty_value=False,
     )
+
+    def clean_new_envelope(self) -> dict | None:
+        value = self.cleaned_data.get("new_envelope")
+        if value is not None and (
+            not isinstance(value, dict)
+            or not value
+            or not all(isinstance(v, str) for v in value.values())
+            or set(value)
+            - {
+                "name",
+                "icon_id",
+                "color_id",
+                "description",
+                "envelope_type",
+                "target_amount",
+                "deadline",
+            }
+        ):
+            raise forms.ValidationError("Проверьте данные конверта.")
+        return value
+
+
+class ExpenseForm(ExpensePreviewForm):
     confirmation = forms.CharField(required=False, max_length=128, empty_value=None)
 
 

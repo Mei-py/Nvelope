@@ -73,6 +73,7 @@ function setupEnvelopeDetails(details, page) {
     progress(details, envelope.progress);
     find("[data-description]").hidden = !envelope.description;
     find("[data-description]").textContent = envelope.description;
+    if (find("[data-add-expense]")) find("[data-add-expense]").href = envelope.expense_url;
     details.showModal();
     loadHistory(envelope);
     find(".modal-body").scrollTop = 0;
@@ -81,5 +82,5 @@ function setupEnvelopeDetails(details, page) {
   details.querySelector("[data-secondary-label]").dataset.spending =
     details.querySelector("[data-secondary-label]").textContent;
   const openLifecycle = setupEnvelopeLifecycle(page, request, errorMessage, copyIcon, rub);
-  return {request, errorMessage, amountText, rub, appearance, copyIcon, progress, showDetails, openLifecycle};
+  return {request, errorMessage, amountText, rub, appearance, copyIcon, progress, showDetails, loadHistory, openLifecycle};
 }

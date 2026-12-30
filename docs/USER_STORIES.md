@@ -252,7 +252,7 @@ My transfer form preselects the default account or the account whose details I o
 
 From 0.3.0, I can choose a funding source for the fee independently of categories. I explicitly choose the purpose of a transfer when it changes budget treatment. If I transfer 10,000 RUB composed of 6,000 RUB in already assigned savings and 4,000 RUB in other funds, I can record both portions within one transfer.
 
-If I transfer money to a savings account outside the budget without a linked envelope, unallocated funds cover the amount first. If necessary, I choose which existing envelopes release the remaining amount. When I move those savings back into a budget-eligible account, the money becomes unallocated and I can distribute it.
+I can transfer money between eligible accounts even if all funds are allocated. When I move more than my free funds outside the budget, I see the shortfall and can still save without selecting an envelope. My envelopes stay unchanged. I can correct an overdraft by transfer while new allocations are paused. I can explicitly take money from any envelope, including required payments, and optionally put it into another envelope such as Vacation. The account transfer posts only once.
 
 ## US-10 · Retire an account
 
@@ -345,3 +345,21 @@ After spending from a reached goal, I can mark the purpose fulfilled or keep sav
 ## US-24 · Retry a save
 
 If the connection drops, I can retry with the values I entered. The same submission posts once. I can enter identical income or expenses separately without a duplicate warning.
+
+### Reallocate before spending (D389)
+
+I can move 1,500 RUB from Entertainment to Groceries before shopping. My bank balance stays unchanged. When I later record a 1,500 RUB grocery purchase, only the purchase appears in my spending report, under Groceries.
+
+### First purchase (D390)
+
+With 100,000 RUB free, I can enter a 1,500 RUB purchase and create Groceries within the draft. I see 1,500 RUB coming from free funds. After saving, the new envelope has zero remaining, spending is 1,500 RUB and free funds are 98,500 RUB. I can optionally select a subcategory in the proposed unified editor.
+
+## Envelope purposes (D391–D394)
+
+- I can identify active subcategories on a card and compare their spending in the existing details dialog.
+- I can select an envelope or child in one search or create an envelope with the purchase. Cancelling leaves no draft records.
+- I can review a shortfall before posting and recover the original funding split when deleting a purchase.
+- I can find old purchases by the reviewed correspondence while retaining their original labels.
+- I can add the first or another subcategory directly from envelope details and manage it later in the editor.
+- I can add a child to the selected envelope while entering a purchase. Cancelling the purchase discards the child draft.
+- I can choose an envelope alone or specify a category within it for more detailed reporting (D397).

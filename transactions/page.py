@@ -14,8 +14,10 @@ from access.shell import shell_context
 from accounts.forms import AccountCreateForm
 from budgets.models import Budget
 from budgets.selectors import get_budget
-from categories.forms import CategoryForm, IncomeSourceForm
+from categories.forms import IncomeSourceForm
 from categories.models import ExpenseCategory
+from envelopes.forms import EnvelopeForm
+from envelopes.selectors import preview_card
 from shared.months import parse_month, selected_month
 
 from .history import transaction_history
@@ -24,7 +26,9 @@ from .history import transaction_history
 def transaction_forms(budget: Budget) -> dict[str, object]:
     return {
         "create_form": AccountCreateForm(budget=budget, first=True),
-        "category_form": CategoryForm(auto_id="id_category_%s"),
+        "expense_envelope_form": EnvelopeForm(auto_id="id_draft_%s"),
+        "expense_child_icon": EnvelopeForm(prefix="expense-child")["icon_id"],
+        "expense_envelope_preview": preview_card(),
         "source_form": IncomeSourceForm(auto_id="id_source_%s"),
     }
 
@@ -52,7 +56,9 @@ def _reference(value: str) -> int:
 
 def _categories(budget: Budget) -> list[ExpenseCategory]:
     groups = defaultdict(list)
-    for category in budget.expense_categories.order_by("created_at", "pk"):
+    for category in budget.expense_categories.select_related("legacy_map").order_by(
+        "created_at", "pk"
+    ):
         groups[category.parent_id].append(category)
     return [item for root in groups[None] for item in (root, *groups[root.pk])]
 
@@ -71,10 +77,12 @@ def _history_context(request: HttpRequest, budget: Budget) -> dict[str, object]:
         account = request.GET.get("account")
     account_id = _reference(account) if account else None
     label = params.get("label")
-    category_id = source_id = None
+    purpose = category_id = source_id = None
     if label:
         group, _, value = label.partition(":")
-        if group == "category":
+        if group in ("envelope", "child"):
+            purpose = label
+        elif group == "category":
             category_id = _reference(value)
         elif group == "source":
             source_id = _reference(value)
@@ -89,6 +97,7 @@ def _history_context(request: HttpRequest, budget: Budget) -> dict[str, object]:
         kind=params.get("kind") or None,
         search=params.get("q", ""),
         category_id=category_id,
+        purpose=purpose,
         source_id=source_id,
         min_amount=params.get("min_amount", "").strip() or None,
         max_amount=params.get("max_amount", "").strip() or None,
@@ -109,7 +118,8 @@ def _history_context(request: HttpRequest, budget: Budget) -> dict[str, object]:
         "account_id": account_id,
         "accounts": accounts,
         "can_transfer": sum(account.archived_at is None for account in accounts) >= 2,
-        "categories": _categories(budget),
+        "categories": [c for c in _categories(budget) if not hasattr(c, "legacy_map")],
+        "history_envelopes": budget.envelopes.prefetch_related("subcategories").order_by("name"),
         "sources": budget.income_sources.order_by("created_at", "pk"),
         "current_month": today.isoformat()[:7],
         "month": start.isoformat()[:7],

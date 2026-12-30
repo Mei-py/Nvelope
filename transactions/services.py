@@ -9,9 +9,10 @@ from django.contrib.auth.models import AnonymousUser, User
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.signing import Signer
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Q, Value
 from django.http import Http404
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 
 from accounts.models import Account, AccountMovement
@@ -19,6 +20,12 @@ from accounts.services import check_account_journal
 from accounts.validators import parse_money
 from budgets.models import Budget
 from budgets.selectors import get_budget
+from envelopes.forms import EnvelopeForm
+from envelopes.funding import funding_preview, record_purchase
+from envelopes.models import EnvelopeSubcategory
+from envelopes.services import EnvelopeDraft, create_locked_envelope
+from envelopes.subcategories import TAKEN
+from shared.names import normalized_name
 
 from .models import ExpenseLine, Submission, SubmissionAction
 
@@ -32,6 +39,7 @@ class BalancePreview:
 @dataclass(frozen=True)
 class ExpensePreview(BalancePreview):
     confirmation: str | None
+    funding: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -47,6 +55,12 @@ class _Draft:
     category_id: int | None = None
     income_source_id: int | None = None
 
+    envelope_id: int | None = None
+    subcategory_id: int | None = None
+    new_subcategory: dict | None = None
+    new_envelope: dict | None = None
+    use_free: bool = False
+
     def digest(self) -> str:
         # A retry can arrive after other writes. Revision is only a write precondition.
         data = [
@@ -59,6 +73,17 @@ class _Draft:
             self.category_id,
             self.income_source_id,
         ]
+        if self.envelope_id or self.new_envelope or self.subcategory_id or self.use_free:
+            data.extend(
+                [
+                    self.envelope_id,
+                    self.subcategory_id,
+                    sorted((self.new_envelope or {}).items()),
+                    self.use_free,
+                ]
+            )
+        if self.new_subcategory is not None:
+            data.append(sorted(self.new_subcategory.items()))
         return hashlib.sha256(json.dumps(data, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -73,6 +98,24 @@ def _validate(user: User | AnonymousUser, draft: _Draft) -> None:
         ids.append(draft.category_id)
     if draft.income_source_id is not None:
         ids.append(draft.income_source_id)
+    for reference in (draft.envelope_id, draft.subcategory_id):
+        if reference is not None:
+            ids.append(reference)
+    if draft.category_id is not None and (
+        draft.envelope_id or draft.subcategory_id or draft.new_envelope
+    ):
+        raise ValidationError("Выберите одно назначение расхода.")
+    child = draft.new_subcategory
+    if child is not None and (
+        draft.subcategory_id is not None
+        or not (draft.envelope_id or draft.new_envelope)
+        or not isinstance(child, dict)
+        or set(child) != {"name", "icon_id"}
+        or not all(isinstance(value, str) and "\x00" not in value for value in child.values())
+    ):
+        raise ValidationError(
+            {"new_subcategory": "Проверьте данные категории и выберите один конверт."}
+        )
     validate_posting(user, draft.key, draft.day, draft.clock, draft.comment, *ids)
 
 
@@ -151,11 +194,64 @@ def _project(budget: Budget, draft: _Draft, today: date, *, lock: bool) -> tuple
     return account, preview.projected_balance
 
 
+def _purchase_funding(budget: Budget, account: Account, draft: _Draft) -> dict | None:
+    if draft.envelope_id is None and draft.new_envelope is None and draft.subcategory_id is None:
+        return None
+    return funding_preview(
+        budget,
+        -draft.amount,
+        draft.envelope_id,
+        draft.subcategory_id,
+        new=draft.new_envelope is not None,
+        use_free=draft.use_free,
+        outside=not account.include_in_budget,
+    )
+
+
+def _inline_child(draft: _Draft) -> EnvelopeSubcategory | None:
+    # Called after funding_preview has checked the parent against this budget.
+    if draft.new_subcategory is None:
+        return None
+    child = EnvelopeSubcategory(envelope_id=draft.envelope_id, **draft.new_subcategory)
+    try:
+        child.full_clean(exclude={"envelope"}, validate_unique=False, validate_constraints=False)
+    except ValidationError as error:
+        raise ValidationError({"new_subcategory": error.messages}) from error
+    if (
+        draft.envelope_id
+        and EnvelopeSubcategory.objects.filter(envelope_id=draft.envelope_id, archived_at=None)
+        .alias(key=normalized_name("name"))
+        .filter(key=normalized_name(Value(child.name)))
+        .exists()
+    ):
+        raise ValidationError({"new_subcategory": TAKEN})
+    return child
+
+
+def _inline_envelope(budget: Budget, values: dict) -> int:
+    form = EnvelopeForm({**values, "revision": str(budget.revision)})
+    if not form.is_valid():
+        raise ValidationError(
+            {"new_envelope": [msg for errors in form.errors.values() for msg in errors]}
+        )
+    fields = (
+        "name",
+        "envelope_type",
+        "icon_id",
+        "color_id",
+        "description",
+        "target_amount",
+        "deadline",
+    )
+    draft = EnvelopeDraft(**{field: form.cleaned_data[field] for field in fields})
+    return create_locked_envelope(budget, draft, at=timezone.now()).pk
+
+
 def _expense_preview(
     budget: Budget, draft: _Draft, today: date, current: Decimal, projected: Decimal
 ) -> ExpensePreview:
     token = None
-    if projected < 0 and draft.category_id is not None:
+    if projected < 0 and (draft.category_id or draft.envelope_id or draft.new_envelope):
         data = [
             budget.owner_id,
             budget.pk,
@@ -215,8 +311,12 @@ def _post(
     user: User | AnonymousUser, draft: _Draft, confirmation: str | None = None
 ) -> AccountMovement:
     _validate(user, draft)
-    if draft.action == SubmissionAction.EXPENSE and draft.category_id is None:
-        raise ValidationError({"category_id": "Выберите категорию."})
+    if (
+        draft.action == SubmissionAction.EXPENSE
+        and draft.category_id is None
+        and not (draft.envelope_id or draft.new_envelope)
+    ):
+        raise ValidationError({"envelope_id": "Выберите конверт."})
     budget = lock_budget(user)
     digest = draft.digest()
     result_id = saved_result_id(budget, draft.key, draft.action, digest)
@@ -228,6 +328,11 @@ def _post(
         except AccountMovement.DoesNotExist:
             raise ValidationError({"submission_key": "Сохранённая операция недоступна."}) from None
 
+    if (
+        draft.category_id is not None
+        and budget.expense_categories.filter(legacy_map__isnull=False).exists()
+    ):
+        raise ValidationError({"envelope_id": "После переноса выберите конверт."})
     today = budget.local_date()
     account, projected = _project(budget, draft, today, lock=True)
     if draft.action == SubmissionAction.EXPENSE:
@@ -236,6 +341,18 @@ def _post(
         ).confirmation
         require_confirmation(expected, confirmation, "Проверьте остаток и подтвердите расход.")
 
+    funding = _purchase_funding(budget, account, draft)
+    if funding and not funding["can_save"]:
+        raise ValidationError(
+            "Полностью покройте сумму расхода и подтвердите использование свободных средств."
+        )
+    child = _inline_child(draft)
+    envelope_id = (
+        _inline_envelope(budget, draft.new_envelope) if draft.new_envelope else draft.envelope_id
+    )
+    if child is not None:
+        child.envelope_id = envelope_id
+        child.save()
     movement = AccountMovement.objects.create(
         account=account,
         movement_type=draft.action,
@@ -246,9 +363,16 @@ def _post(
         comment=draft.comment,
     )
     if draft.action == SubmissionAction.EXPENSE:
-        ExpenseLine.objects.create(
-            movement=movement, category_id=draft.category_id, amount=-draft.amount
+        line = ExpenseLine.objects.create(
+            movement=movement,
+            outside_budget=bool(funding and funding["outside"]),
+            category_id=draft.category_id,
+            envelope_id=envelope_id,
+            subcategory_id=child.pk if child is not None else draft.subcategory_id,
+            amount=-draft.amount,
         )
+        if funding and not funding["outside"]:
+            record_purchase(budget, line, funding["needed"])
     account.current_balance = projected
     account.save(update_fields=["current_balance", "updated_at"])
     finish_posting(budget, draft.key, draft.action, digest, movement.pk)
@@ -320,6 +444,11 @@ def preview_expense(
     submission_key: UUID,
     revision: int,
     category_id: int | None = None,
+    envelope_id: int | None = None,
+    subcategory_id: int | None = None,
+    new_subcategory: dict | None = None,
+    new_envelope: dict | None = None,
+    use_free: bool = False,
     comment: str = "",
 ) -> ExpensePreview:
     """Allow a live balance before category selection, without issuing confirmation."""
@@ -333,12 +462,25 @@ def preview_expense(
         revision,
         comment,
         category_id=category_id,
+        envelope_id=envelope_id,
+        subcategory_id=subcategory_id,
+        new_envelope=new_envelope,
+        new_subcategory=new_subcategory,
+        use_free=use_free,
     )
     _validate(user, draft)
     budget = get_budget(user)
     today = budget.local_date()
     account, projected = _project(budget, draft, today, lock=False)
-    return _expense_preview(budget, draft, today, account.current_balance, projected)
+    preview = _expense_preview(budget, draft, today, account.current_balance, projected)
+    funding = _purchase_funding(budget, account, draft)
+    _inline_child(draft)
+    return ExpensePreview(
+        preview.current_balance,
+        preview.projected_balance,
+        preview.confirmation,
+        funding,
+    )
 
 
 def post_expense(
@@ -350,7 +492,12 @@ def post_expense(
     effective_time: time,
     submission_key: UUID,
     revision: int,
-    category_id: int,
+    category_id: int | None = None,
+    envelope_id: int | None = None,
+    subcategory_id: int | None = None,
+    new_subcategory: dict | None = None,
+    new_envelope: dict | None = None,
+    use_free: bool = False,
     comment: str = "",
     confirmation: str | None = None,
 ) -> AccountMovement:
@@ -364,5 +511,10 @@ def post_expense(
         revision,
         comment,
         category_id=category_id,
+        envelope_id=envelope_id,
+        subcategory_id=subcategory_id,
+        new_envelope=new_envelope,
+        new_subcategory=new_subcategory,
+        use_free=use_free,
     )
     return _post(user, draft, confirmation)

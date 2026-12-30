@@ -1,3 +1,27 @@
+function expenseDisplay() {
+  const icons = new Map([...document.querySelectorAll(".icon-choice")]
+    .map(button => [button.dataset.icon, button.querySelector("svg")]));
+  const colors = new Map([...document.querySelectorAll(".swatch input")]
+    .map(input => [input.value, input.closest(".swatch")]));
+  function setIcon(target, entry) {
+    const icon = icons.get(entry.icon_id);
+    target.replaceChildren(...(icon ? [icon.cloneNode(true)] : []));
+    target.style.cssText = colors.get(entry.color_id)?.style.cssText || "";
+  }
+
+  function money(element, value) {
+    // Decimal strings from Django. All projections are calculated on the server.
+    const [whole, fraction] = value?.split(".") || [];
+    const cents = fraction && fraction !== "00" ? "," + fraction : "";
+    element.textContent = whole
+      ? whole.replace("-", "−").replace(/\B(?=(\d{3})+(?!\d))/g, " ") + cents + " ₽"
+      : "—";
+    element.classList.toggle("negative", whole?.startsWith("-") || false);
+  }
+
+  return { money, setIcon };
+}
+
 function setupMovementSettings(form) {
   const toggle = form.querySelector(".expense-settings-toggle");
   const panel = form.querySelector(".movement-settings");
@@ -29,13 +53,10 @@ function setupAccountPicker(account) {
 
 function setupMovementForm(type) {
   const income = type === "income";
-  const itemType = income ? "source" : "category";
-  const list = income ? "sources" : "categories";
-  const phone = matchMedia("(max-width: 760px)");
   const dialog = document.getElementById(type + "-dialog");
   const form = dialog.querySelector("form");
   const find = selector => form.querySelector(selector);
-  const { amount, account_id: account, [income ? "income_source_id" : "category_id"]: choice,
+  const { amount, account_id: account, income_source_id: choice,
     effective_date: day, effective_time: hour, comment } = form.elements;
   const tiles = find(".expense-tiles");
   const all = find(".expense-all");
@@ -46,15 +67,15 @@ function setupMovementForm(type) {
   const status = find("[role=status]");
   const warning = find(".expense-warning");
   const retry = find("[data-retry]");
-  const icons = new Map([...document.querySelectorAll(".icon-choice")]
-    .map(button => [button.dataset.icon, button.querySelector("svg")]));
-  const colors = new Map([...document.querySelectorAll(".swatch input")]
-    .map(input => [input.value, input.closest(".swatch")]));
-  const createChoice = find("[data-create=" + itemType + "]");
+  const { money, setIcon } = expenseDisplay();
+  const createChoice = find("[data-create=source]");
   // Keep the empty-catalogue action in flow while search is open.
-  const createResult = createChoice.cloneNode(true);
-  createResult.hidden = false;
-  picker.append(createResult);
+  const createResult = createChoice?.cloneNode(true);
+  if (income) {
+    createResult.hidden = false;
+    picker.append(createResult);
+  }
+  const purpose = income ? null : setupExpenseEnvelope(form, { money, setIcon, changed, refresh });
   const unavailableSource = find("[data-source-unavailable]");
   let missing;
   let reviewAccount;
@@ -64,22 +85,6 @@ function setupMovementForm(type) {
   let generation = 0;
   let confirmation;
   let again;
-
-  function setIcon(target, entry) {
-    const icon = icons.get(entry.icon_id);
-    target.replaceChildren(...(icon ? [icon.cloneNode(true)] : []));
-    target.style.cssText = colors.get(entry.color_id)?.style.cssText || "";
-  }
-
-  function money(element, value) {
-    // Decimal strings from Django. All projections are calculated on the server.
-    const [whole, fraction] = value?.split(".") || [];
-    const cents = fraction && fraction !== "00" ? "," + fraction : "";
-    element.textContent = whole
-      ? whole.replace("-", "−").replace(/\B(?=(\d{3})+(?!\d))/g, " ") + cents + " ₽"
-      : "—";
-    element.classList.toggle("negative", whole?.startsWith("-") || false);
-  }
 
   function renderAccount() {
     const entry = draft.accounts.find(item => item.id === account.value);
@@ -93,8 +98,8 @@ function setupMovementForm(type) {
     money(find("[data-projected]"), amount.value ? null : entry?.balance);
   }
 
-  function choiceButton(item, shortcut) {
-    const name = item.parent_name ? item.parent_name + " / " + item.name : item.name;
+  function choiceButton(item) {
+    const name = item.name;
     const button = document.createElement("button");
     button.type = "button";
     button.title = name;
@@ -103,34 +108,22 @@ function setupMovementForm(type) {
     icon.className = "expense-icon";
     setIcon(icon, item);
     const caption = document.createElement("span");
-    caption.textContent = shortcut ? item.name : name;
+    caption.textContent = name;
     button.append(icon, caption);
     button.addEventListener("click", () => {
-      selectChoice(income && choice.value === item.id ? "" : item.id);
+      selectChoice(choice.value === item.id ? "" : item.id);
     });
     return button;
   }
 
   function showTiles() {
-    const shortcutLimit = income ? 3 : (phone.matches ? 5 : 4);
-    const selected = draft[list].find(item => item.id === choice.value);
-    const shortcuts = draft[list].slice(0, shortcutLimit);
+    const shortcutLimit = 3;
+    const selected = draft.sources.find(item => item.id === choice.value);
+    const shortcuts = draft.sources.slice(0, shortcutLimit);
     if (selected && !shortcuts.includes(selected)) shortcuts[shortcutLimit - 1] = selected;
-    tiles.replaceChildren(...shortcuts.map(item => choiceButton(item, true)));
+    tiles.replaceChildren(...shortcuts.map(choiceButton));
     all.value = choice.value;
   }
-
-  // The desktop row shares its width with “Все”. Phones have a second row.
-  phone.addEventListener("change", () => {
-    if (income || !draft || draft.categories.length < 5) return;
-    const focused = tiles.contains(document.activeElement);
-    showTiles();
-    if (all.disabled) {
-      for (const button of tiles.children) button.disabled = true;
-    }
-    if (focused) (tiles.querySelector('[aria-pressed=true]') || all).focus({ preventScroll: true });
-    if (picker.matches(":popover-open")) positionPicker();
-  });
 
   function selectChoice(id) {
     if (income) unavailableSource.hidden = true;
@@ -144,10 +137,9 @@ function setupMovementForm(type) {
   function filterChoices() {
     const query = search.value.trim().toLocaleLowerCase("ru");
     const results = [];
-    for (const item of draft[list]) {
-      const name = item.parent_name ? item.parent_name + " / " + item.name : item.name;
-      if (!name.toLocaleLowerCase("ru").includes(query)) continue;
-      results.push(choiceButton(item, false));
+    for (const item of draft.sources) {
+      if (!item.name.toLocaleLowerCase("ru").includes(query)) continue;
+      results.push(choiceButton(item));
     }
     find(".expense-results").replaceChildren(...results);
     find(".entry-empty").hidden = results.length > 0;
@@ -168,7 +160,7 @@ function setupMovementForm(type) {
     picker.style.maxHeight = (sheet ? (viewport?.height || window.innerHeight) - 16 : available) + "px";
   }
 
-  picker.addEventListener("beforetoggle", event => {
+  if (income) picker.addEventListener("beforetoggle", event => {
     const open = event.newState === "open";
     all.setAttribute("aria-expanded", String(open));
     createChoice.inert = open;
@@ -186,7 +178,7 @@ function setupMovementForm(type) {
     }
   });
 
-  function populate(data, accountId, choiceId) {
+  function populate(data, accountId, choiceId, reset = false, initial = false) {
     if (draft?.can_restore && data.accounts.length) {
       document.dispatchEvent(new Event("account-available"));
     }
@@ -202,13 +194,17 @@ function setupMovementForm(type) {
     createAccount.hidden = Boolean(data.accounts.length);
     createAccount.textContent = data.can_restore ? "Создать счёт" : "Создать первый счёт";
     find("[data-restore-account]").hidden = !data.can_restore;
-    choice.value = data[list].some(item => item.id === choiceId) ? choiceId : "";
-    if (income && choiceId) unavailableSource.hidden = Boolean(choice.value);
-    showTiles();
-    picker.hidePopover();
-    tiles.hidden = !tiles.childElementCount;
-    createChoice.hidden = !tiles.hidden;
-    if (income && !unavailableSource.hidden) picker.showPopover({ source: all });
+    if (income) {
+      choice.value = data.sources.some(item => item.id === choiceId) ? choiceId : "";
+      if (choiceId) unavailableSource.hidden = Boolean(choice.value);
+      showTiles();
+      picker.hidePopover();
+      tiles.hidden = !tiles.childElementCount;
+      createChoice.hidden = !tiles.hidden;
+      if (!unavailableSource.hidden) picker.showPopover({ source: all });
+    } else {
+      purpose.populate(data, reset, initial);
+    }
     renderAccount();
   }
 
@@ -221,7 +217,7 @@ function setupMovementForm(type) {
     day.value = missing?.date ?? (keep ? previousDay : data.effective_date);
     hour.value = missing ? "" : (keep && previousDay !== data.effective_date ? previousTime : data.effective_time);
     showSettings(Boolean(missing) || (keep && previousDay !== data.effective_date));
-    populate(data, missing?.accountId ?? (keep ? previousAccount : reviewAccount), "");
+    populate(data, missing?.accountId ?? (keep ? previousAccount : reviewAccount), "", true, !keep);
     for (const field of [day, hour, account]) field.dataset.initialValue = field.value;
     clearFeedback();
     if (keep) {
@@ -248,7 +244,7 @@ function setupMovementForm(type) {
     error.hidden = false;
     if (field) {
       if (panel.contains(field)) showSettings(true);
-      (field.closest(".expense-pair, .expense-account, .entry-row") || field).after(error);
+      (field.closest(".expense-pair, .expense-account, .entry-row, .expense-purpose") || field).after(error);
       field.setAttribute("aria-invalid", "true");
       field.setAttribute("aria-describedby", error.id);
     }
@@ -260,6 +256,7 @@ function setupMovementForm(type) {
     for (const control of form.querySelectorAll("button,input,select")) {
       control.disabled = busy || (uncertain && !control.matches("[data-retry],[data-close]"));
     }
+    if (!busy && !uncertain) purpose?.restoreLock();
   }
 
   async function request(url, body) {
@@ -278,6 +275,7 @@ function setupMovementForm(type) {
     const body = new FormData(form);
     body.set("submission_key", missing ? draft.income_key : draft.submission_key);
     body.set("revision", draft.revision);
+    purpose?.payload(body);
     return body;
   }
 
@@ -289,18 +287,20 @@ function setupMovementForm(type) {
   function showProjection(data) {
     money(find("[data-current]"), data.current_balance);
     money(find("[data-projected]"), data.projected_balance);
+    purpose?.project(data.funding);
   }
 
   function stale(data) {
-    populate(data, account.value, choice.value);
+    populate(data, account.value, choice?.value);
     changed();
     report("Бюджет изменился. Проверьте обновлённые данные перед сохранением.");
   }
 
-  function changed() {
+  function changed(field) {
     invalidatePreview();
     clearFeedback();
     renderAccount();
+    purpose?.invalidate(field);
     if (!account.value || !amount.value || !day.value || !hour.value) return;
     const version = generation;
     timer = setTimeout(async () => {
@@ -309,10 +309,27 @@ function setupMovementForm(type) {
         if (version !== generation) return;
         if (code === 200) showProjection(data);
         if (code === 409 && data.draft) stale(data.draft);
+        if (purpose && code === 422) reportPreviewError(data);
+        if (purpose && code === 404) {
+          reportPreviewError({});
+          retry.hidden = false;
+          retry.onclick = () => refresh("stale", null, "Проверьте счёт и конверт.");
+        }
+        if (purpose && code === 403) reportPreviewError({});
       } catch {
-        // Leave the unknown balance blank. Save rechecks all fields and balances.
+        if (purpose && generation === version) {
+          reportPreviewError({});
+          retry.hidden = false;
+          retry.onclick = () => changed();
+        }
       }
     }, 180);
+  }
+
+  function reportPreviewError(data) {
+    const errors = Object.values(data.errors || {})[0];
+    error.textContent = errors?.[0]?.message || "Не удалось проверить расход. Обновите данные.";
+    error.hidden = false;
   }
 
   function retryAction(message, action) {
@@ -336,11 +353,11 @@ function setupMovementForm(type) {
         return;
       }
       populate(data, kind === "account" && id ? String(id) : account.value,
-        kind === itemType && id ? String(id) : choice.value);
+        kind === "source" && id ? String(id) : choice?.value);
       changed();
-      const selected = tiles.querySelector('[aria-pressed=true]');
+      const selected = tiles?.querySelector('[aria-pressed=true]');
       if (message) report(message);
-      else (kind === itemType ? selected || all : account).focus();
+      else (kind === "source" ? selected || all : account).focus();
     } catch {
       retryAction("Не удалось загрузить данные. Проверьте соединение.", () => refresh(kind, id, message));
     }
@@ -375,7 +392,7 @@ function setupMovementForm(type) {
     } else if (code === 403) {
       report("Доступ истёк. Войдите снова и проверьте данные.");
     } else if (code === 404) {
-      const unavailable = income ? "Счёт или источник недоступны." : "Счёт или категория недоступны.";
+      const unavailable = income ? "Счёт или источник недоступны." : "Счёт или конверт недоступны.";
       refresh("stale", null, unavailable + " Проверьте обновлённый список.");
     } else if (data.draft) stale(data.draft);
     else if (warning && data.confirmation) {
@@ -390,7 +407,8 @@ function setupMovementForm(type) {
     } else if (data.errors) {
       const [name, errors] = Object.entries(data.errors)[0];
       const fields = { account_id: draft.accounts.length ? account : find("[data-create=account]"),
-        income_source_id: all, category_id: tiles.hidden ? createChoice : all,
+        income_source_id: all, envelope_id: purpose?.current(), subcategory_id: purpose?.current(),
+        new_envelope: purpose?.current(), new_subcategory: purpose?.current(),
         effective_date: day, effective_time: hour, amount, comment };
       report(errors[0].message, fields[name]);
     } else report("Проверьте выбранные данные.");
@@ -408,7 +426,8 @@ function setupMovementForm(type) {
     refresh();
   });
   dialog.addEventListener("close", () => {
-    picker.hidePopover();
+    if (income) picker.hidePopover();
+    purpose?.reset();
     reviewAccount = null;
     restoreChannel?.close();
     invalidatePreview();
@@ -420,18 +439,18 @@ function setupMovementForm(type) {
     lock(false);
     clearFeedback();
   });
-  picker.addEventListener("toggle", () => {
+  if (income) picker.addEventListener("toggle", () => {
     if (picker.matches(":popover-open")) search.focus({ preventScroll: true });
   });
-  search.addEventListener("input", filterChoices);
-  search.addEventListener("keydown", event => {
+  if (income) search.addEventListener("input", filterChoices);
+  if (income) search.addEventListener("keydown", event => {
     if (event.key === "Enter" && !event.isComposing) {
       event.preventDefault();
       (find(".expense-results button") || createResult).click();
     }
   });
   form.addEventListener("input", event => {
-    if (event.target !== search) changed();
+    if (event.target !== search && !event.target.closest("[data-child-draft]")) changed(event.target);
   });
   setupAccountPicker(account);
   find("[data-switch]")?.addEventListener("click", () => {
@@ -439,7 +458,7 @@ function setupMovementForm(type) {
     account.focus();
     account.showPicker?.();
   });
-  // The archive opens separately so the amount, date and category remain in this draft.
+  // The archive opens separately so the draft remains intact.
   find("[data-restore-account]").addEventListener("click", () => {
     restoreChannel?.close();
     const original = draft;
@@ -461,7 +480,7 @@ function setupMovementForm(type) {
     trigger.addEventListener("click", () => {
       const kind = trigger.dataset.create;
       const query = trigger === createResult ? search.value : "";
-      picker.hidePopover();
+      if (income) picker.hidePopover();
       if (kind === "account" && (!day.value || day.value > day.max)) {
         report(income ? "Проверьте дату дохода." : "Проверьте дату расхода.", day);
         return;
@@ -479,7 +498,7 @@ function setupMovementForm(type) {
   }
   form.addEventListener("submit", event => {
     event.preventDefault();
-    if (!draft || form.matches("[aria-busy=true]") || !retry.hidden) return;
+    if (!draft || form.matches("[aria-busy=true]") || !retry.hidden || (purpose && !purpose.canSubmit())) return;
     if (income && !unavailableSource.hidden) {
       picker.showPopover({ source: all });
       return;
@@ -493,6 +512,13 @@ function setupMovementForm(type) {
     body.set("confirmation", confirmation);
     save(body);
   });
+  if (purpose?.requested) {
+    const url = new URL(location.href);
+    url.searchParams.delete("expense_envelope");
+    history.replaceState(history.state, "", url);
+    dialog.showModal();
+    refresh();
+  }
   return {
     clearChoice: () => selectChoice(""),
     openMissing(detail) {

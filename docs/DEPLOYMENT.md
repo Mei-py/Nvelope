@@ -63,3 +63,12 @@ Develop and validate the personal MVP locally. Use Docker Compose to start Djang
 Before the first deployment, document the selected environment, configuration and secrets, database initialization, migration procedure, application startup and notification scheduling.
 
 Before every server update, create a fresh database backup and identify the previous application version. Document how to restore a compatible schema and recover data if rollback is necessary. Verify the health check, sign-in and a scheduled task after deployment. Rehearse restoration in an isolated environment. GitHub Actions runs tests on pull requests and pushes to main. Deployment is a separate step. Record verified commands here once the environment exists. See [Security](SECURITY.md) for access and data handling decisions.
+
+## Envelope transition (0.3.0)
+
+Obtain approval for the working database separately from the rehearsal. Pause writes, record the current application revision and create a fresh full PostgreSQL backup outside the repository. Confirm it restores into an isolated database. Keep the application offline until verification finishes.
+
+1. Apply schema migrations and check for pending migrations.
+2. Follow the [per-budget rehearsal](TESTING.md#r4r6-rehearsal). Compare each inventory with the approved matches. Stop on changed or conflicting mappings. Apply each reviewed digest only to its own budget. A repeated run must report complete mappings.
+3. Compare original account, movement and expense data. Only the new columns may differ. Run `python manage.py verify_balances`. Check history, card counts and settings before reopening writes.
+4. If any step fails, keep writes paused. Restore the full backup into a clean database and use the matching prior application revision. Validate balances before switching back. Do not rely on reverse migrations. Reversal can stop after partially rolling back the migration graph, and reversing transactions 0005 is blocked for excluded purchases.

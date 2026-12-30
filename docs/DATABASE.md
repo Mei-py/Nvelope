@@ -194,3 +194,52 @@ These questions concern later schema work. The [block 4 design](BLOCK_4_DESIGN.m
 - **0.2.0, cash movements.** How should subsequent corrections be represented? How should historical balances be reconstructed after edits or period changes?
 - **0.4.0 to 0.6.0, planning and scheduling.** How should planned income and commitments link to actual transactions as these modules are introduced?
 - **1.0, refunds.** How should partial refunds apply to individual expense lines?
+
+## Block 3 funding journal proposal
+
+Stage 3.4 design only. See the [proposed calculation](BUSINESS_LOGIC.md#block-3-funding-calculation-proposal). Keep AccountMovement, Transfer, Reconciliation, ExpenseLine, Submission, Envelope and EnvelopeVersion. AccountMovement remains the only source of cash postings. EnvelopeVersion describes settings. Neither category defaults nor targets prove an allocation.
+
+| Proposed model in envelopes | Fields and purpose |
+| --- | --- |
+| FundingEvent | PK, budget FK, budget_revision, ordinal, kind, effective_date, effective_time, recorded_at, optional cash_movement FK, optional eligibility_account FK with before/after flags, optional reverses FK to one prior event. One reason per event. Several events can share one committed revision. |
+| EnvelopeEntry | PK, event FK, envelope FK, signed amount. One net change per affected envelope per event. Positive assigns, negative releases or spends. Index envelope and event for monthly history. |
+| OutsideHoldingEntry | PK, event FK, excluded account FK, savings envelope FK, signed amount. One change per account and savings envelope per event. Only explicitly attributed money. This records location and never adds to the envelope balance. |
+
+Keep all amounts finite, nonzero numeric(12,2). Unique event key (budget, budget_revision, ordinal), unique non-null reverses, unique (event, envelope) and (event, account, envelope) on the respective lines. Index by budget and effective date, and by account and envelope for locations. Use protected references for live dependencies. Keep a stable original source ID and source kind as audit data if deleting a source requires detaching its live FK. Never resolve a detached ID to a new source. Only release live links after checking their complete history under lock. Prevent deletion of used envelopes and accounts with outstanding attributed money.
+
+- Ordinary cash operations use the existing journal alone when purposes and location do not change. Link explicit assignments to the exact affected movement, e.g. a fee to the fee movement. A reconciliation with a 500 shortfall, 200 free and 300 released creates a single −500 adjustment and entries totaling −300. A match posts nothing. Changing inclusion records the eligibility transition even without envelope lines. No transfer or income is created by a switch.
+- Record each account's starting eligibility at creation or upgrade. For legacy accounts use the current setting as the baseline from opening where earlier settings are unknown. Mark this assumption, never invent historical switches. Resolve later transitions by effective time and revision. Home visibility is independent.
+- For existing savings moved outside, use location lines only. An explicit assignment of previously unassigned excluded money to savings changes both journals of purpose and location. Validate account eligibility, same budget, nonnegative location totals and bounds against actual cash and assigned savings. Explicitly releasing savings must also reconcile their locations.
+- Use the existing owner budget lock first. Resolve exact retries using the existing submission key and digest including choices, or existing revision-bound confirmation for corrections. Lock affected objects in stable order, validate scenario-specific totals, then commit cash, event, entries, cached account balance and a single revision increment atomically. Preview is read-only. Prevent cross-owner links. Do not equate polymorphic submission result IDs with movement IDs.
+- Reverse only dependent events once with opposite lines on the original effective date. Detach deleted sources safely in the same transaction before physical deletion. Post replacements at the corrected date. Do not reverse independent allocations. Recompute affected periods forward and preserve existing reconciliation voiding. Original and reversal cancel in user-facing activity and spending totals. Keep technical audit history separate.
+- Derive envelope balances and monthly opening totals by summing entries, including carryover without new movements. No stored free, gap or duplicate envelope balance. Rebuild cash and location totals separately before joining. Extend verify_balances to check event shape, eligible ownership, source amounts, sign, reversals, outside coverage and allowed shortfall origins independently of the derived identity.
+- Upgrade from 0.2.0 and blocks 1–2 on a populated copy. Preserve IDs, balances, transfers, existing defaults and submission keys. Add no retroactive assignments. Validate zero initial entries, negative totals, excluded and archived accounts, backdating, concurrent retries, correction and fee deletion. Refuse destructive schema rollback after new financial history exists.
+
+## Envelopes as expense categories proposal
+
+Pending owner review. D390 accepts the inline purchase path. This design changes the current two-catalogue model. It does not change deployed tables yet.
+
+| Model | Proposed change |
+| --- | --- |
+| Envelope | Owns the root expense classification with its existing type, appearance, archive, goal and deadline. Keep EnvelopeVersion. Preserve the five groups. |
+| EnvelopeSubcategory | New protected envelope FK, name, icon, archived_at and optional archive batch. Unique normalized active name per envelope. One level, inherited type and colour, no independent balance. |
+| ExpenseLine | Retain movement, amount and existing unique movement constraint until splits. Add protected envelope and optional subcategory FKs. Keep the existing protected category FK nullable for historical rows. CHECK either legacy category alone or envelope with optional subcategory. Validate owner, active status and matching parent under lock. |
+| FundingEvent | For a purchase link the event to the line and distinguish inline top-up from consumption. Two events preserve both entries even when their net is zero. Match the line to the cash movement. Preserve original IDs for reversals before physical deletion. |
+| ExpenseCategory | Freeze for historical reads during transition. Retire default_envelope and exclude_from_parent only after reconciling all mappings. Preserve IncomeSource and the shared catalogue components it uses. |
+| Savings | One balance per envelope from entries. No separate savings balance or duplicate goal. A combined view of savings and reserves can reuse the same data. Keep OutsideHoldingEntry for attributed money held on excluded accounts. |
+
+### Safe transition
+
+1. Rehearse on a copy. Inventory active and archived categories, existing envelopes and links by budget. Suggest matches using existing choices. Review name conflicts, multiple roots per envelope, overrides, exclusions and archived items explicitly. Never infer historical funding from today's default. Do not collapse distinct expense types into a savings or reserve group without review.
+2. Add compatible schema first. Keep original identifiers, category labels, submissions, movement dates and totals. No historical envelope entries or bank debits. Preserve historical filters and permit corrections without forcing a new funding source. Keep a legacy read path until all history has an approved mapping. Block rollback if it would discard new data.
+3. Switch entry, correction, transaction history, filters, envelope history, archive and deletion checks together. Replace link pickers and the Settings expense catalogue with child management in envelopes. Keep income sources independent. Reuse shared controls. Update verify_balances, reports and tests.
+4. Save the new envelope, optional child, automatic allocation, expense line and one account debit atomically under one budget lock and retry key. Check ownership, revision, free funds, uniqueness and overdraft restrictions. Cancellation before posting leaves nothing. Proposed correction policy: reverse only the linked pair, never standalone allocations. Keep the envelope when deleting the purchase.
+5. Test legacy and new paths, duplicate requests, stale previews, insufficient funds, corrections, deleted fees, archives, mixed history and monthly totals. Reconcile all original account IDs and balances before cutover. Retire obsolete writes after verification.
+
+Open decisions: consolidation of Savings navigation, reporting by original expense type for savings/reserve purchases, and the fallback if inline funding is unavailable.
+
+## R.4–R.6 transition contract
+
+D391–D394 supersede the earlier transition proposal. ExpenseLine stores a legacy category or a protected envelope with an optional child. A composite foreign key enforces the child's parent. LegacyCategoryMap preserves the original rows for search. The outside_budget snapshot distinguishes classification-only purchases.
+
+FundingEvent and signed EnvelopeEntry rows represent current assignments. A standalone allocation has no purchase line. A covered purchase has a consumption event and may have a linked allocation. Corrections replace only the affected purchase events inside the budget transaction. This minimal journal does not preserve immutable reversal history. See [coverage rules](BUSINESS_LOGIC.md#purchase-coverage-d393).

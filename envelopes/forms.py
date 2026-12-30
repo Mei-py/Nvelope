@@ -18,6 +18,11 @@ class RevisionForm(forms.Form):
         return data
 
 
+class AddChildForm(RevisionForm):
+    name = forms.CharField(strip=False)
+    icon_id = IconField()
+
+
 class LifecycleForm(RevisionForm):
     action = forms.ChoiceField(choices=[(key, key) for key in ("archive", "restore", "delete")])
     confirmation = forms.CharField(required=False, max_length=128, strip=False)
@@ -37,27 +42,17 @@ class FavoriteForm(RevisionForm):
     )
 
 
-class CategoryIdsField(forms.Field):
-    """Keep 64-bit keys as strings in the browser, accept only canonical positive IDs."""
-
-    def to_python(self, value: str | None) -> list[int] | None:
+class SubcategoriesField(forms.Field):
+    def to_python(self, value: str | None) -> list[dict] | None:
         if value is None:
             return None
         try:
-            ids = json.loads(value)
-            if isinstance(ids, list) and all(
-                type(item) in (str, int)
-                and str(item).isascii()
-                and str(item).isdecimal()
-                and not str(item).startswith("0")
-                and len(str(item)) <= 19
-                and int(item) < 2**63
-                for item in ids
-            ):
-                return [int(item) for item in ids]
+            rows = json.loads(value)
         except (ValueError, RecursionError):
-            pass
-        raise forms.ValidationError("Проверьте выбор категорий.")
+            raise forms.ValidationError("Проверьте список категорий.") from None
+        if not isinstance(rows, list):
+            raise forms.ValidationError("Проверьте список категорий.")
+        return rows
 
 
 class EnvelopeForm(RevisionForm):
@@ -107,11 +102,12 @@ class EnvelopeForm(RevisionForm):
     confirmation = forms.CharField(
         required=False, max_length=128, empty_value=None, strip=False, widget=forms.HiddenInput
     )
-    category_ids = CategoryIdsField(required=False, widget=forms.HiddenInput)
-    whole_ids = CategoryIdsField(required=False, widget=forms.HiddenInput)
-    category_confirmation = forms.CharField(
-        required=False, max_length=128, empty_value=None, strip=False, widget=forms.HiddenInput
-    )
+    subcategories = SubcategoriesField(required=False, widget=forms.HiddenInput)
+
+    def clean_subcategories(self) -> list[dict] | None:
+        if hasattr(self.data, "getlist") and len(self.data.getlist("subcategories")) > 1:
+            raise forms.ValidationError("Повторяющееся поле.")
+        return self.cleaned_data["subcategories"]
 
     def clean_description(self) -> str:
         # FormData sends textarea line breaks as CRLF, the browser counts each as one.

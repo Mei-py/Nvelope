@@ -208,7 +208,7 @@ Review one account at a time in the MVP. Version 1.0 adds combined review of sel
 
 ### Changing account inclusion and type
 
-When enabling budget inclusion for an existing excluded account, preserve assigned savings envelope balances and remove the corresponding portion from savings held outside the budget. The remaining, unassigned actual funds become ordinary unallocated funds. When disabling budget inclusion, preview the effects, and let the user identify already assigned savings to retain outside the budget and other funds to release from the budget. Apply the same purpose and coverage validation as a transfer across the budget boundary. Inclusion changes do not move actual money between accounts or create income or spending. On type change, preserve the user's chosen inclusion switches. Apply type-based defaults only during account creation.
+When enabling budget inclusion for an existing excluded account, preserve assigned savings envelope balances and remove the corresponding portion from savings held outside the budget. The remaining, unassigned actual funds become ordinary unallocated funds. When disabling budget inclusion, preview the effects, and let the user identify already assigned savings to retain outside the budget and other funds to release from the budget. Require full coverage of the reduction caused by disabling inclusion. The D387 transfer warning does not relax this check. Inclusion changes do not move actual money between accounts or create income or spending. On type change, preserve the user's chosen inclusion switches. Apply type-based defaults only during account creation.
 
 ## Returning after inactivity
 
@@ -252,15 +252,17 @@ Allow a positive-balance active envelope to fund one or more distinct active des
 
 Reallocation preserves actual account balances, income, expenses and approved plans. Recalculate funding gaps, goal progress and the [daily allowance](#daily-allowance) from the projected balances before confirmation, and actual balances afterward. Where required payments become underfunded, show their missing amounts and due dates and require explicit confirmation. When withdrawing from a savings goal, show its projected progress. Apply the existing protection and deficit-coverage rules.
 
+Block new allocations while any ordinary account has a negative balance. Keep its actual balance visible and allow corrective transfers.
+
 ## Transfers between owned accounts
 
-Treat the principal as a single transfer with two linked movements. Debit the source and credit the destination by the same amount. Exclude both movements from income and expenses. A transfer between two budget-eligible accounts leaves envelope balances unchanged. The source and destination must be distinct active accounts and the recorded date must be today or earlier. Store the actual time and optional comment. If the confirmed transfer would overdraw an ordinary account, warn the user and require explicit confirmation that it already occurred, following the account balance rules.
+Treat the principal as a single transfer with two linked movements. Debit the source and credit the destination by the same amount. Exclude both movements from income and expenses. A plain account transfer leaves all envelope balances unchanged, including across the budget boundary. Only an explicit envelope instruction debits the selected amount from the chosen envelope of any type, including required payments. Credit a destination envelope only if specified. Apply the instruction with the transfer without a second cash debit. The source and destination accounts must be distinct and active. Reject future dates. Store the actual time and optional comment. Require explicit confirmation for an ordinary account overdraft.
 
-For a transfer from an eligible account into a budget-excluded savings account, offer the choice to move already allocated savings or to withdraw other funds from the budget. Availability of the savings option is independent of comparison links. For a transfer of previously allocated savings, preserve the savings envelope balances and record that the transferred amount is held outside the budget. Limit this option to savings already allocated and still held within the budget. The transfer changes the account balances and budget-eligible account total without changing the saved amount or reporting an additional savings contribution. Example: the 100,000 RUB in one eligible account includes 20,000 RUB in Vacation and 10,000 RUB in Laptop. Transfer these 30,000 RUB to a savings account excluded from the budget. The headline total stays 100,000 RUB, eligible account funds become 70,000 RUB and the two savings envelope balances stay 20,000 RUB and 10,000 RUB. The amount held outside the budget continues to represent the already allocated savings.
+Moving existing savings to an excluded savings account preserves their purpose. Track where assigned savings are held separately from instructions to debit an envelope. Never count the same funds as a new contribution.
 
 A return transfer of previously allocated savings to an eligible account preserves the savings envelope balances and reduces the recorded portion held outside the budget by the returned amount. Such funds remain allocated to savings until the user reallocates them or records an expense. It does not create unallocated funds or an additional contribution.
 
-For a transfer from an eligible account to an excluded savings account without existing savings attribution, reduce unallocated funds by the principal up to the amount available. If this is insufficient, require the user to select the envelopes from which to release the remaining funds. A reverse transfer of other excluded savings into an eligible account increases unallocated funds by the principal and offers distribution. Apply the account and purpose movements together after confirmation.
+Transfers of unassigned funds out of the budget reduce unallocated funds. Returning those funds increases unallocated funds. Transfers within the budget have no unallocated-funds limit. When an ordinary outbound transfer exceeds available unallocated funds, show the uncovered amount in the existing form and allow saving without requiring coverage (D387). Keep any cash overdraft confirmation separate. Reconciliation decreases still require full coverage. Never debit envelopes automatically.
 
 Require an explicit purpose choice for transfers where savings and other funds receive different treatment. A mixed transfer can contain amounts for both purposes, which must sum to the principal. Validate each portion against the applicable savings or budget rules and commit the linked account and budget movements together in one transfer event.
 
@@ -385,3 +387,27 @@ Use the mean everyday and discretionary spending over up to seven completed cale
 | Projected shortfall | Critical warning with expected gap |
 
 Allow threshold customization. Each commitment has its own reminder schedule, defaulting to seven, three and one day before payment, the due date and overdue status. Deliver notifications in the app and via Telegram.
+
+## Block 3 funding calculation proposal
+
+Pending owner review for stage 3.4. This extends the earlier balance equality for D387 and negative opening totals. It keeps existing coverage rules for other operations.
+
+- At a given cutoff, take signed cash in eligible accounts, add only the attributed savings still held in excluded accounts and subtract all signed envelope balances. Use effective dates and the applicable account eligibility. Count a negative envelope once. Exclude targets, plans and credit limits.
+- Call the result R. Free funds = max(R, 0). Uncovered amount = max(−R, 0). Never post either value as a movement. This is a funding mismatch, distinct from an individual account overdraft or an individual envelope deficit.
+- Eligible cash + attributed outside savings + uncovered amount = signed envelope balances + free funds. R at zero gives zero for both. The equality alone cannot verify journal integrity.
+- Proposed consequence for approval. New unassigned eligible money first reduces an existing gap. Only the excess becomes free. A return of already assigned outside savings changes physical location only. Neither case automatically reverses envelope choices.
+- Example in RUB. From 100,000 eligible and 90,000 assigned, move 30,000 unassigned outside (D387). Free falls from 10,000 to zero and the gap becomes 20,000. Returning 5,000 leaves a 15,000 gap. Receiving 25,000 next leaves 10,000 free. No envelope entry is needed. A separate negative ordinary account still blocks new allocations (D386), even if free funds are positive.
+
+## Standalone reallocation
+
+The owner can reassign available money between active envelopes at any time. Record equal and opposite envelope entries together, without account movements, income or spending. A later expense counts once under the purpose selected for that expense. Cancelling the purchase leaves an already confirmed reallocation intact.
+
+### Inline first purchase (D390)
+
+For a new empty envelope created in an ordinary eligible purchase draft, use free funds equal to the expense when sufficient and permitted. Recheck availability before the cash debit. Record the linked assignment and spending as separate changes with one account debit. Count only the purchase in spending, with no income or savings contribution. Keep standalone reallocations independent. This replaces the earlier default for that specific first-use path. Do not silently fund a shortfall or bypass the negative-account rule.
+
+## Purchase coverage (D393)
+
+For this transition, residual equals eligible account balances less the sum of signed envelope entries. Free funds equal the greater of zero and residual. An eligible purchase consumes its full amount once from cash and once from its envelope. The linked allocation equals the positive shortfall against the current envelope balance. Require sufficient free funds and no negative account for a new allocation. A newly drafted envelope starts at zero. Confirm the allocation explicitly for an existing envelope. This supersedes deferred coverage for new purchases.
+
+An excluded account purchase records its purpose without consuming eligible funds. Preserve eligibility at posting. Deleting a purchase restores the original split. Reduce its linked allocation first on a decrease. For an increase, use remaining envelope funds before increasing the linked allocation. Independent allocations survive. Historical mappings never generate financial entries.

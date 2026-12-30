@@ -11,8 +11,9 @@ from django.views.decorators.http import require_http_methods
 
 from budgets.models import Budget
 from budgets.selectors import get_budget
+from envelopes.funding import ZERO, balances
 
-from .corrections import apply_correction, read_entry
+from .corrections import Entry, apply_correction, read_entry
 
 
 class CorrectionForm(forms.Form):
@@ -21,6 +22,7 @@ class CorrectionForm(forms.Form):
     kind = forms.CharField(max_length=32, required=False)
     account_id = forms.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
     destination_id = forms.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
+    purpose = forms.RegexField(r"^(child|envelope):[1-9][0-9]{0,18}\Z", required=False)
     category_id = forms.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
     income_source_id = forms.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
     amount = forms.CharField(max_length=32, required=False)
@@ -34,6 +36,66 @@ class CorrectionForm(forms.Form):
     confirm_overdraft = forms.CharField(max_length=1, required=False)
 
 
+def _purposes(budget: Budget, entry: Entry) -> list[dict]:
+    # Keep historical choices tied to their original category IDs.
+    amounts = balances(budget)
+    legacy = bool(entry.category_id)
+    if legacy:
+        rows = (
+            budget.expense_categories.select_related(
+                "legacy_map__envelope", "legacy_map__subcategory"
+            )
+            .filter(Q(parent=None) | Q(parent__budget=budget))
+            .order_by("parent_id", "name")
+        )
+    else:
+        rows = budget.envelopes.prefetch_related("subcategories").order_by("name")
+    groups = {}
+    children = []
+    for row in rows:
+        link = getattr(row, "legacy_map", None) if legacy else None
+        if link and link.envelope.budget_id != budget.pk:
+            link = None
+        env = link.envelope if link else row
+        current = row.pk == (entry.category_id if legacy else entry.envelope_id)
+        archived = bool(row.archived_at or env.archived_at)
+        if legacy and row.parent_id:
+            child = link.subcategory if link and link.subcategory_id else row
+            children.append((row.parent_id, child, str(row.pk), current, archived))
+            continue
+        groups[row.pk] = dict(
+            name=env.name,
+            icon_id=env.icon_id,
+            color_id=env.color_id,
+            balance=str(amounts.get(env.pk, ZERO)) if link or not legacy else None,
+            value=str(row.pk) if legacy else f"envelope:{row.pk}",
+            selected=current and not entry.subcategory_id,
+            archived=archived,
+            subcategories=[],
+        )
+        if not legacy:
+            children.extend(
+                (row.pk, c, f"child:{c.pk}", c.pk == entry.subcategory_id, archived)
+                for c in row.subcategories.all()
+            )
+    for pk, child, value, current, archived in children:
+        group = groups.get(pk)
+        if group and (current or not (archived or group["archived"] or child.archived_at)):
+            group["subcategories"].append(
+                dict(
+                    name=child.name,
+                    icon_id=child.icon_id,
+                    value=value,
+                    selected=current,
+                    archived=bool(child.archived_at or archived or group["archived"]),
+                )
+            )
+    return sorted(
+        (g for g in groups.values() if not g["archived"] or g["selected"] or g["subcategories"]),
+        key=lambda g: g["name"].casefold(),
+    )
+
+
 def _context(budget: Budget, movement_id: int) -> dict:
     movement, entry = read_entry(budget, movement_id)
     destination = None
@@ -45,12 +107,6 @@ def _context(budget: Budget, movement_id: int) -> dict:
         name = movement.category_name
     elif entry.income_source_id:
         name = movement.income_source.name
-    categories = (
-        budget.expense_categories.select_related("parent")
-        .filter(Q(parent=None) | Q(parent__budget=budget))
-        .filter(Q(archived_at=None, parent__archived_at=None) | Q(pk=entry.category_id))
-        .order_by("created_at", "pk")
-    )
     sources = budget.income_sources.filter(
         Q(archived_at=None) | Q(pk=entry.income_source_id)
     ).order_by("created_at", "pk")
@@ -61,7 +117,7 @@ def _context(budget: Budget, movement_id: int) -> dict:
         "amount": entry.amount,
         "fee": entry.fee,
         "accounts": budget.accounts.filter(archived_at=None).order_by("created_at", "pk"),
-        "categories": categories,
+        "purposes": _purposes(budget, entry) if entry.kind == "expense" else None,
         "sources": sources,
         "category_id": entry.category_id,
         "destination_id": entry.destination_id,

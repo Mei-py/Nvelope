@@ -30,8 +30,8 @@ function showCatalogueRecovery(reason, message, refresh, returnFocus) {
   const dismissButton = form.querySelector("[data-action-dismiss]");
   const refresh = form.querySelector("[data-action-refresh]");
   const pageRevision = document.querySelector("[data-catalogue-revision]").dataset.catalogueRevision;
-  const iconPaths = new Map([...document.querySelectorAll("#category-form [data-icon]")].map(button => [button.dataset.icon, button.querySelector("path")]));
-  const palette = new Map([...document.querySelectorAll("#category-form input[name=color_id]")].map(input => [input.value, input.closest(".swatch")]));
+  const iconPaths = new Map([...document.querySelectorAll("#source-form [data-icon]")].map(button => [button.dataset.icon, button.querySelector("path")]));
+  const palette = new Map([...document.querySelectorAll("#source-form input[name=color_id]")].map(input => [input.value, input.closest(".swatch")]));
   const archives = [...document.querySelectorAll(".catalogue-archive-details")];
   const actions = { archive: "В архив", restore: "Восстановить", delete: "Удалить" };
   let state = null;

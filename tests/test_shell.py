@@ -14,7 +14,6 @@ SECTIONS = {
     "/envelopes/": "Конверты",
     "/transactions/": "Операции",
     "/planning/": "Планирование",
-    "/savings/": "Накопления",
     "/analytics/": "Аналитика",
     "/settings/": "Настройки",
 }
@@ -141,7 +140,8 @@ def test_account_banner_fits_viewport(banner_accounts, home_page, live_server, t
 def test_desktop_shell(home_page):
     page = home_page
     nav = page.get_by_role("navigation", name="Основная навигация")
-    expect(nav.get_by_role("link")).to_have_count(8)
+    expect(nav.get_by_role("link")).to_have_count(len(SECTIONS))
+    expect(nav.get_by_role("link", name="Накопления")).to_have_count(0)
     expect(nav.get_by_role("button", name="Ещё")).to_be_hidden()
     for path, title in SECTIONS.items():
         expect(nav.get_by_role("link", name=title, exact=True)).to_have_attribute("href", path)
@@ -187,7 +187,8 @@ def test_mobile_navigation(home_page, width):
     expect(nav.get_by_role("link")).to_have_count(4)
     more.press("Enter")
     expect(more).to_have_attribute("aria-expanded", "true")
-    expect(nav.get_by_role("link")).to_have_count(8)
+    expect(nav.get_by_role("link")).to_have_count(len(SECTIONS))
+    expect(nav.get_by_role("link", name="Накопления")).to_have_count(0)
     page.evaluate("document.fonts.ready")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.keyboard.press("Escape")
@@ -257,7 +258,7 @@ def test_shared_controls_in_every_section(home_page, live_server, width):
     page.set_viewport_size({"width": width, "height": 768})
     expected_gap = 18 if width <= 860 else 32
     home_styles = {"dark": {}, "light": {}}
-    settings_pair = (".settings-budget", "#expense-catalogue")
+    settings_pair = (".settings-budget", "#income-catalogue")
     if width <= 860:
         settings_pair = (".settings-profile", ".settings-budget")
     elif width <= 1139:

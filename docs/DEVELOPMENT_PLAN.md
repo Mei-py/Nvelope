@@ -163,11 +163,15 @@ Branch `feat/0.3.0-envelope-links`. Review the [category picker](UI_UX.md#envelo
 
 Branch `feat/0.3.0-funding-balances`. Review the proposed assignment journal, upgrade path, and changes to account, receipt, transfer, reconciliation and correction previews. Cover all existing ways to change eligible cash before allowing allocations.
 
+The owner accepted stage 3.1 and the [stage 3.2 account previews](design/envelopes-030/funding.html). The [stage 3.3 cash operation previews](design/envelopes-030/cash.html) were approved (D388). Review the [proposed assignment journal](DATABASE.md#block-3-funding-journal-proposal) before implementation. D387 resolves the transfer warning.
+
+**Approved sequence.** 3.1 Resolve the two open financial questions below. 3.2 Review available funds and account previews. 3.3 Review cash operation previews. Reuse existing forms and check both themes on desktop and phone. 3.4 Review storage and migration. 3.5 Implement balances and verification. 3.6 Integrate accounts and income. 3.7 Integrate transfers and reconciliation. 3.8 Verify the upgrade, independently review the block and prepare its PR.
+
 1. Establish available funds from [eligible account balances](BUSINESS_LOGIC.md#accounts-and-reconciliation), independently of Home visibility. Show allocated and unallocated totals in Envelopes. Verify existing openings, backdated events, archived accounts, excluded accounts and overdrafts. Keep the original movements and identifiers. Extend read-only balance verification to assignments.
 2. Recheck opening corrections, account deletion, budget inclusion changes, income creation, reduction, account change and deletion. Check both the receiving balance and unallocated funds before deleting an eligible receipt. Preserve existing independent allocations.
 3. Handle transfers across the budget boundary, fees without a category (D311), reversals and [reconciliation](BUSINESS_LOGIC.md#voluntary-reconciliation) with “После корректировки” (D317). Show which funds cover a decrease. Require full coverage for a reconciliation shortfall.
 
-**Check.** A decrease of 500 RUB with 200 RUB unallocated requires the owner to supply the other 300 RUB from envelopes. A transfer between eligible accounts preserves assignments. Its fee counts once. Use controlled fixtures for funded states and repeat through the UI after block 5.
+**Check.** A reconciliation decrease of 500 RUB with 200 RUB unallocated requires the owner to supply the other 300 RUB from envelopes. A transfer between eligible accounts preserves assignments. Its fee counts once. Use controlled fixtures for funded states and repeat through the UI after block 5.
 
 ### 4. Single expenses and deficit coverage
 
@@ -212,8 +216,8 @@ Branch `feat/0.3.0-split-purchases`. Review [split entry](UI_UX.md#split-purchas
 
 | When | Open question for the owner |
 | --- | --- |
-| Before block 3 | How should a negative total across eligible accounts carried from 0.2.0 be represented before any envelope exists? Agree on the same case for a new overdraft. Preserve the actual debt and reconcile D160 with D277 and D338. |
-| Before block 3 | Which parts of the [mixed transfer story](USER_STORIES.md#us-09--move-money-between-accounts) need outside-budget savings assignments in 0.3.0? The dedicated savings work is scheduled for 0.5.0. Confirm the boundary before designing transfer storage. |
+| Before storage design | Preserve negative balances on upgrade. Allocation is blocked until ordinary overdrafts are cleared. Confirm the accounting representation of a negative aggregate before the first envelope exists. |
+| Stage 3.4 | Define how to reconcile and clear an uncovered outbound transfer while preserving assignments and nonnegative free funds (D387). |
 | Before block 5 | What supplies the outstanding amounts and due dates for required-payment fill (D123) before monthly planning and recurring schedules ship? Review a minimal dated payment input versus connecting autofill when those records exist. Keep manual allocation available without a plan. |
 | Before block 7 | When two lines use one envelope, how much of their shared deficit coverage should be reversed on deleting just one line? Agree on a worked example before storing the relationship (D44, D131). |
 
@@ -263,3 +267,16 @@ Branch `feat/0.3.0-split-purchases`. Review [split entry](UI_UX.md#split-purchas
 - During each block, design the tables, indexes, migrations and module boundaries for its use cases. Keep [future schema questions](DATABASE.md#open-questions-for-future-releases) separate from current needs.
 - Review the provisional choice of Manrope on working screens (D231). Fredoka 700 is agreed for the wordmark. Treat Sign-in artwork as provisional. Prepare usable assets from the approved previews.
 - Before server deployment, choose the VPS provider, domain, scheduling mechanism and backup destination. Document secrets handling, restoration and rollback without publishing credentials.
+
+### Stage 3.4 scope review
+
+The owner approved the transition in D391–D394. Work on `refactor/0.3.0-envelope-categories` before resuming the rest of block 3.
+
+1. R.1 — unify envelope and expense purposes.
+2. R.2 — approve card counts, child editing and spending details.
+3. R.3 — approve purpose search and full purchase coverage.
+4. R.4 — rehearse historical mapping on a copy only.
+5. R.5 — connect envelope children, search and the minimum funding journal.
+6. R.6 — integrate posting, correction, history and navigation.
+7. R.7 — review behavior and acceptance with the owner.
+8. R.8 — prepare the pull request after acceptance.

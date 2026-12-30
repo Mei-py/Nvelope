@@ -1,20 +1,21 @@
-"""Exercise the envelope editor, details, linked categories and lifecycle actions."""
+"""Exercise the envelope editor, details, subcategories and lifecycle actions."""
 
 import os
-from datetime import date
+from datetime import date, time
 from decimal import Decimal
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
+from uuid import uuid4
 
 import pytest
 from django.urls import reverse
 from playwright.sync_api import expect, sync_playwright
 
 from access.services import create_user
-from categories.models import SpendingType
-from categories.services import create_category
+from accounts.services import create_account, new_creation_key
 from envelopes import history
 from envelopes.services import EnvelopeDraft, create_envelope
+from transactions.services import post_expense
 
 pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True)]
 SCREENS = pytest.mark.parametrize(
@@ -29,28 +30,45 @@ WARNING = "В избранном уже 6 конвертов. Сначала с�
 def editor_page(live_server, request, settings, client):
     owner = create_user("envelope_editor_example")
     client.force_login(owner)
-    # Link scenarios use two envelopes. Numeric parameters seed favorite slots.
-    if getattr(request, "param", None) in ("links", "linked"):
+    if getattr(request, "param", None) in ("linked", "used"):
         for revision, name in enumerate(("Продукты", "Досуг")):
             envelope = create_envelope(
                 owner,
                 revision=revision,
                 draft=EnvelopeDraft(
-                    name=name, envelope_type="everyday", icon_id="food-cart", color_id="17"
+                    name=name,
+                    envelope_type="everyday",
+                    icon_id="food-cart",
+                    color_id="17",
+                    subcategories=[
+                        dict(name=label, icon_id="food-basket", archived=False)
+                        for label in ("Рынки", "Доставка", "Супермаркеты")
+                    ],
                 ),
             )
-        parent = create_category(
-            owner,
-            revision=2,
-            name="Питание",
-            icon_id="food-basket",
-            color_id="17",
-            spending_type=SpendingType.EVERYDAY,
-            envelope_choice=str(envelope.pk) if request.param == "linked" else "",
-        )
-        for revision, name in enumerate(("Рынки", "Кафе и рестораны"), 3):
-            create_category(
-                owner, revision=revision, name=name, icon_id="food-dining", parent_id=parent.pk
+        if request.param == "used":
+            account = create_account(
+                owner,
+                revision=2,
+                name="Карта",
+                account_type="debit",
+                icon_id="finance-card",
+                color_id="18",
+                opening_amount=100,
+                opening_date=date(2020, 1, 1),
+                creation_key=new_creation_key(),
+            )
+            post_expense(
+                owner,
+                revision=3,
+                account_id=account.pk,
+                envelope_id=envelope.pk,
+                subcategory_id=envelope.subcategories.get(name="Рынки").pk,
+                use_free=True,
+                amount="12.01",
+                effective_date=date(2025, 2, 1),
+                effective_time=time(10),
+                submission_key=uuid4(),
             )
     elif hasattr(request, "param"):
         names = ("Ипотека", "ЖКХ", "Продукты", "Кафе и рестораны", "Подарки", "Такси", "Здоровье")
@@ -141,10 +159,10 @@ def test_history_period_filters_and_reopen(editor_page, width, theme):
     trigger.press("Enter")
     expect(kind).to_be_focused()
     kind.select_option("expense")
-    child_id = category.select_option(label="↳ Рынки")[0]
+    child_id = category.select_option(label="Рынки")[0]
     check_dialog(filters)
     capture(page, "history-filters")
-    chosen = {"type": "expense", "category": child_id}
+    chosen = {"type": "expense", "subcategory": child_id}
     request(filters.get_by_role("button", name="Применить"), month="2026-03", **chosen)
     expect(trigger).to_be_focused()
     expect(empty).to_have_text("По этим фильтрам движений нет")
@@ -237,101 +255,122 @@ def test_history_retry_and_short_window(editor_page):
 
 
 @SCREENS
-@pytest.mark.parametrize("editor_page", ["links"], indirect=True)
-def test_link_categories_and_reassign_in_settings(editor_page, live_server, width, theme):
+@pytest.mark.parametrize("editor_page", ["linked"], indirect=True)
+def test_edit_subcategories_and_monthly_cells(editor_page, width, theme):
     page = editor_page
     configure(page, width, theme)
-    page.locator(CARD).filter(has_text="Продукты").locator("[data-open-envelope]").click()
-    page.locator("#envelope-details [data-edit]").click()
+    card = page.locator(CARD).first
+    expect(card.locator("[data-subcategory-count]")).to_have_text("3 категории")
+    card.locator("[data-open-envelope]").click()
+    details = page.locator("#envelope-details")
+    cells = details.locator(".subcategory-row")
+    expect(cells).to_have_count(3)
+    expect(cells.locator("b")).to_have_text(["0 ₽"] * 3)
+    boxes = [cell.bounding_box() for cell in cells.all()]
+    for a, b in zip(boxes, boxes[1:], strict=False):
+        if width > 760:
+            assert b["x"] - a["x"] - a["width"] >= 11
+        else:
+            assert b["y"] >= a["y"] + a["height"] - 1
+    capture(page, "child-details")
     editor = page.locator("#envelope-editor")
-    editor.locator("#envelope-categories").click()
-    picker = page.locator("#envelope-category-picker")
-    expect(picker).to_be_visible()
-    picker.get_by_role("checkbox", name="Питание", exact=True).click()
-    market = picker.get_by_role("checkbox", name="Рынки", exact=True)
-    expect(market).to_be_checked()
-    picker.get_by_role("checkbox", name="Кафе и рестораны", exact=True).click()
-    check_dialog(picker)
-    capture(page, "links")
-    picker.get_by_role("button", name="Применить").click()
+    add = details.locator("[data-child-add]")
+    add.press("Enter")
+    name = details.locator("#subcategory-name")
+    expect(name).to_be_focused()
+    name.fill("рынки")
+    choose_icon(details.locator("[data-child-picker]"))
+    apply = details.locator("[data-child-apply]")
+    expect(apply).to_be_disabled()
+    name.fill("Выпечка")
+    check_dialog(details)
+    left = name.bounding_box()
+    right = details.locator("[data-child-picker] .icon-trigger").bounding_box()
+    if width >= 621:
+        assert abs(left["y"] - right["y"]) <= 1
+        assert right["x"] >= left["x"] + left["width"] + 11
+    else:
+        assert right["y"] > left["y"] + left["height"]
+    capture(page, "child-add")
+    apply.click()
+    expect(cells).to_have_count(4)
+    expect(cells.filter(has_text="Выпечка").locator("b")).to_have_text("0 ₽")
+    expect(details).to_be_visible()
+    expect(editor).to_be_hidden()
+    expect(card.locator("[data-subcategory-count]")).to_have_text("4 категории")
+    details.locator("[data-edit]").click()
+    expect(editor).to_be_visible()
+    expect(editor.locator("[data-child-add]")).to_be_hidden()
+    row = editor.locator(".subcategory-row")
+    expect(row.filter(has_text="Выпечка")).to_be_visible()
+    row.filter(has_text="Рынки").click()
+    editor.locator("#subcategory-name").fill("Фермеры")
+    editor.locator("[data-child-apply]").click()
+    row.filter(has_text="Доставка").click()
+    editor.locator("[data-child-delete]").click()
+    expect(editor.locator("[data-subcategory-count]")).to_have_text("3 категории")
     with page.expect_navigation():
         editor.locator("[type=submit]").click()
-    page.goto(live_server.url + reverse("settings"))
-    edit = page.get_by_role("button", name="Редактировать категорию «Питание»", exact=True)
-    edit.click()
-    category = page.locator("#category-dialog")
-    field = category.locator("#category-envelope")
-    expect(field).to_contain_text("Продукты")
-    field.click()
-    choices = page.locator("#category-envelope-picker")
-    choices.get_by_text("Досуг", exact=True).click()
-    check_dialog(choices)
-    capture(page, "defaults")
-    choices.get_by_role("button", name="Выбрать").click()
-    save = category.locator("button[type=submit]")
-    save.click()
-    confirm = page.locator("#category-envelope-confirm")
-    expect(confirm).to_contain_text("Рынки")
-    check_dialog(confirm)
-    capture(page, "reassign")
-    confirm.get_by_role("button", name="Отмена").click()
-    expect(field).to_contain_text("Досуг")
-    save.click()
-    with page.expect_navigation():
-        confirm.get_by_role("button", name="Сменить конверт").click()
-    edit.click()
-    expect(field).to_contain_text("Досуг")
-    page.keyboard.press("Escape")
-    page.get_by_role("button", name="Редактировать подкатегорию «Кафе и рестораны»").click()
-    expect(field).to_contain_text("Без конверта")
-    field.click()
-    choices.get_by_role("searchbox").fill("Дос")
-    choices.locator('input[value="inherit"]').check()
-    choices.get_by_role("button", name="Выбрать").click()
-    expect(category.locator("#category-envelope-hint")).to_contain_text("Наследуется")
-    save.click()
-    expect(confirm).to_contain_text("Без конверта")
-    with page.expect_navigation():
-        confirm.get_by_role("button", name="Сменить конверт").click()
-    page.get_by_role("button", name="Редактировать подкатегорию «Кафе и рестораны»").click()
-    expect(field).to_contain_text("Досуг")
-    expect(category.locator("#category-envelope-hint")).to_contain_text("Наследуется")
+    card.locator("[data-open-envelope]").click()
+    expect(cells).to_have_count(3)
+    for label in ("Фермеры", "Выпечка", "Супермаркеты"):
+        expect(cells.filter(has_text=label)).to_have_count(1)
 
 
-@SCREENS
-@pytest.mark.parametrize("editor_page", ["linked"], indirect=True)
-def test_reassign_one_child_from_envelope_editor(editor_page, width, theme):
+@pytest.mark.parametrize("editor_page", [0], indirect=True)
+def test_first_subcategory_cancel_and_save_without_editing(editor_page):
     page = editor_page
-    configure(page, width, theme)
+    configure(page, 390, "dark")
     card = page.locator(CARD).filter(has_text="Продукты")
-    editor = page.locator("#envelope-editor")
-    picker = page.locator("#envelope-category-picker")
+    card.locator("[data-open-envelope]").click()
+    details = page.locator("#envelope-details")
+    add = details.locator("[data-child-add]")
+    name = details.locator("#subcategory-name")
+    add.click()
+    name.fill("Не сохранять")
+    details.locator("[data-child-cancel]").click()
+    expect(name).to_be_hidden()
+    expect(card.locator("[data-subcategory-count]")).to_be_hidden()
+    add.click()
+    expect(name).to_have_value("")
+    details.locator("[data-previous]").click()
+    expect(details.locator(".month output")).to_have_text("Март 2026")
+    name.fill("Пекарня")
+    expect(details.locator("[data-child-apply]")).to_be_disabled()
+    choose_icon(details.locator("[data-child-picker]"))
+    details.locator("[data-child-apply]").click()
+    expect(details.locator(".subcategory-row")).to_have_count(1)
+    expect(details.locator(".month output")).to_have_text("Март 2026")
+    details.get_by_role("button", name="Фильтры").click()
+    filters = page.locator("#envelope-history-filters")
+    expect(filters.get_by_label("Категория")).to_be_enabled()
+    expect(filters.locator("[name=subcategory] option").last).to_have_text("Пекарня")
+    page.reload()
+    expect(card.locator("[data-subcategory-count]")).to_have_text("1 категория")
+    card.locator("[data-open-envelope]").click()
+    expect(details.locator(".subcategory-row")).to_contain_text("Пекарня")
 
-    def open_links():
+
+@pytest.mark.parametrize("editor_page", ["used"], indirect=True)
+def test_archive_and_restore_used_child(editor_page):
+    page = editor_page
+    card = page.locator(CARD).filter(has_text="Досуг")
+    editor = page.locator("#envelope-editor")
+    for action, count in (("archive", 2), ("restore", 3)):
         card.locator("[data-open-envelope]").click()
         page.locator("#envelope-details [data-edit]").click()
-        editor.locator("#envelope-categories").click()
-
-    open_links()
-    search = picker.get_by_role("searchbox")
-    expect(search).to_be_focused()
-    search.fill("рынк")
-    child = picker.get_by_role("checkbox", name="Рынки")
-    child.check()
-    picker.get_by_role("button", name="Применить").click()
-    editor.locator("[type=submit]").click()
-    confirm = page.locator("#envelope-reassign")
-    expect(confirm).to_contain_text("Досуг")
-    expect(confirm).to_contain_text("Рынки")
-    expect(confirm).not_to_contain_text("Кафе")
-    check_dialog(confirm)
-    expect(page.locator("html")).to_have_attribute("data-theme", theme)
-    capture(page, "change")
-    with page.expect_navigation():
-        confirm.get_by_role("button", name="Сменить конверт").click()
-    open_links()
-    expect(child).to_be_checked()
-    expect(picker.get_by_role("checkbox", name="Кафе и рестораны")).not_to_be_checked()
+        row = editor.locator(".subcategory-row").filter(has_text="Рынки")
+        if action == "archive":
+            row.click()
+            expect(editor.locator("[data-child-delete]")).to_be_hidden()
+            editor.locator("[data-child-archive]").click()
+        else:
+            editor.locator("[data-child-archived]").click()
+            expect(row).to_contain_text("Восстановить")
+            row.click()
+        with page.expect_navigation():
+            editor.locator("[type=submit]").click()
+        expect(card.locator("[data-subcategory-count]")).to_have_text(f"{count} категории")
 
 
 def editor_styles(editor):
@@ -387,6 +426,7 @@ def test_grocery_envelope_acceptance(editor_page, width, theme):
     card = page.locator(CARD)
     expect(card).to_contain_text("Продукты")
     assert appearance(card) == preview
+    page.wait_for_load_state("domcontentloaded")
     card.locator("[data-open-envelope]").click()
     page.locator("#envelope-details [data-edit]").click()
     editor.locator("[name=description]").fill("Покупки на неделю")
@@ -447,7 +487,7 @@ def test_group_creation_preview_and_saved_details(editor_page, live_server, widt
     expect(kind).to_have_value("discretionary")
     if width == 390:
         kind.press("Tab")
-        expect(editor.locator(".icon-trigger")).to_be_focused()
+        expect(editor.locator("[data-child-add]")).to_be_focused()
     expect(name).to_have_value("")
     expect(editor.locator("[name=icon_id]")).to_have_value("")
     expect(editor.locator("[name=color_id]")).to_have_count(80)
@@ -486,6 +526,7 @@ def test_group_creation_preview_and_saved_details(editor_page, live_server, widt
     expect(card.locator(".envelope-star")).to_have_attribute("aria-pressed", "true")
     assert appearance(card) == initial
     assert page.url == url
+    page.wait_for_load_state("domcontentloaded")
     card.locator("[data-open-envelope]").press("Enter")
     details = page.locator("#envelope-details")
     check_dialog(details)
@@ -497,7 +538,11 @@ def test_group_creation_preview_and_saved_details(editor_page, live_server, widt
     expect(details.locator("[data-secondary-value]")).to_have_text("0 ₽")
     expect(details).to_contain_text("Движений пока нет")
     expect(details.get_by_role("button", name="В архив")).to_be_enabled()
-    for action in ("Пополнить", "Перераспределить", "Добавить расход"):
+    expect(details.get_by_role("link", name="Добавить расход")).to_have_attribute(
+        "href",
+        f"{reverse('transactions')}?expense_envelope={card.get_attribute('data-envelope-card')}",
+    )
+    for action in ("Пополнить", "Перераспределить"):
         expect(details.get_by_role("button", name=action)).to_be_disabled()
     capture(page, "details")
     details.locator("[data-edit]").click()
@@ -561,6 +606,7 @@ def test_edit_goal_cancel_then_confirm_type_change(editor_page, width, theme):
     expect(saved).to_contain_text("Медицина")
     expect(saved).to_contain_text("20 000,01 ₽")
     expect(original).to_have_count(0)
+    page.wait_for_load_state("domcontentloaded")
     saved.locator("[data-open-envelope]").click()
     expect(details.locator("[data-goal-progress]")).to_contain_text("0%")
     expect(page.locator(".toast:visible")).to_have_count(0)
@@ -692,7 +738,7 @@ def test_two_tabs_compete_for_last_slot_without_losing_draft(editor_page):
     expect(sixth).to_have_attribute("aria-pressed", "true")
     with other.expect_response(lambda response: response.status == 409):
         editor.locator("[type=submit]").click()
-    expect(editor.locator("[role=alert]")).to_be_visible()
+    expect(editor.locator(".modal-alert[role=alert]")).to_be_visible()
     expect(editor.locator("[name=name]")).to_have_value("Терапевт")
     page.reload()
     expect(page.locator(f"{STAR}[aria-pressed=true]")).to_have_count(6)
@@ -715,7 +761,7 @@ def test_ordinary_edit_survives_a_failed_request_and_saves_once(editor_page):
     page.route("**/envelopes/*/edit/", lambda route: route.abort(), times=1)
     save = editor.locator("[type=submit]")
     save.click()
-    expect(editor.locator("[role=alert]")).to_be_visible()
+    expect(editor.locator(".modal-alert[role=alert]")).to_be_visible()
     expect(editor.locator("[name=name]")).to_have_value("Врач")
     expect(editor.locator("[name=is_favorite]")).to_be_checked()
     expect(card).to_contain_text("Здоровье")

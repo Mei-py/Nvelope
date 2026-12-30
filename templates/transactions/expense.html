@@ -8,8 +8,45 @@
     </div>
     <div class="modal-body">
       <p role="status" hidden></p>
-      {% include "transactions/entry_amount.html" with kind="expense" account_label="Счёт списания" label="Категория" field_name="category_id" prompt="Все категории" search="Поиск категории" only %}
-      <button type="button" class="btn btn-secondary" data-create="category" hidden>Создать категорию</button>
+      {% include "transactions/entry_amount.html" with kind="expense" account_label="Счёт списания" only %}
+      <section class="expense-purpose" aria-labelledby="expense-purpose-title">
+        <h3 id="expense-purpose-title">Конверт</h3>
+        <button type="button" data-choice data-field-name="envelope_id" data-initial-value=""
+                aria-controls="expense-picker" aria-expanded="true" hidden></button>
+        <div id="expense-picker">
+          <input type="search" aria-label="Конверт или категория" placeholder="Конверт или категория" autocomplete="off">
+          <div class="expense-results"></div>
+          <p class="entry-empty" aria-live="polite" hidden>Ничего не найдено</p>
+          <button type="button" class="btn btn-secondary" data-create-envelope>＋ Создать конверт</button>
+        </div>
+        <button type="button" class="btn btn-secondary" data-add-child hidden>＋ Добавить категорию</button>
+        <div class="subcategory-box" data-child-draft hidden>
+          <div class="field">
+            <label for="expense-child-name">Название категории</label>
+            <span class="expense-field"><input id="expense-child-name" data-child-name maxlength="100" autocomplete="off"></span>
+          </div>
+          <div class="field">
+            <label for="{{ expense_child_icon.id_for_label }}">Иконка категории</label>
+            <div class="control">{{ expense_child_icon }}</div>
+          </div>
+          <p data-child-error role="alert" class="feedback-error" hidden></p>
+          <small>Категория сохранится вместе с расходом.</small>
+          <div class="subcategory-actions">
+            <button type="button" class="btn btn-secondary" data-child-cancel>Отмена</button>
+            <button type="button" class="btn" data-child-apply disabled>Добавить</button>
+          </div>
+        </div>
+      </section>
+      <section class="expense-funding" data-funding aria-live="polite" hidden>
+        <div class="funding-row" data-available><span></span><b></b></div>
+        <div class="funding-row" data-needed><span></span><b></b></div>
+        <label data-use-free hidden>
+          <input type="checkbox" name="use_free" value="1">
+          <span>Взять <b data-free-amount></b> из свободных</span>
+        </label>
+        <small data-funding-hint></small>
+        <a class="btn btn-secondary" data-review-funds href="{% url 'envelopes' %}" target="_blank" rel="noopener" hidden>К конвертам ↗</a>
+      </section>
       <button type="button" class="btn btn-secondary" data-create="account" hidden>Создать первый счёт</button>
       <a class="btn btn-secondary" href="{% url 'account_archive' %}" target="_blank" rel="noopener"
          data-restore-account hidden>Восстановить счёт ↗</a>
@@ -21,6 +58,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
           <div><span>Будет</span><strong data-projected>—</strong></div>
         </div>
+        <div class="expense-funding funding-row" data-envelope-after hidden><span></span><b></b></div>
       </div>
       <p id="expense-error" role="alert" tabindex="-1" hidden></p>
       <div class="expense-warning" hidden>

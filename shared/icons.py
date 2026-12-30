@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 from django import forms
+from django.templatetags.static import static
 
 
 def _read_groups() -> list[dict]:
@@ -18,7 +19,7 @@ class IconWidget(forms.Widget):
 
     class Media:
         js = ("shared/icon_picker.js",)
-        css = {"all": ("shared/controls.css", "shared/icon_picker.css")}
+        css = {"all": ("shared/controls.css", static("shared/icon_picker.css") + "?v=ui-030-3")}
 
     def get_context(self, name: str, value: object, attrs: dict | None) -> dict:
         context = super().get_context(name, value, attrs)

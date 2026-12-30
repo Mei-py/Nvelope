@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
-from django.db import connection
+from django.db import connection, transaction
 from django.db.migrations.exceptions import IrreversibleError
 from django.db.migrations.executor import MigrationExecutor
 from django.test import Client
@@ -272,7 +272,7 @@ def test_adjustment_changes_keep_original_review_and_do_not_affect_income(client
     apply_change(client, adjustment, delete(owner))
     check.refresh_from_db()
     assert check.voided_at and check.adjustment_id is None
-    with pytest.raises(IrreversibleError):
+    with pytest.raises(IrreversibleError), transaction.atomic():
         MigrationExecutor(connection).migrate([("accounts", "0005_archived_zero_balance")])
     assert "mismatches=0" in call_command("verify_balances")
     assert balances(owner) == [1000]
@@ -383,3 +383,152 @@ def test_archived_transfer_is_read_only_and_linked_rows_are_not_independent(clie
     data = edit(owner, source, 700, destination_id=target.pk)
     assert client.post(detail, data).status_code == 400
     assert balances(owner) == [0, 1950]
+
+
+def test_purchase_returns_only_linked_funds(client, owner, allocate):
+    from envelopes import funding
+    from envelopes.services import EnvelopeDraft, create_envelope
+
+    card = account(owner, opening=3000)
+    env = create_envelope(
+        owner,
+        revision=revision(owner),
+        draft=EnvelopeDraft(
+            name="Продукты", envelope_type="everyday", icon_id="food-cart", color_id="17"
+        ),
+    )
+    allocate(env, 500, day=DAY)
+    expense = post_expense(
+        owner, account_id=card.pk, envelope_id=env.pk, use_free=True, **entry(owner, 1500)
+    )
+    assert client.get(url(expense)).status_code == 200
+    assert funding.balance(env) == 0
+    assert funding.free_funds(owner.budget) == 1500
+    from envelopes.lifecycle import confirm_lifecycle, preview_lifecycle
+
+    def change(action):
+        params = dict(action=action, revision=revision(owner))
+        token = preview_lifecycle(owner, env.pk, **params).confirmation
+        confirm_lifecycle(owner, env.pk, **params, confirmation=token)
+
+    change("archive")
+    assert client.post(url(expense), delete(owner)).status_code == 400
+    assert funding.balance(env) == 0
+    change("restore")
+    allocate(env, 200, day=DAY)
+    apply_change(client, expense, edit(owner, card, 1200))
+    assert funding.balance(env) == 200
+    assert funding.free_funds(owner.budget) == 1600
+    apply_change(client, expense, delete(owner))
+    assert funding.balance(env) == 700
+    assert funding.free_funds(owner.budget) == 2300
+    assert balances(owner) == [3000]
+
+
+def test_mapping_requires_current_report_and_preserves_history(owner):
+    from io import StringIO
+
+    from django.core.management.base import CommandError
+
+    from categories.models import LegacyCategoryMap
+
+    card = account(owner)
+    root = category(owner)
+    purchase = entry(owner, 150)
+    row = post_expense(owner, account_id=card.pk, category_id=root.pk, **purchase)
+    report = StringIO()
+    call_command("map_expense_categories", budget=card.budget_id, stdout=report)
+    digest = report.getvalue().splitlines()[-1]
+    assert not LegacyCategoryMap.objects.exists()
+    with pytest.raises(CommandError):
+        call_command("map_expense_categories", budget=card.budget_id, apply="stale")
+    for _ in range(2):
+        call_command("map_expense_categories", budget=card.budget_id, apply=digest)
+    env = LegacyCategoryMap.objects.get(category=root).envelope
+    assert row.expense_lines.get().category_id == root.pk
+    assert not env.entries.exists()
+    assert balances(owner) == [850]
+    assert transaction_history(owner, DAY, DAY, purpose=f"envelope:{env.pk}").totals.spending == 150
+    assert post_expense(owner, account_id=card.pk, category_id=root.pk, **purchase) == row
+    with pytest.raises(ValidationError, match="выберите конверт"):
+        post_expense(owner, account_id=card.pk, category_id=root.pk, **entry(owner, 150))
+    from envelopes.services import EnvelopeDraft, edit_envelope
+
+    edit_envelope(
+        owner,
+        env.pk,
+        revision=revision(owner),
+        draft=EnvelopeDraft(
+            name="Еда", envelope_type=env.envelope_type, icon_id=env.icon_id, color_id=env.color_id
+        ),
+    )
+    for name in ("Продукты", "Еда"):
+        assert transaction_history(owner, DAY, DAY, search=name).totals.spending == 150
+    other = create_user("other_mapping")
+    LegacyCategoryMap.objects.create(category=category(other), envelope=env, reviewed_revision=0)
+    with pytest.raises(CommandError, match="Cross-budget"):
+        call_command("map_expense_categories", budget=other.budget.pk)
+
+
+def test_correction_uses_current_eligibility(client, owner):
+    from envelopes.funding import free_funds
+    from envelopes.services import EnvelopeDraft, create_envelope
+
+    card = account(owner)
+    env = create_envelope(
+        owner,
+        revision=revision(owner),
+        draft=EnvelopeDraft(
+            name="Продукты", envelope_type="everyday", icon_id="food-cart", color_id="17"
+        ),
+    )
+    expense = post_expense(
+        owner, account_id=card.pk, envelope_id=env.pk, use_free=True, **entry(owner, 100)
+    )
+    type(card).objects.filter(pk=card.pk).update(include_in_budget=False)
+    assert len(preview(client, expense, delete(owner))["balances"]) == 1
+    apply_change(client, expense, delete(owner))
+    assert free_funds(owner.budget) == 0
+
+
+def test_income_edit_protects_allocations(client, owner, allocate):
+    from envelopes.services import EnvelopeDraft, create_envelope
+
+    card = account(owner, opening=0)
+    income = post_income(owner, account_id=card.pk, **entry(owner, 1000))
+    env = create_envelope(
+        owner,
+        revision=revision(owner),
+        draft=EnvelopeDraft(
+            name="Продукты", envelope_type="everyday", icon_id="food-cart", color_id="17"
+        ),
+    )
+    allocate(env, 900, day=DAY)
+    assert client.post(url(income), edit(owner, card, "899.99")).status_code == 400
+    apply_change(client, income, edit(owner, card, 900))
+
+
+def test_rollback_preserves_excluded_purchase(owner):
+    from envelopes.services import EnvelopeDraft, create_envelope
+
+    card = account(owner)
+    card.include_in_budget = False
+    card.save(update_fields=["include_in_budget"])
+    env = create_envelope(
+        owner,
+        revision=revision(owner),
+        draft=EnvelopeDraft(
+            name="Продукты", envelope_type="everyday", icon_id="food-cart", color_id="17"
+        ),
+    )
+    expense = post_expense(owner, account_id=card.pk, envelope_id=env.pk, **entry(owner, 100))
+    executor = MigrationExecutor(connection)
+    try:
+        with pytest.raises(IrreversibleError, match="eligibility snapshots"):
+            executor.migrate([("transactions", "0003_reconciliation")])
+    finally:
+        MigrationExecutor(connection).migrate(executor.loader.graph.leaf_nodes())
+    line = expense.expense_lines.get()
+    assert line.outside_budget
+    assert not line.funding_events.exists()
+    call_command("verify_balances")

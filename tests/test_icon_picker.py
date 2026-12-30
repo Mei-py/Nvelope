@@ -47,7 +47,7 @@ def picker_html(theme):
 
 
 @pytest.mark.browser
-@pytest.mark.parametrize(("width", "columns"), [(1280, 8), (320, 5)])
+@pytest.mark.parametrize(("width", "columns"), [(1280, 8), (801, 8), (390, 5), (320, 5)])
 @pytest.mark.parametrize("theme", ["light", "dark"])
 def test_picker(live_server, request, width, columns, theme):
     with sync_playwright() as playwright:
@@ -78,6 +78,13 @@ def test_picker(live_server, request, width, columns, theme):
             expect(choices.nth(columns + 1)).to_be_focused()
             nav = dialog.locator(".icon-groups button")
             dropdown = dialog.locator("select")
+            section = nav.first if columns == 8 else dropdown
+            expect(section).to_have_css("font-size", "16px")
+            assert dialog.evaluate("el => el.scrollWidth <= el.clientWidth")
+            if columns == 8:
+                assert nav.evaluate_all(
+                    "items => items.every(el => el.scrollWidth <= el.clientWidth)"
+                )
             names = [g["name"] for g in GROUPS]
 
             def jump(index):

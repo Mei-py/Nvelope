@@ -1,39 +1,16 @@
 from urllib.parse import urljoin
-from uuid import uuid4
 
 import pytest
 from django.urls import reverse
-from django.utils import timezone
 from playwright.sync_api import expect, sync_playwright
 
 from access.services import create_user
-from categories.models import ExpenseCategory, IncomeSource, SpendingType
+from categories.models import IncomeSource
 
 
 @pytest.fixture
 def action_page(live_server, request, client, settings):
     owner = create_user("archive_browser_example")
-    root = ExpenseCategory.objects.create(
-        budget=owner.budget,
-        name="Дом",
-        icon_id="home-house",
-        color_id="18",
-        spending_type=SpendingType.EVERYDAY,
-    )
-    child = ExpenseCategory.objects.create(
-        budget=owner.budget,
-        name="Ремонт",
-        parent=root,
-        icon_id="finance-card",
-    )
-    earlier = ExpenseCategory.objects.create(
-        budget=owner.budget,
-        name="Посуда",
-        parent=root,
-        icon_id="finance-wallet",
-        archived_at=timezone.now(),
-        archive_batch=uuid4(),
-    )
     income = IncomeSource.objects.create(
         budget=owner.budget,
         name="Подработка",
@@ -50,7 +27,7 @@ def action_page(live_server, request, client, settings):
             page.context.add_cookies([cookie])
             page.goto(live_server.url + reverse("settings"))
             page.evaluate("document.fonts.ready")
-            yield page, root.pk, child.pk, earlier.pk, income.pk
+            yield page, income.pk
         finally:
             browser.close()
 
@@ -59,30 +36,30 @@ def action_dialog(page):
     return page.locator("#catalogue-action-dialog")
 
 
-def archive(page, source=False):
-    return page.locator("#income-archive" if source else "#category-archive")
+def archive(page):
+    return page.locator("#income-archive")
 
 
-def open_archive(page, source=False):
-    details = archive(page, source)
+def open_archive(page):
+    details = archive(page)
     if details.get_attribute("open") is None:
         details.locator("summary").click()
     expect(details).to_have_attribute("open", "")
     return details
 
 
-def archive_row(page, pk, *, source=False):
-    selector = "data-archived-source-id" if source else "data-archived-category-id"
-    return archive(page, source).locator(f"[{selector}='{pk}']")
+def archive_row(page, pk):
+    selector = "data-archived-source-id"
+    return archive(page).locator(f"[{selector}='{pk}']")
 
 
-def active_row(page, pk, *, source=False):
-    selector = "data-source-id" if source else "data-category-id"
+def active_row(page, pk):
+    selector = "data-source-id"
     return page.locator(f"[{selector}='{pk}']")
 
 
 def revision(page):
-    result = page.request.get(urljoin(page.url, reverse("category_create")))
+    result = page.request.get(urljoin(page.url, reverse("source_create")))
     assert result.status == 200
     return result.json()["revision"]
 
@@ -104,15 +81,6 @@ def submit_action(page, action, pk, label, *, status=200):
     return click_post(page, submit, action, pk, status=status)
 
 
-def open_category_edit(page, name, *, child=False):
-    label = ("Редактировать подкатегорию" if child else "Редактировать категорию") + f" «{name}»"
-    page.get_by_role("button", name=label, exact=True).click()
-    dialog = page.locator("#category-dialog")
-    expect(dialog).to_be_visible()
-    expect(dialog.locator("[name=name]")).to_have_value(name)
-    return dialog
-
-
 def open_source_edit(page, name):
     page.get_by_role("button", name=f"Редактировать источник «{name}»", exact=True).click()
     dialog = page.locator("#source-dialog")
@@ -121,34 +89,9 @@ def open_source_edit(page, name):
     return dialog
 
 
-def cancel_action(page):
-    dialog = action_dialog(page)
-    dialog.get_by_role("button", name="Отмена", exact=True).click()
-    expect(dialog).to_be_hidden()
-
-
-def create_conflict_category(page, name):
-    response = page.request.post(
-        urljoin(page.url, reverse("category_create")),
-        headers={
-            "X-CSRFToken": page.locator("#category-form [name=csrfmiddlewaretoken]").input_value()
-        },
-        form={
-            "kind": "root",
-            "revision": revision(page),
-            "name": name,
-            "icon_id": "home-house",
-            "color_id": "22",
-            "spending_type": "required",
-        },
-    )
-    assert response.status == 201
-    return response.json()["category_id"]
-
-
 @pytest.mark.browser
 @pytest.mark.parametrize("theme", ["light", "dark"])
-def test_category_footer_matches_home_actions(action_page, live_server, theme):
+def test_source_footer_matches_home_actions(action_page, live_server, theme):
     page, *_ = action_page
     if theme == "dark":
         with page.expect_response(live_server.url + reverse("set_theme")):
@@ -168,45 +111,29 @@ def test_category_footer_matches_home_actions(action_page, live_server, theme):
     expect(home.locator("[data-open-expense]")).to_have_css("border-radius", "30px")
     primary = appearance(home.locator("[data-open-expense]"))
     secondary = appearance(home.locator("[data-open-income]"))
-    disabled = appearance(home.get_by_role("button", name="Распределить"))
 
     page.goto(live_server.url + reverse("settings"))
     expect(page.locator(".settings-profile-actions")).to_have_css("gap", "8px")
-    editor = open_category_edit(page, "Дом")
+    editor = open_source_edit(page, "Подработка")
     expect(editor.locator(".category-name .control")).to_have_css("margin-top", "6px")
     expect(editor.locator(".category-fields")).to_have_css("row-gap", "12px")
     footer = editor.locator(".modal-footer")
     actions = footer.get_by_role("button")
-    expect(actions).to_have_text(["В архив", "Удалить", "Отмена", "Сохранить"])
-    expect(actions.nth(1)).to_be_disabled()
-    hint = footer.locator("[data-delete-hint]")
-    expect(hint).to_be_visible()
+    expect(actions).to_have_text(["В архив", "Отмена", "Сохранить"])
     for width in (1366, 620, 390, 365, 320):
         page.set_viewport_size({"width": width, "height": 768})
-        assert [appearance(button) for button in actions.all()] == [
-            secondary,
-            disabled,
-            secondary,
-            primary,
-        ]
+        assert [appearance(button) for button in actions.all()] == [secondary, secondary, primary]
         assert editor.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
         expect(footer).to_be_in_viewport(ratio=0.99)
         boxes = [button.bounding_box() for button in actions.all()]
         assert all(box["height"] == 44 for box in boxes)
-        for left, right in (boxes[:2], boxes[2:]):
-            assert left["y"] == right["y"]
-            assert right["x"] - left["x"] - left["width"] == pytest.approx(8, abs=1)
+        left, right = boxes[-2:]
+        assert left["y"] == right["y"]
+        assert right["x"] - left["x"] - left["width"] == pytest.approx(8, abs=1)
         if width == 1366:
             assert all(box["width"] == 132 for box in boxes)
             assert boxes[0]["y"] == boxes[2]["y"]
-            assert boxes[1]["x"] + boxes[1]["width"] < boxes[2]["x"]
-            assert hint.bounding_box()["y"] >= boxes[0]["y"] + boxes[0]["height"]
-        else:
-            note = hint.bounding_box()
-            assert all(box["width"] == pytest.approx((note["width"] - 8) / 2) for box in boxes)
-            assert note["y"] - boxes[0]["y"] - boxes[0]["height"] == pytest.approx(8)
-            assert boxes[2]["y"] - note["y"] - note["height"] == pytest.approx(8)
-            assert actions.evaluate_all("nodes => nodes.every(n => n.scrollWidth <= n.clientWidth)")
+            assert boxes[0]["x"] + boxes[0]["width"] < boxes[1]["x"]
 
     page.set_viewport_size({"width": 427, "height": 240})
     for control in (editor.locator("[name=name]"), actions.last, actions.first):
@@ -215,101 +142,9 @@ def test_category_footer_matches_home_actions(action_page, live_server, theme):
 
 
 @pytest.mark.browser
-def test_branch_archive_confirm_cancel_dirty_restore_conflicts_and_delete(action_page):
-    page, root, child, earlier, _ = action_page
-    expect(archive(page).locator("summary")).to_contain_text("Архив (1)")
-    before = revision(page)
-    editor = open_category_edit(page, "Дом")
-    expect(editor.locator('[data-category-action="delete"]')).to_be_disabled()
-    editor.locator("[name=name]").fill("Черновик дома")
-    editor.locator('[data-category-action="archive"]').click()
-    discard = page.locator("#discard-dialog")
-    expect(discard).to_be_visible()
-    discard.locator("[value=cancel]").click()
-    expect(editor).to_be_visible()
-    expect(editor.locator("[name=name]")).to_have_value("Черновик дома")
-    assert revision(page) == before
-
-    editor.locator('[data-category-action="archive"]').click()
-    expect(discard).to_be_visible()
-    click_post(page, discard.locator("[value=confirm]"), "category_archive", root)
-    dialog = action_dialog(page)
-    expect(dialog).to_be_visible()
-    expect(dialog).to_contain_text("Дом")
-    expect(dialog).to_contain_text("Ремонт")
-    expect(dialog).not_to_contain_text("Черновик дома")
-    cancel_action(page)
-    assert revision(page) == before
-    if editor.is_visible():
-        editor.get_by_role("button", name="Отмена", exact=True).click()
-        expect(editor).to_be_hidden()
-
-    editor = open_category_edit(page, "Дом")
-    click_post(page, editor.locator('[data-category-action="archive"]'), "category_archive", root)
-    expect(dialog).to_be_visible()
-    submit_action(page, "category_archive", root, "В архив")
-    expect(active_row(page, root)).to_have_count(0)
-    expect(active_row(page, child)).to_have_count(0)
-    expect(archive(page).locator("summary")).to_contain_text("Архив (3)")
-    open_archive(page)
-    expect(archive_row(page, root)).to_be_visible()
-    expect(archive_row(page, child)).to_be_visible()
-    expect(archive_row(page, earlier)).to_be_visible()
-    expect(
-        archive_row(page, child).get_by_role("button", name="Восстановить «Ремонт»")
-    ).to_be_disabled()
-    expect(archive_row(page, root).get_by_role("button", name="Удалить «Дом»")).to_be_disabled()
-
-    create_conflict_category(page, "Дом")
-    create_conflict_category(page, "Ремонт")
-    page.reload()
-    open_archive(page)
-    before = revision(page)
-    click_post(
-        page,
-        archive_row(page, root).get_by_role("button", name="Восстановить «Дом»"),
-        "category_restore",
-        root,
-        status=422,
-    )
-    expect(dialog).to_be_visible()
-    root_name = dialog.locator(f'[name="names.{root}"]')
-    child_name = dialog.locator(f'[name="names.{child}"]')
-    expect(root_name).to_be_visible()
-    expect(child_name).to_be_visible()
-    root_name.fill("Новый дом")
-    child_name.fill("Ремонт дома")
-    submit_action(page, "category_restore", root, "Продолжить")
-    expect(dialog).to_contain_text("Новый дом")
-    expect(dialog).to_contain_text("Ремонт дома")
-    assert revision(page) == before
-    submit_action(page, "category_restore", root, "Восстановить")
-    expect(active_row(page, root)).to_contain_text("Новый дом")
-    expect(active_row(page, child)).to_contain_text("Ремонт дома")
-    expect(archive(page).locator("summary")).to_contain_text("Архив (1)")
-    open_archive(page)
-    expect(archive_row(page, earlier)).to_be_visible()
-    expect(
-        archive_row(page, earlier).get_by_role("button", name="Восстановить «Посуда»")
-    ).to_be_enabled()
-    click_post(
-        page,
-        archive_row(page, earlier).get_by_role("button", name="Удалить «Посуда»"),
-        "category_delete",
-        earlier,
-    )
-    expect(dialog).to_contain_text("Посуда")
-    submit_action(page, "category_delete", earlier, "Удалить")
-    expect(archive(page).locator("summary")).to_contain_text("Архив (0)")
-    expect(archive_row(page, earlier)).to_have_count(0)
-    expect(active_row(page, root)).to_be_visible()
-    expect(active_row(page, child)).to_be_visible()
-
-
-@pytest.mark.browser
 def test_source_archive_restore_and_mobile_archive_controls(action_page):
-    page, root, child, earlier, income = action_page
-    row = active_row(page, income, source=True)
+    page, income = action_page
+    row = active_row(page, income)
     light_gradient = row.locator(".catalogue-icon").evaluate(
         "el => getComputedStyle(el).backgroundImage"
     )
@@ -318,11 +153,10 @@ def test_source_archive_restore_and_mobile_archive_controls(action_page):
     click_post(page, editor.locator('[data-source-action="archive"]'), "source_archive", income)
     expect(action_dialog(page)).to_contain_text("Подработка")
     submit_action(page, "source_archive", income, "В архив")
-    expect(active_row(page, income, source=True)).to_have_count(0)
-    expect(archive(page, True).locator("summary")).to_contain_text("Архив (1)")
+    expect(active_row(page, income)).to_have_count(0)
+    expect(archive(page).locator("summary")).to_contain_text("Архив (1)")
     open_archive(page)
-    open_archive(page, True)
-    source_row = archive_row(page, income, source=True)
+    source_row = archive_row(page, income)
     expect(source_row).to_be_visible()
     expect(source_row.locator("button")).to_have_count(1)
     assert (
@@ -335,14 +169,12 @@ def test_source_archive_restore_and_mobile_archive_controls(action_page):
         for width in (320, 390):
             page.set_viewport_size({"width": width, "height": 844})
             overflow = page.locator(
-                "html, .settings-grid, .settings-grid .card, #category-archive, #income-archive"
+                "html, .settings-grid, .settings-grid .card, #income-archive"
             ).evaluate_all(
                 "elements => elements.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className || el.tagName)"
             )
             assert not overflow, (theme, width, overflow)
-            for button in page.locator(
-                "#category-archive button:visible, #income-archive button:visible"
-            ).all():
+            for button in page.locator("#income-archive button:visible").all():
                 box = button.bounding_box()
                 assert box["height"] >= 43, (theme, width, box)
     click_post(
@@ -356,22 +188,18 @@ def test_source_archive_restore_and_mobile_archive_controls(action_page):
     assert dialog.evaluate("node => node.scrollWidth <= node.clientWidth + 1")
     expect(dialog.locator('button[type="submit"]')).to_be_in_viewport()
     submit_action(page, "source_restore", income, "Восстановить")
-    restored = active_row(page, income, source=True)
+    restored = active_row(page, income)
     expect(restored).to_be_visible()
     assert (
         restored.locator(".catalogue-icon").evaluate("el => getComputedStyle(el).backgroundImage")
         == light_gradient
     )
-    expect(archive(page, True).locator("summary")).to_contain_text("Архив (0)")
-    expect(active_row(page, root)).to_be_visible()
-    expect(active_row(page, child)).to_be_visible()
-    open_archive(page)
-    expect(archive_row(page, earlier)).to_be_visible()
+    expect(archive(page).locator("summary")).to_contain_text("Архив (0)")
 
 
 @pytest.mark.browser
 def test_uncertain_confirm_response_is_never_replayed(action_page):
-    page, _, _, _, income = action_page
+    page, income = action_page
     editor = open_source_edit(page, "Подработка")
     click_post(page, editor.locator('[data-source-action="archive"]'), "source_archive", income)
     dialog = action_dialog(page)
@@ -396,7 +224,7 @@ def test_uncertain_confirm_response_is_never_replayed(action_page):
     assert int(revision(page)) == before + 1
     page.unroute(url, lose_response)
     page.reload()
-    expect(active_row(page, income, source=True)).to_have_count(0)
-    expect(archive(page, True).locator("summary")).to_contain_text("Архив (1)")
-    open_archive(page, True)
-    expect(archive_row(page, income, source=True)).to_be_visible()
+    expect(active_row(page, income)).to_have_count(0)
+    expect(archive(page).locator("summary")).to_contain_text("Архив (1)")
+    open_archive(page)
+    expect(archive_row(page, income)).to_be_visible()

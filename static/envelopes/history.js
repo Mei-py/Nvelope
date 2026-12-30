@@ -12,8 +12,9 @@ function setupEnvelopeHistory(details, request, rub) {
   const trigger = find('[aria-controls="envelope-history-filters"]');
   const dialog = document.getElementById(trigger.getAttribute("aria-controls"));
   const type = dialog.querySelector("[name=type]");
-  const category = dialog.querySelector("[name=category]");
+  const subcategory = dialog.querySelector("[name=subcategory]");
   const types = new Map([...type.options].map(option => [option.value, option.textContent]));
+  const summary = find("[data-month-subcategories]");
   const results = find("[data-history-results]");
   const list = find(".envelope-movements");
   const empty = find(".envelope-empty");
@@ -78,6 +79,18 @@ function setupEnvelopeHistory(details, request, rub) {
     } else {
       message(emptyTitle, emptyHint);
     }
+    summary.hidden = !data.subcategories.length && !summary.querySelector("[data-child-add]");
+    summary.querySelector("ul").hidden = !data.subcategories.length;
+    find("[data-spent-label]").hidden = !data.subcategories.length;
+    summary.style.cssText = find(".envelope-icon").style.cssText;
+    find("[data-spent-label]").textContent = "Потрачено за " + data.month_name;
+    summary.querySelector("ul").replaceChildren(...data.subcategories.map(child => {
+      const item = subcategoryRow(child, "li");
+      const amount = document.createElement("b");
+      amount.textContent = rub(child.spent);
+      item.append(amount);
+      return item;
+    }));
     setPeriod(data);
     if (!envelope.target_amount) {
       find("[data-secondary-label]").textContent = "Потрачено за " + data.month_name;
@@ -91,8 +104,8 @@ function setupEnvelopeHistory(details, request, rub) {
     const {signal} = controller;
     const params = new URLSearchParams({month: selected});
     if (filters.type) params.set("type", filters.type);
-    if (filters.category) params.set("category", filters.category);
-    const filtered = Boolean(filters.type || filters.category);
+    if (filters.subcategory) params.set("subcategory", filters.subcategory);
+    const filtered = Boolean(filters.type || filters.subcategory);
     trigger.classList.toggle("is-active", filtered);
     trigger.setAttribute("aria-description", filtered ? "Фильтры применены" : "");
     results.setAttribute("aria-busy", "true");
@@ -116,8 +129,8 @@ function setupEnvelopeHistory(details, request, rub) {
   previous.addEventListener("click", () => load(period.previous_month));
   next.addEventListener("click", () => load(period.next_month));
   trigger.addEventListener("click", () => {
-    type.value = filters.type;
-    category.value = filters.category;
+    type.value = filters.type || "";
+    subcategory.value = filters.subcategory || "";
     dialog.showModal();
     dialog.querySelector(".modal-body").scrollTop = 0;
   });
@@ -128,15 +141,24 @@ function setupEnvelopeHistory(details, request, rub) {
   }
   dialog.addEventListener("submit", event => {
     event.preventDefault();
-    apply({type: type.value, category: category.value});
+    apply({type: type.value, subcategory: subcategory.value});
   });
   dialog.querySelector("[data-reset]").addEventListener("click", () => apply({}));
   details.addEventListener("close", () => {
     if (!details.open) controller?.abort();
   });
 
-  return current => {
+  return (current, refresh = false) => {
     envelope = current;
+    if (!refresh) {
+      summary.hidden = !summary.querySelector("[data-child-add]");
+      summary.querySelector("ul").hidden = true;
+      find("[data-spent-label]").hidden = true;
+    }
+    subcategory.replaceChildren(subcategory.options[0], ...current.subcategories.map(child =>
+      new Option(child.name + (child.archived ? " · В архиве" : ""), child.id)));
+    subcategory.disabled = !current.subcategories.length;
+    if (refresh) return load(period.month);
     filters = {};
     setPeriod(initial);
     message("Загружаем историю…");

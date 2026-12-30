@@ -12,6 +12,8 @@ from access.services import create_user
 from accounts.selectors import account_overview
 from accounts.services import create_account, new_creation_key
 from categories.models import SpendingType
+from envelopes.models import EnvelopeType
+from envelopes.services import EnvelopeDraft, create_envelope
 from transactions.services import post_expense, post_income
 from transactions.transfers import post_transfer
 
@@ -271,9 +273,23 @@ def test_home_actions_and_warnings(two_accounts, home_page, expected_gap, expect
         expect(image).to_have_css("clip-path", "inset(0px 0px 0px 1%)")
 
 
+@pytest.fixture
+def groceries(owner, account):
+    return create_envelope(
+        owner,
+        revision=account.budget.revision,
+        draft=EnvelopeDraft(
+            name="Продукты",
+            icon_id="home-house",
+            color_id="01",
+            envelope_type=EnvelopeType.EVERYDAY,
+        ),
+    )
+
+
 @pytest.mark.browser
 @pytest.mark.parametrize("home_page", ["mobile", "desktop"], indirect=True)
-def test_home_refresh_details_and_month_navigation(account, home_page):
+def test_home_refresh_details_and_month_navigation(groceries, home_page):
     page = home_page
     page.goto(page.url + "?month=2023-12")
     page.get_by_label("Следующий месяц", exact=True).click()
@@ -290,11 +306,12 @@ def test_home_refresh_details_and_month_navigation(account, home_page):
     page.locator("[data-open-expense]").first.click()
     dialog = page.locator("#expense-dialog")
     dialog.locator("[name=amount]").fill("125")
-    dialog.get_by_role("button", name="Продукты", exact=True).click()
+    dialog.locator(".expense-results button").first.click()
     dialog.get_by_role("button", name="Доп. настройки").click()
     dialog.locator("[name=effective_date]").fill("2024-01-03")
     dialog.locator("[name=effective_time]").fill("11:30")
     dialog.locator("[name=comment]").fill("Обед")
+    dialog.locator("[name=use_free]").check()
     dialog.get_by_role("button", name="Сохранить", exact=True).click()
     expect(page.locator("[data-home-spending]")).to_contain_text("125")
     expect(page.locator("[data-home-difference]")).to_contain_text("75")

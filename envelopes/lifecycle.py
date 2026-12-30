@@ -26,22 +26,31 @@ _DELETE_BLOCKED = "Конверт используется. Вместо уда�
 
 
 def current_balance(envelope: Envelope) -> Decimal:
-    # Block 3 will provide this from the allocation ledger, never from a target.
-    return Decimal("0.00")
+    from .funding import balance
+
+    return balance(envelope)
 
 
 def has_history(envelope: Envelope) -> bool:
-    # Funding and plan references arrive in later blocks. Versions are technical.
-    return False
+    return (
+        envelope.entries.exists()
+        or envelope.expense_lines.exists()
+        or envelope.legacy_category_maps.exists()
+    )
+
+
+def deletion_reason(envelope: Envelope) -> str:
+    if envelope.archived_at is not None or current_balance(envelope) or has_history(envelope):
+        return _DELETE_BLOCKED
+    if envelope.subcategories.exists():
+        return "Сначала удалите категории, включая архивные, или перенесите конверт в архив."
+    if envelope.default_categories.exists():
+        return "Конверт связан с прежними категориями. Вместо удаления перенесите его в архив."
+    return ""
 
 
 def can_delete(envelope: Envelope) -> bool:
-    return (
-        envelope.archived_at is None
-        and not current_balance(envelope)
-        and not has_history(envelope)
-        and not envelope.default_categories.exists()
-    )
+    return not deletion_reason(envelope)
 
 
 @dataclass(frozen=True)

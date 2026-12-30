@@ -1,6 +1,7 @@
 """Monthly envelope movements, independent of cash account history."""
 
 import re
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -12,6 +13,7 @@ from django.utils.formats import date_format
 from shared.months import month_navigation
 
 from .models import Envelope
+from .subcategories import child_details
 
 HISTORY_TYPES = (
     ("allocation", "Пополнение"),
@@ -27,6 +29,7 @@ class Movement:
     title: str
     amount: Decimal
     category_id: int | None = None
+    subcategory_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -37,9 +40,9 @@ class MonthHistory:
 
 
 def read_month(envelope: Envelope, first: date) -> MonthHistory:
-    # Block 3 introduces the funding journal. Category defaults and past account
-    # debits cannot establish which envelope funded a particular purchase.
-    return MonthHistory()
+    from .funding import read_month as funded_history
+
+    return funded_history(envelope, first)
 
 
 def _category_ids(envelope: Envelope, value: str) -> set[int]:
@@ -56,19 +59,37 @@ def _category_ids(envelope: Envelope, value: str) -> set[int]:
     return ids
 
 
-def movement_history(envelope: Envelope, first: date, *, kind: str, category: str) -> dict:
+def movement_history(
+    envelope: Envelope, first: date, *, kind: str, category: str = "", subcategory: str = ""
+) -> dict:
     if kind and kind not in dict(HISTORY_TYPES):
+        raise Http404
+    children = list(envelope.subcategories.order_by("name", "pk"))
+    if subcategory and (category or subcategory not in {str(row.pk) for row in children}):
         raise Http404
     ids = _category_ids(envelope, category) if category else None
     month = read_month(envelope, first)
+    spending = defaultdict(Decimal)
+    for row in month.movements:
+        if row.type == "expense" and row.subcategory_id is not None:
+            spending[row.subcategory_id] -= row.amount
     return {
         **month_navigation(first),
         "month_name": date_format(first, "F").lower(),
         "spent": month.spent,
-        "opening_balance": None if kind or category else month.opening_balance or None,
+        "opening_balance": None
+        if kind or category or subcategory
+        else month.opening_balance or None,
+        "subcategories": [
+            {**child_details(child), "spent": spending.get(child.pk, Decimal("0.00"))}
+            for child in children
+            if not child.archived_at or child.pk in spending
+        ],
         "movements": [
             {"date": row.date, "type": row.type, "title": row.title, "amount": row.amount}
             for row in month.movements
-            if (not kind or row.type == kind) and (ids is None or row.category_id in ids)
+            if (not kind or row.type == kind)
+            and (ids is None or row.category_id in ids)
+            and (not subcategory or row.subcategory_id == int(subcategory))
         ],
     }

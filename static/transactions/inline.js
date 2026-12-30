@@ -94,8 +94,7 @@
         },
       });
     }
-    const items = detail.kind === "category" ? detail.draft.categories : detail.draft.sources;
-    return openEditor(detail.kind, parent, {...detail, items});
+    return openEditor(detail.kind, parent, {...detail, items: detail.draft.sources});
   }
 
   document.addEventListener("expense:create", ({detail}) => {

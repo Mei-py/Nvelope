@@ -9,7 +9,8 @@ from django.utils.html import strip_tags
 from playwright.sync_api import expect, sync_playwright
 
 from access.services import create_user
-from categories.models import ExpenseCategory, IncomeSource, SpendingType
+from categories.models import ExpenseCategory, IncomeSource, LegacyCategoryMap, SpendingType
+from envelopes.services import EnvelopeDraft, create_envelope
 from shared.icons import ICONS_BY_ID
 
 
@@ -82,11 +83,11 @@ def test_empty_settings_excludes_foreign_catalogues_and_archive_counts(client):
     )
     assert response.status_code == 200
     text = visible_text(response)
-    for label in ("Профиль", "Бюджет", "Категории расходов", "Источники доходов"):
+    for label in ("Профиль", "Бюджет", "Источники доходов"):
         assert label in text
-    assert "Категорий пока нет" in text
+    assert "Категории расходов" not in text
     assert "Источников пока нет" in text
-    assert text.count("Архив (0)") == 2
+    assert text.count("Архив (0)") == 1
     assert owner.username in text
     assert foreign.username not in text
     assert "Чужая" not in text and "Чужой" not in text
@@ -94,7 +95,7 @@ def test_empty_settings_excludes_foreign_catalogues_and_archive_counts(client):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("populated", ["categories", "sources"])
-def test_each_catalogue_has_an_independent_empty_state(client, populated):
+def test_legacy_categories_are_not_rendered_in_settings(client, populated):
     owner = create_user("independent_settings_example")
     if populated == "categories":
         category(owner, "Одна категория")
@@ -105,9 +106,9 @@ def test_each_catalogue_has_an_independent_empty_state(client, populated):
     response = client.get(reverse("settings"))
     assert response.status_code == 200
     text = visible_text(response)
-    assert ("Категорий пока нет" in text) == (populated == "sources")
+    assert "category_groups" not in response.context
     assert ("Источников пока нет" in text) == (populated == "categories")
-    assert ("Одна категория" in text) == (populated == "categories")
+    assert "Одна категория" not in text
     assert ("Один источник" in text) == (populated == "sources")
 
 
@@ -137,45 +138,49 @@ def test_filled_settings_groups_owned_active_entries_and_counts_all_archives(cli
     assert response.status_code == 200
     html = response.content.decode()
     text = visible_text(response)
-    for name in (root.name, active_child.name, active_source.name):
-        assert name in text
-        assert name not in html
-    assert "Дом &lt;b&gt;тест&lt;/b&gt;" in html
-    assert "Ремонт &lt;i&gt;тест&lt;/i&gt;" in html
+    assert active_source.name in text and active_source.name not in html
     assert "Премия &lt;em&gt;тест&lt;/em&gt;" in html
-    assert "Архив (3)" in text and "Архив (1)" in text
-    assert "Повседневные" in text
-    assert "Категорий пока нет" not in text and "Источников пока нет" not in text
+    assert "Архив (1)" in text and "Архивный доход" in text
+    assert "Источников пока нет" not in text
     for name in (
+        root.name,
+        active_child.name,
         "Архивный ребёнок",
         "Архивный родитель",
         "Архивная ветка",
-        "Архивный доход",
-    ):
-        assert name in html
-    for name in (
-        "Скрытый родитель",
-        "Скрытый ребёнок",
         "Скрытый источник",
-        "Чужой архив",
         "Чужой архивный доход",
     ):
-        assert name not in html
-
-    groups = list(response.context["category_groups"])
-    assert len(groups) == 1
-    assert groups[0].category == root
-    assert tuple(groups[0].children) == (active_child,)
+        assert name not in text
     assert list(response.context["income_sources"]) == [active_source]
     owner.budget.refresh_from_db()
     assert owner.budget.revision == revision
 
 
+@pytest.mark.django_db
+def test_reviewed_category_mapping_disables_legacy_settings_actions(client):
+    owner = create_user("reviewed_budget_example")
+    root = category(owner, "Дом")
+    envelope = create_envelope(
+        owner,
+        revision=0,
+        draft=EnvelopeDraft(
+            name="Дом", envelope_type="everyday", icon_id="home-house", color_id="18"
+        ),
+    )
+    LegacyCategoryMap.objects.create(category=root, envelope=envelope, reviewed_revision=1)
+    client.force_login(owner)
+    assert client.get(reverse("category_create")).status_code == 404
+    for action in ("edit", "archive", "restore", "delete"):
+        url = reverse(f"category_{action}", args=[root.pk])
+        assert client.post(url, {"revision": 1}).status_code == 404
+    assert client.get(reverse("source_create")).status_code == 200
+    assert owner.budget.expense_categories.get().pk == root.pk
+
+
 @pytest.fixture
 def settings_page(live_server, request, client, settings):
     owner = create_user("browser_settings_example")
-    root = category(owner, "Категория" * 10)
-    item = child(root, "Подкатегория" * 8)
     income = source(owner, "Источник" * 12)
     client.force_login(owner)
     key = settings.SESSION_COOKIE_NAME
@@ -188,44 +193,23 @@ def settings_page(live_server, request, client, settings):
             page.context.add_cookies([cookie])
             page.goto(live_server.url + "/settings/")
             page.evaluate("document.fonts.ready")
-            yield page, root, item, income
+            yield page, income
         finally:
             browser.close()
 
 
 @pytest.mark.browser
-def test_collapsible_branch_and_inherited_color_follow_theme(settings_page):
-    page, root, item, income = settings_page
-    root_row = page.locator(f".category-root[data-category-id='{root.pk}']")
-    child_row = page.locator(f".category-child[data-category-id='{item.pk}']")
-    source_row = page.locator(f".income-row[data-source-id='{income.pk}']")
-    root_icon = root_row.locator(".catalogue-icon")
-    child_icon = child_row.locator(".catalogue-icon")
-    source_icon = source_row.locator(".catalogue-icon")
-
-    expect(root_row).to_be_visible()
-    expect(child_row).to_be_visible()
-    expect(source_row).to_be_visible()
-    expect(root_icon.locator("path")).to_have_attribute("d", ICONS_BY_ID[root.icon_id]["path"])
-    expect(child_icon.locator("path")).to_have_attribute("d", ICONS_BY_ID[item.icon_id]["path"])
-    expect(source_icon.locator("path")).to_have_attribute("d", ICONS_BY_ID[income.icon_id]["path"])
-
-    light_root = root_icon.evaluate("el => getComputedStyle(el).backgroundImage")
-    light_source = source_icon.evaluate("el => getComputedStyle(el).backgroundImage")
-    assert "linear-gradient" in light_root
-    assert light_root == child_icon.evaluate("el => getComputedStyle(el).backgroundImage")
+def test_income_source_icon_follows_theme(settings_page):
+    page, income = settings_page
+    expect(page.locator("#expense-catalogue, #category-dialog")).to_have_count(0)
+    icon = page.locator(f".income-row[data-source-id='{income.pk}'] .catalogue-icon")
+    expect(icon.locator("path")).to_have_attribute("d", ICONS_BY_ID[income.icon_id]["path"])
+    gradient = "el => getComputedStyle(el).backgroundImage"
+    light = icon.evaluate(gradient)
+    assert "linear-gradient" in light
     page.get_by_role("button", name="Тёмная тема").click()
     expect(page.locator("html")).to_have_attribute("data-theme", "dark")
-    dark_root = root_icon.evaluate("el => getComputedStyle(el).backgroundImage")
-    dark_source = source_icon.evaluate("el => getComputedStyle(el).backgroundImage")
-    assert dark_root != light_root and dark_source != light_source
-    assert dark_root == child_icon.evaluate("el => getComputedStyle(el).backgroundImage")
-
-    root_row.press("Enter")
-    expect(child_row).to_be_hidden()
-    expect(root_row).to_be_focused()
-    root_row.press("Enter")
-    expect(child_row).to_be_visible()
+    assert icon.evaluate(gradient) != light
 
 
 @pytest.mark.browser
@@ -237,7 +221,7 @@ def test_settings_controls_and_long_names_fit_narrow_viewports(settings_page):
     expect(mascot).to_have_attribute("src", re.compile(r"14-correction\.png"))
     assert mascot.evaluate("image => image.naturalWidth > 0")
     expect(page.locator(".settings-profile-actions .btn-quick")).to_have_count(2)
-    expect(page.locator(".catalogue-archive").filter(has_text="Архив (0)")).to_have_count(2)
+    expect(page.locator(".catalogue-archive").filter(has_text="Архив (0)")).to_have_count(1)
     for control in page.locator(".catalogue-archive").filter(has_text="Архив (0)").all():
         expect(control).to_be_enabled()
     for width in (320, 390, 1140, 1440, 1630):
@@ -247,11 +231,6 @@ def test_settings_controls_and_long_names_fit_narrow_viewports(settings_page):
             expect(page.locator("html")).to_have_attribute("data-theme", theme)
             for icon in page.locator(".catalogue-row .catalogue-icon").all():
                 expect(icon).to_have_css("background-image", re.compile("linear-gradient.*"))
-            identity = page.locator(".category-root .catalogue-identity")
-            name = identity.locator("strong").bounding_box()
-            spending = identity.locator(".catalogue-spending-type").bounding_box()
-            assert spending["x"] == name["x"]
-            assert spending["y"] >= name["y"] + name["height"]
             overflow = page.locator(
                 "html, .settings-grid, .settings-grid .card, .catalogue-row"
             ).evaluate_all(

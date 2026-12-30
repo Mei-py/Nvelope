@@ -8,7 +8,6 @@ SECTIONS = {
     "envelopes": "Конверты",
     "transactions": "Операции",
     "planning": "Планирование",
-    "savings": "Накопления",
     "analytics": "Аналитика",
     "settings": "Настройки",
 }

@@ -697,6 +697,8 @@ Start each new transfer with “Комиссия” off. Turning it on enables t
 | No fee | [light](design/transfer-020-normal-laptop-light.png) | [dark](design/transfer-020-normal-laptop-dark.png) | [light](design/transfer-020-normal-mobile-light.png) | [dark](design/transfer-020-normal-mobile-dark.png) |
 | With fee | [light](design/transfer-020-fee-laptop-light.png) | [dark](design/transfer-020-fee-laptop-dark.png) | [light](design/transfer-020-fee-mobile-light.png) | [dark](design/transfer-020-fee-mobile-dark.png) |
 
+**0.3.0 block 3.** [Account previews](design/envelopes-030/funding.html) approved. [Cash operation previews](design/envelopes-030/cash.html) approved (D388). In the existing transfer preview, show the uncovered amount inline and keep Save available (D387). No extra confirmation for this warning.
+
 **Earlier Q493–Q498 previews and refinements.** Ordinary transfer in [light](design/transfer-normal-light.png) and [dark](design/transfer-normal-dark.png), transfer with a fee in [light](design/transfer-fee-light.png) and [dark](design/transfer-fee-dark.png), and transfer of existing savings in [light](design/transfer-savings-light.png) and [dark](design/transfer-savings-dark.png). All variants share the same selectors, amount and time fields, balance preview and footer. The category and envelope controls in the older fee previews do not apply to 0.2.0 (D311). The savings example shows a selected purpose after user interaction, lower budget-eligible account funds and unchanged savings envelope balances. Mixed-purpose transfer entry is approved and extends the previewed form.
 
 ## Sign-in and first use
@@ -913,3 +915,15 @@ The [interactive review](design/icon-picker-review.html) preserves all 482 appro
 | Finance and banking | 32 | [Symbols](design/icons-finance.svg) |
 | Gifts and celebrations | 32 | [Symbols](design/icons-gifts.svg) |
 | Nature and sports | 36 | [Symbols](design/icons-nature.svg) |
+
+### Proposed unified envelope navigation
+
+Under review. Manage optional subcategories in the existing envelope editor. Offer inline envelope creation during expense entry (D390). Consider moving the Savings overview into Envelopes as a combined view of savings and reserve groups, preserving goal progress, deadlines, monthly performance, recommendations and emergency reserve visibility. Retain the same envelope details and history. No navigation change has shipped.
+
+## Approved expense transition
+
+See [R.2](design/envelopes-030/refactor.html) and [R.3](design/envelopes-030/spending.html) for both themes and widths. Use the existing editor and detail dialog. Separate child spending cells on desktop and stack them on phones. Show active counts on cards. Offer a single purpose search in expense entry. After selecting the envelope, offer an inline child draft with a name and icon. Show the selected child on the purchase and discard the draft on cancellation. Keep income sources in Settings.
+
+For an existing envelope, place Add beside the Subcategories heading in the details dialog even when empty. Reuse the compact inline fields. Refresh the count, monthly breakdown and filter choices in place. Keep rename, icon changes, archive, restore and deletion in the envelope editor. Archived envelopes remain read-only.
+
+Use “Конверт” for the parent and “Категория” for its optional child throughout expense entry, edits, filters, cards and archive prompts (D397).
