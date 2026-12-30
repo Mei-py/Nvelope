@@ -197,6 +197,32 @@ def test_mobile_navigation(home_page, width):
     expect(more).to_have_attribute("aria-expanded", "false")
 
 
+@pytest.mark.browser
+def test_warning_actions_have_room_for_focus(home_page, live_server):
+    page = home_page
+    for path in ("/", "/accounts/", "/transactions/", "/settings/", "/envelopes/"):
+        page.goto(live_server.url + path)
+        dialogs = page.locator("dialog.confirm, dialog:has(.confirm-actions)")
+        assert dialogs.count()
+        for dialog in dialogs.all():
+            dialog.evaluate("d => d.showModal()")
+            for theme in ("light", "dark"):
+                page.locator("html").evaluate("(el,t) => el.dataset.theme=t", theme)
+                for width in (320, 390, 1366):
+                    page.set_viewport_size({"width": width, "height": 768})
+                    assert dialog.evaluate("""d => {
+                        const footer = d.querySelector('.modal-footer');
+                        const buttons = [...footer.querySelectorAll('.btn')]
+                            .filter(b => b.getClientRects().length);
+                        buttons[0]?.focus();
+                        const rects = buttons.map(b => b.getBoundingClientRect());
+                        return footer.scrollWidth <= footer.clientWidth + 1 &&
+                            rects.every((r,i) => !i || r.left - rects[i-1].right >= 15 ||
+                                r.top - rects[i-1].bottom >= 15);
+                    }"""), (path, dialog.get_attribute("id"), width, theme)
+            dialog.evaluate("d => d.close()")
+
+
 def check_card_styles(page, home):
     plain = ".card:not(.summary-banner, .settings-profile)"
     surface = ".card-surface:not(.history-list, .archive-list):visible"
@@ -241,7 +267,7 @@ def test_shared_controls_in_every_section(home_page, live_server, width):
     }
     for path in SECTIONS:
         page.goto(live_server.url + path)
-        expect(page.locator(".month output")).to_have_count(int(path == "/"))
+        expect(page.locator(".month output")).to_have_count(int(path in {"/", "/envelopes/"}))
         if path in stacked_blocks:
             top, bottom = (page.locator(css).bounding_box() for css in stacked_blocks[path])
             assert bottom["y"] - (top["y"] + top["height"]) == expected_gap, path

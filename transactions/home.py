@@ -1,12 +1,11 @@
 from calendar import monthrange
 from dataclasses import asdict
-from datetime import date, timedelta
+from datetime import date
 
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
-from django.utils.formats import date_format
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
@@ -14,9 +13,10 @@ from access.shell import shell_context
 from accounts.selectors import account_totals
 from budgets.models import Budget
 from budgets.selectors import get_budget
+from shared.months import month_navigation, selected_month
 
 from .history import home_activity
-from .page import selected_month, transaction_forms
+from .page import transaction_forms
 
 
 def home_summary(budget: Budget, first: date, today: date) -> dict[str, object]:
@@ -30,7 +30,6 @@ def home_summary(budget: Budget, first: date, today: date) -> dict[str, object]:
             item["name"] = f"{row.account_name} → {row.destination}"
         recent.append(item)
 
-    day = timedelta(days=1)
     return {
         "total": account_totals(accounts).total,
         "has_accounts": bool(accounts),
@@ -39,10 +38,7 @@ def home_summary(budget: Budget, first: date, today: date) -> dict[str, object]:
         "spending": totals.spending,
         "difference": totals.difference,
         "recent": recent,
-        "month": first.isoformat()[:7],
-        "month_label": date_format(first, "F Y").capitalize(),
-        "previous_month": (first - day).isoformat()[:7] if first > date.min else None,
-        "next_month": (last + day).isoformat()[:7] if last < date.max else None,
+        **month_navigation(first),
         "today": today.isoformat(),
         "revision": str(budget.revision),
     }
@@ -71,6 +67,7 @@ def home(request: HttpRequest) -> HttpResponse:
             **shell_context(request, "home"),
             **transaction_forms(budget),
             "home": summary,
+            "month_picker": summary,
             "can_transfer": summary["can_transfer"],
         },
     )

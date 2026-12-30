@@ -1,0 +1,38 @@
+<div class="envelope-options" id="envelope-filters" data-panel="filters" hidden>
+  <div class="field">
+    <label for="envelope-type">Тип конверта</label>
+    <div class="control">
+      <select id="envelope-type" data-type-filter>
+        <option value="all">Все конверты</option>
+        {% for g in overview.groups %}<option value="{{ g.code }}">{{ g.name }}</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+  <div class="field">
+    <label for="envelope-balance">Остаток</label>
+    <div class="control">
+      <select id="envelope-balance" data-balance-filter>
+        <option value="all">Любой</option>
+        <option value="positive">Положительный</option>
+        <option value="zero">Нулевой</option>
+        <option value="negative">Отрицательный</option>
+      </select>
+    </div>
+  </div>
+  <label class="choice"><input type="checkbox" data-favorite-filter>Только избранные</label>
+  <button type="button" class="btn btn-secondary" data-reset>Сбросить фильтры</button>
+</div>
+<div class="envelope-options" id="envelope-sort" data-panel="sort" hidden>
+  <div class="field">
+    <label for="envelope-order">Сортировка внутри групп</label>
+    <div class="control">
+      <select id="envelope-order" data-sort>
+        <option value="default">По умолчанию</option>
+        <option value="name-asc">По названию от А до Я</option>
+        <option value="name-desc">По названию от Я до А</option>
+        <option value="balance-desc">Сначала больший остаток</option>
+        <option value="balance-asc">Сначала меньший остаток</option>
+      </select>
+    </div>
+  </div>
+</div>

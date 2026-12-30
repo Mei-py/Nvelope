@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Конверты · Макеты Nvelope 0.3.0</title>
+  <link rel="icon" href="../../../static/shared/favicon.svg">
+  <link rel="stylesheet" href="../../../static/shared/theme.css">
+  <link rel="stylesheet" href="../../../static/shared/controls.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--text); font: 600 1rem/1.5 var(--font-ui); }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); }
+    main, .bar { width: min(1850px, 96%); margin: auto; }
+    .bar, .options, .pair, .labels { display: flex; align-items: center; gap: var(--action-gap); flex-wrap: wrap; }
+    .bar { padding: 16px 0; column-gap: var(--section-column-gap); }
+    .brand { white-space: nowrap; margin-right: auto; }
+    .brand small { font: 700 .9rem var(--font-ui); color: var(--muted); margin-left: var(--card-gap); }
+    button.btn { font-size: .9rem; padding-inline: 16px; }
+    h1 { font-size: clamp(20px, 2vw, 30px); line-height: 1.25; margin: 0; }
+    .intro, .labels { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: var(--action-gap); }
+    .intro { margin-block: 20px; }
+    .intro p { color: var(--muted); margin: 0; font-size: .875rem; }
+    .pair { align-items: start; gap: var(--section-column-gap); flex-wrap: nowrap; padding-bottom: 16px; }
+    figure { min-width: 0; margin: 0; }
+    .desktop { flex: 1440; }
+    .phone { flex: 390; }
+    .labels { font-size: .875rem; padding-bottom: var(--card-gap); font-weight: 800; }
+    .labels a, .menu-link { color: var(--primary); font-weight: 700; text-underline-offset: 3px; }
+    .screen { display: block; position: relative; overflow: auto; border-radius: 12px; box-shadow: 0 0 0 1px var(--border), var(--card-shadow); background: var(--surface); scrollbar-width: none; }
+    .screen img { display: block; width: 100%; }
+    .screen:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    .desktop .screen { aspect-ratio: 1440/960; }
+    .phone .screen { aspect-ratio: 390/844; }
+    .dock { position: sticky; bottom: 0; aspect-ratio: 390/71; margin-top: -18.205128%; background-size: 100% auto; background-position: bottom; }
+    .menu-link { display: block; margin-top: 12px; text-align: center; font-size: .875rem; }
+    .menu-link[hidden] { display: none; }
+    [data-mode="cards"] .screen { aspect-ratio: auto; }
+    [data-mode="cards"] .dock { display: none; }
+    [data-mode="cards"] .desktop { flex-grow: 735; }
+    @media (max-width: 990px) {
+      .pair { flex-wrap: wrap; }
+      .desktop { flex: 0 0 100%; }
+      .phone { flex: 0 0 min(100%, 390px); margin: auto; }
+    }
+    @media (max-width: 600px) {
+      .phone { order: -1; }
+      .bar { justify-content: center; }
+      .brand { margin: auto; width: 100%; justify-content: center; }
+      .btn { flex: auto; }
+      .options { width: 100%; }
+      button.btn { padding-inline: 8px; }
+      main, .bar { width: 93%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <span class="brand"><img width="38" height="38" src="../../../static/shared/logo.svg" alt="">Nvelope <small>0.3.0 · Этап 1.1</small></span>
+      <div class="options" role="group" aria-label="Бюджет">
+        <button class="btn" data-mode="filled" aria-pressed="true">С конвертами</button>
+        <button class="btn btn-secondary" data-mode="empty" aria-pressed="false">Пустой бюджет</button>
+        <button class="btn btn-secondary" data-mode="cards" aria-pressed="false">Карточки крупно</button>
+        <a class="btn btn-secondary" href="editors.html">Создание и редактирование</a>
+        <a class="btn btn-secondary" href="details.html">Детали конверта</a>
+        <a class="btn btn-secondary" href="confirmations.html">Подтверждения и ошибки</a>
+      </div>
+      <div class="options" role="group" aria-label="Оформление">
+        <button class="btn" data-scheme="light" aria-pressed="true">Светлая тема</button>
+        <button class="btn btn-secondary" data-scheme="dark" aria-pressed="false">Тёмная тема</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <h1>Конверты</h1>
+      <p>Прокручивай макеты отдельно или открой каждый в полном размере.</p>
+    </div>
+    <div class="pair">
+      <figure class="desktop">
+        <figcaption class="labels">ПК · 1440 × 960 <a href="desktop-filled-light.png" target="_blank" rel="noopener">Открыть целиком</a></figcaption>
+        <div class="screen" role="region" aria-label="Макет для компьютера" tabindex="0">
+          <img alt="Конверты на компьютере" src="desktop-filled-light.png">
+        </div>
+      </figure>
+      <figure class="phone">
+        <figcaption class="labels">Телефон · 390 × 844 <a href="phone-filled-light.png" target="_blank" rel="noopener">Открыть целиком</a></figcaption>
+        <div class="screen" role="region" aria-label="Макет для телефона" tabindex="0">
+          <img alt="Конверты на телефоне" src="phone-filled-light.png">
+          <div class="dock" aria-hidden="true"></div>
+        </div>
+        <a class="menu-link" href="phone-groups-light.png" target="_blank" rel="noopener">Выбор группы на телефоне</a>
+      </figure>
+    </div>
+  </main>
+  <script>
+    const panels = document.querySelectorAll('figure');
+    const picker = document.querySelector('.menu-link');
+    const intro = document.querySelector('.intro p');
+    const overviewHint = intro.textContent;
+    function display(mode, scheme) {
+      const enlarged = mode === 'cards';
+      const reset = mode !== document.body.dataset.mode;
+      document.body.dataset.mode = mode;
+      document.documentElement.dataset.theme = scheme;
+      document.querySelector('h1').textContent = enlarged ? 'Карточки конвертов' : 'Конверты';
+      intro.textContent = enlarged
+        ? 'Восемь примеров из пяти групп. Открой изображение целиком, чтобы рассмотреть детали.'
+        : overviewHint;
+      for (const control of document.querySelectorAll('.options button')) {
+        const active = control.dataset.mode === mode || control.dataset.scheme === scheme;
+        control.setAttribute('aria-pressed', String(active));
+        control.classList.toggle('btn-secondary', !active);
+      }
+      for (const panel of panels) {
+        const base = enlarged ? 'cards-' + panel.className : panel.className + '-' + mode;
+        const file = base + '-' + scheme + '.png';
+        panel.querySelector('img').src = file;
+        panel.querySelector('a').href = file;
+        if (reset) panel.querySelector('.screen').scrollTop = 0;
+      }
+      document.querySelector('.dock').style.backgroundImage = enlarged ? 'none' : 'url(phone-' + mode + '-' + scheme + '.png)';
+      picker.hidden = mode !== 'filled';
+      picker.href = 'phone-groups-' + scheme + '.png';
+    }
+    for (const control of document.querySelectorAll('.options button')) {
+      control.addEventListener('click', () => display(
+        control.dataset.mode || document.body.dataset.mode,
+        control.dataset.scheme || document.documentElement.dataset.theme
+      ));
+    }
+    display(location.hash === '#cards' ? 'cards' : 'filled', 'light');
+  </script>
+</body>
+</html>

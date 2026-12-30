@@ -1,5 +1,5 @@
 .heading>.eye { background: var(--nav); color: var(--primary); border-radius: var(--button-radius); width: var(--control-height); }
-.tile,.mode,.group,.archive,.balance,.identity h4 { display: flex; align-items: center; }
+.tile,.mode,.archive,.balance,.identity h4 { display: flex; align-items: center; }
 .account-heading { margin-top: var(--section-row-gap); }
 .mode {
   border-radius: var(--button-radius);
@@ -28,24 +28,7 @@
   font-size: 18px;
   font-weight: 800;
 }
-.group { width: 100%; padding: 0; justify-content: flex-start; flex-wrap: wrap; gap: var(--card-gap); font-size: 18px; font-weight: 800; }
-.group[aria-expanded=false] svg { transform: rotate(-90deg); }
 .account-grid[hidden] { display: none; }
-.group svg { width: 20px; color: var(--primary); stroke-width: 2.4; }
-.count {
-  font-size: 14px;
-  font-weight: 800;
-  background: var(--nav);
-  border-radius: 14px;
-  padding: 2px 9px;
-  color: var(--nav-text);
-}
-.group b {
-  font-size: 18px;
-  font-weight: 800;
-  margin-left: auto;
-  overflow-wrap: anywhere;
-}
 .account-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -218,7 +201,6 @@ main button:disabled:hover { box-shadow: none; }
 }
 @container (width < 460px) {
   .group { font-size: 16px; }
-  .group b { font-size: 16px; }
   .tile {
     display: grid;
     grid-template-columns: 46px minmax(0, 1fr) 44px;

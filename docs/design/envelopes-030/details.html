@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Детали конверта · Nvelope 0.3.0</title>
+  <link rel="icon" href="../../../static/shared/favicon.svg">
+  <link rel="stylesheet" href="../../../static/shared/theme.css">
+  <link rel="stylesheet" href="../../../static/shared/controls.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--text); font: 600 1rem/1.5 var(--font-ui); }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); }
+    .bar, main { width: min(1242px, 94%); margin: auto; }
+    .bar, .tools, .brand, .themes, figcaption {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--action-gap);
+    }
+    .bar { padding-block: 14px; column-gap: var(--section-column-gap); }
+    .brand { margin-right: auto; font-size: 1.125rem; font-weight: 800; }
+    .brand small, p { font-size: .9rem; color: var(--muted); font-weight: 600; }
+    h1 { margin: 0 auto 0 0; font-size: clamp(1.25rem, 2.2vw, 1.875rem); line-height: 1.25; }
+    .tools { margin-top: 20px; gap: var(--form-gap); }
+    .field .control { margin: 0; }
+    .btn { padding-inline: 16px; font-size: .9rem; }
+    a { color: var(--primary); font-size: .9rem; text-underline-offset: 3px; }
+    p { margin: 12px 0 18px; }
+    .screens { display: grid; grid-template-columns: minmax(0,832fr) minmax(0,390fr); gap: var(--section-column-gap); margin-bottom: 24px; }
+    figure { min-width: 0; margin: 0; }
+    figcaption { justify-content: space-between; font-weight: 800; margin-bottom: var(--card-gap); }
+    figure img { display: block; width: 100%; border-radius: 12px; box-shadow: var(--card-shadow); }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    @media (max-width: 970px) {
+      .screens { grid-template-columns: 1fr; max-width: 832px; margin-inline: auto; }
+      figure:last-child { width: min(100%,390px); margin-inline: auto; }
+    }
+    @media (max-width: 680px) {
+      .brand, .field, .themes { width: 100%; justify-content: center; }
+      .bar { justify-content: center; }
+      .btn { flex: auto; padding-inline: 8px; }
+      figure:last-child { order: -1; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <span class="brand"><img width="38" height="38" src="../../../static/shared/logo.svg" alt="">Nvelope <small>0.3.0 · Этап 1.2</small></span>
+      <a href="index.html">Обзор конвертов</a>
+      <a href="editors.html">Создание и редактирование</a>
+      <a href="confirmations.html">Подтверждения и ошибки</a>
+    </div>
+  </header>
+  <main>
+    <div class="tools">
+      <h1>Детали конверта</h1>
+      <div class="field">
+        <div class="control">
+          <select aria-label="Сценарий" id="example">
+            <option value="everyday">Продукты · Расходы</option>
+            <option value="filter">Продукты · Фильтры</option>
+            <option value="goal">Квартира · Накопления</option>
+            <option value="deficit">Подарки · Дефицит</option>
+            <option value="empty">Кафе · Пустая история</option>
+            <option value="first">Кафе · Блок 1</option>
+          </select>
+        </div>
+      </div>
+      <div class="themes" role="group" aria-label="Тема">
+        <button class="btn" data-scheme="light">Светлая тема</button>
+        <button class="btn btn-secondary" data-scheme="dark">Тёмная тема</button>
+      </div>
+    </div>
+    <p aria-live="polite"></p>
+    <div class="screens">
+      <figure data-device="desktop">
+        <figcaption>ПК · 1440 × 960 <a id="full" target="_blank" rel="noopener">Показать на странице</a></figcaption>
+        <a target="_blank" rel="noopener"><img alt=""></a>
+      </figure>
+      <figure data-device="phone">
+        <figcaption>Телефон · 390 × 844</figcaption>
+        <a target="_blank" rel="noopener"><img alt=""></a>
+      </figure>
+    </div>
+  </main>
+  <script>
+    const notes = {
+      everyday: 'В апреле в конверт положили 20 000 ₽ и потратили 5 000 ₽. Стрелка у покупки открывает операцию.',
+      filter: 'В истории видны только расходы. Фильтры не меняют остаток и сводку за месяц.',
+      goal: 'В начале апреля было 1 200 000 ₽. Два пополнения и перераспределение из конверта «Ремонт» довели накопления до половины цели.',
+      deficit: 'Не хватает 500 ₽. Предлагаем открыть покрытие дефицита прямо из конверта. До покрытия архив недоступен.',
+      empty: 'Новый конверт без движений. Перераспределять из него деньги можно после пополнения.',
+      first: 'В первом блоке доступны избранное и редактирование. Будущие действия показаны неактивными.'
+    };
+    const example = document.querySelector('#example');
+    const full = document.querySelector('#full');
+    const themes = document.querySelectorAll('[data-scheme]');
+    function display(theme) {
+      const mode = example.value;
+      document.documentElement.dataset.theme = theme;
+      document.querySelector('p').textContent = notes[mode];
+      for (const button of themes) {
+        const active = button.dataset.scheme === theme;
+        button.setAttribute('aria-pressed', String(active));
+        button.classList.toggle('btn-secondary', !active);
+      }
+      for (const figure of document.querySelectorAll('figure')) {
+        const image = figure.querySelector('img');
+        const device = figure.dataset.device;
+        const path = 'details/' + device + '-' + mode + '-' + theme + '.png';
+        image.alt = example.selectedOptions[0].textContent + (device === 'desktop' ? ' на ПК' : ' на телефоне');
+        image.parentElement.href = path;
+        image.src = path;
+      }
+      full.hidden = mode !== 'everyday';
+      if (full.hidden) full.removeAttribute('href');
+      else full.href = 'details/desktop-everyday-' + theme + '-full.png';
+    }
+    for (const button of themes) {
+      button.addEventListener('click', () => display(button.dataset.scheme));
+    }
+    example.addEventListener('change', () => display(document.documentElement.dataset.theme));
+    const key = location.hash.slice(1);
+    if (Object.hasOwn(notes, key)) example.value = key;
+    display('light');
+  </script>
+</body>
+</html>

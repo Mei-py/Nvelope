@@ -586,6 +586,47 @@ History must show a single transfer with any fee directly below the principal (D
 
 ## Envelope creation and editing
 
+**Stage 1.3 storage (D370).** Run `python -m pytest -q tests/test_envelope_models.py tests/test_envelope_migrations.py tests/test_envelope_services.py` against PostgreSQL. The [storage checks](ENVELOPE_DESIGN.md#verification-plan) cover migration and rollback, ownership, concurrent edits and historical versions. The upgrade fixture preserves the opening 800 RUB, receipt of 250.01 RUB, purchase of 125.02 RUB, closing balance of 924.99 RUB and revision 3. Check the funded examples after the allocation ledger ships and daily allowance changes from 0.6.0.
+
+All 64 storage checks passed locally. The [service tests](../tests/test_envelope_services.py) also open an account between preview and confirmation. A stale change fails even if the caller supplies the latest revision with the old signature. A fresh preview allows the change while preserving the original 4,000.01 RUB opening movement and account balance.
+
+### Envelope overview (stage 1.4)
+
+Use the [local PostgreSQL setup](ENGINEERING.md#local-checks) and Chrome. To save the [eight comparison views](UI_UX.md#envelope-overview-review-030-stage-11) from the live test server, set `ENVELOPE_SCREENSHOTS` to `docs/_build/envelopes-030/live` for the browser run.
+
+```sh
+python -m pytest -q -m "not browser"
+python -m pytest -q --browser-channel chrome tests/test_envelope_overview_browser.py
+python -m pytest -q -m browser --browser-channel chrome tests/test_home.py tests/test_shell.py tests/test_account_page.py tests/test_account_interactions.py tests/test_history_page.py tests/test_transaction_history.py
+```
+
+All 787 non-browser tests and 61 selected browser cases passed locally. The [12 overview server checks](../tests/test_envelope_overview.py) cover access, budget isolation, escaping, queries, totals and month selection. The [eight overview browser cases](../tests/test_envelope_overview_browser.py) cover empty and populated budgets, combined filters, reset, sorting, keyboard focus, folding and long names. Signed kopeck examples exist only in the sorting test.
+
+Compare both themes with Home at 320, 390, 667, 760, 761, 860, 861, 1139, 1140, 1366 and 1440 CSS pixels. Check that the first card clears the bottom bar at 390 × 844, the selected group stays accessible at 667 × 320 and no viewport scrolls horizontally. Use the 13 fictional envelopes from the test fixture for visual review. Leave personal budgets untouched.
+
+### Envelope editor and favorites (stage 1.5)
+
+Run with the same PostgreSQL and Chrome setup. Set `ENVELOPE_SCREENSHOTS` to `docs/_build/envelopes-030/stage15` for the browser command to capture both themes at 1440 × 960 and 390 × 844.
+
+```sh
+python -m pytest -q -m "not browser"
+python -m pytest -q --browser-channel chrome -m browser tests/test_envelope_editor_browser.py tests/test_envelope_overview_browser.py tests/test_shell.py
+```
+
+All 808 non-browser tests and 47 selected Chrome cases passed locally. The [21 new HTTP cases](../tests/test_envelope_editor.py) check owner isolation, CSRF, unknown fields, signed type changes, retries, version history and the six-star limit. An account with 90,210.99 RUB and its movements remain unchanged after creation, starring and editing.
+
+The [22 new browser cases](../tests/test_envelope_editor_browser.py) compare the editor with Accounts, check both orders of icon and color selection against the saved card and verify the phone preview. They cover a rejected request, duplicate names, discard, a canceled and confirmed type change, two tabs competing for the last favorite slot and long names and amounts. Check both themes across the 620, 760, 860 and 1140 px boundaries and in a 667 × 320 window.
+
+- With six favorites, try to add a seventh from the overview, details and editor. Verify that no replacement dialog opens, the six saved favorites stay unchanged and the attempted selection stays off. Check the corner notification in both themes, keyboard focus, draft preservation and clearance above phone navigation. Remove one star and retry successfully. Repeat with two tabs competing for the last slot (D368).
+
+### Envelope block acceptance (stage 1.6)
+
+Run `python -m pytest -q --browser-channel chrome tests/test_envelope_editor_browser.py -k grocery` against the disposable PostgreSQL test database. All four combinations of 1440 × 960 and 390 × 844 with light and dark themes passed locally.
+
+The [browser scenario](../tests/test_envelope_editor_browser.py) creates “Продукты” from the empty everyday group, compares its appearance with the preview, changes the color and description, stars the card and finds it with favorites and a partial name. Details show the saved description and zero balance. The [HTTP tests](../tests/test_envelope_editor.py) independently verify unchanged account rows and cash movements.
+
+### Upcoming funding and archive checks
+
 - Compare the type-change preview with today's available amount after confirmation. Canceling must leave the amount unchanged.
 - Archive a 2,500 RUB envelope by assigning 1,500 RUB to groceries and 1,000 RUB to savings. Reject an incomplete split. Check cancellation preserves links and balances. After confirmation verify zero source balance, both destinations credited exactly once and unchanged cash, income and expenses.
 - Check the empty envelope archive entry, search and filtered history. Verify the MVP transaction action and the separate details dialog in version 1.0. Restore a free name without a rename prompt. Cancel deletion of an unused envelope and verify it remains active.

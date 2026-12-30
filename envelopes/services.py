@@ -1,0 +1,212 @@
+import json
+from dataclasses import dataclass
+from datetime import date, datetime
+from decimal import Decimal
+
+from django.contrib.auth.models import AnonymousUser, User
+from django.core.exceptions import ValidationError
+from django.core.signing import Signer
+from django.db.models import Value
+from django.http import Http404
+from django.utils import timezone
+from django.utils.crypto import constant_time_compare
+
+from budgets.models import Budget
+from budgets.selectors import get_budget
+from budgets.transactions import advance_revision, budget_transaction, check_revision
+from shared.names import normalized_name
+
+from .models import FAVORITE_LIMIT, Envelope, EnvelopeVersion
+
+_VERSION_FIELDS = ("name", "envelope_type", "target_amount", "deadline")
+_DRAFT_FIELDS = (*_VERSION_FIELDS, "icon_id", "color_id", "description")
+_NAME_TAKEN = "Активный конверт с таким названием уже существует."
+_NO_SLOT = f"В избранном уже {FAVORITE_LIMIT} конвертов. Сначала сними одну звёздочку."
+_CONFIRM_AGAIN = "Проверьте смену типа и подтвердите её заново."
+_CONFLICTS = {
+    "envelope_unique_active_name": ("name", _NAME_TAKEN),
+    "envelope_unique_favorite_slot": ("is_favorite", "Избранное изменилось. Обновите данные."),
+}
+
+
+@dataclass(frozen=True, kw_only=True)
+class EnvelopeDraft:
+    """The entire requested state. Ownership, slots and archive status stay server-side."""
+
+    name: str
+    envelope_type: str
+    icon_id: str
+    color_id: str
+    description: str = ""
+    target_amount: Decimal | str | int | None = None
+    deadline: date | None = None
+    is_favorite: bool = False
+
+
+@dataclass(frozen=True)
+class TypeChangePreview:
+    previous_type: str
+    proposed_type: str
+    target_amount: Decimal | None
+    deadline: date | None
+    token: str
+
+
+def _active(budget: Budget, envelope_id: int, *, lock: bool) -> Envelope:
+    if type(envelope_id) is not int:
+        raise Http404
+    rows = budget.envelopes.filter(archived_at__isnull=True)
+    if lock:
+        rows = rows.select_for_update()
+    try:
+        return rows.get(pk=envelope_id)
+    except Envelope.DoesNotExist:
+        raise Http404 from None
+
+
+def get_envelope(user: User | AnonymousUser, envelope_id: int) -> Envelope:
+    return _active(get_budget(user), envelope_id, lock=False)
+
+
+def _set_star(budget: Budget, envelope: Envelope, desired: bool) -> None:
+    if type(desired) is not bool:
+        raise ValidationError({"is_favorite": "Проверьте отметку избранного."})
+    if desired == envelope.is_favorite:
+        return
+    if not desired:
+        envelope.favorite_slot = None
+        return
+    occupied = set(
+        budget.envelopes.filter(favorite_slot__isnull=False).values_list("favorite_slot", flat=True)
+    )
+    for slot in range(1, FAVORITE_LIMIT + 1):
+        if slot not in occupied:
+            envelope.favorite_slot = slot
+            return
+    raise ValidationError({"is_favorite": _NO_SLOT})
+
+
+def _apply_draft(budget: Budget, envelope: Envelope, draft: EnvelopeDraft) -> None:
+    for field in _DRAFT_FIELDS:
+        setattr(envelope, field, getattr(draft, field))
+    _set_star(budget, envelope, draft.is_favorite)
+    # Normalize before comparing, signing or checking the active name.
+    envelope.full_clean(exclude={"budget"}, validate_unique=False, validate_constraints=False)
+    if (
+        budget.envelopes.filter(archived_at__isnull=True)
+        .exclude(pk=envelope.pk)
+        .alias(key=normalized_name("name"))
+        .filter(key=normalized_name(Value(envelope.name)))
+        .exists()
+    ):
+        raise ValidationError({"name": _NAME_TAKEN})
+
+
+def _preview(
+    budget: Budget, envelope: Envelope, previous_type: str, day: date
+) -> TypeChangePreview:
+    if previous_type == envelope.envelope_type:
+        raise ValidationError({"confirmation": _CONFIRM_AGAIN})
+    message = json.dumps(
+        [
+            budget.owner_id,
+            budget.pk,
+            budget.revision,
+            day,
+            envelope.pk,
+            previous_type,
+            envelope.name,
+            envelope.envelope_type,
+            format(envelope.target_amount, ".2f") if envelope.target_amount is not None else None,
+            envelope.deadline,
+            envelope.icon_id,
+            envelope.color_id,
+            envelope.description,
+            envelope.favorite_slot,
+        ],
+        default=str,
+    )
+    token = Signer(salt="envelopes.type-change").signature(message)
+    return TypeChangePreview(
+        previous_type, envelope.envelope_type, envelope.target_amount, envelope.deadline, token
+    )
+
+
+def preview_type_change(
+    user: User | AnonymousUser, envelope_id: int, *, revision: int, draft: EnvelopeDraft
+) -> TypeChangePreview:
+    budget = get_budget(user)
+    envelope = _active(budget, envelope_id, lock=False)
+    check_revision(budget, revision)
+    previous_type = envelope.envelope_type
+    _apply_draft(budget, envelope, draft)
+    return _preview(budget, envelope, previous_type, budget.local_date())
+
+
+def _save(
+    budget: Budget, envelope: Envelope, *, at: datetime, changed: set[str] | None = None
+) -> None:
+    if changed is None:
+        envelope.save()
+    else:
+        envelope._save_locked(changed)
+    advance_revision(budget)
+    if changed is None or not changed.isdisjoint(_VERSION_FIELDS):
+        EnvelopeVersion.objects.create(
+            envelope=envelope,
+            budget_revision=budget.revision,
+            effective_date=budget.local_date(at),
+            created_at=at,
+            **{field: getattr(envelope, field) for field in _VERSION_FIELDS},
+        )
+
+
+def create_envelope(user: User | AnonymousUser, *, revision: int, draft: EnvelopeDraft) -> Envelope:
+    with budget_transaction(user, conflicts=_CONFLICTS) as budget:
+        check_revision(budget, revision)
+        envelope = Envelope(budget=budget)
+        _apply_draft(budget, envelope, draft)
+        _save(budget, envelope, at=timezone.now())
+        return envelope
+
+
+def edit_envelope(
+    user: User | AnonymousUser,
+    envelope_id: int,
+    *,
+    revision: int,
+    draft: EnvelopeDraft,
+    confirmation: str | None = None,
+) -> Envelope:
+    with budget_transaction(user, conflicts=_CONFLICTS) as budget:
+        envelope = _active(budget, envelope_id, lock=True)
+        check_revision(budget, revision)
+        before = {field: getattr(envelope, field) for field in (*_DRAFT_FIELDS, "favorite_slot")}
+        _apply_draft(budget, envelope, draft)
+        changed = {field for field, value in before.items() if getattr(envelope, field) != value}
+        at = timezone.now()
+        if "envelope_type" in changed or confirmation is not None:
+            preview = _preview(budget, envelope, before["envelope_type"], budget.local_date(at))
+            if not (
+                isinstance(confirmation, str)
+                and confirmation.isascii()
+                and constant_time_compare(confirmation, preview.token)
+            ):
+                raise ValidationError({"confirmation": _CONFIRM_AGAIN})
+        if changed:
+            _save(budget, envelope, at=at, changed=changed)
+        return envelope
+
+
+def set_favorite(
+    user: User | AnonymousUser, envelope_id: int, *, revision: int, is_favorite: bool
+) -> Envelope:
+    """Set the desired state explicitly so a retry cannot toggle the star again."""
+    with budget_transaction(user, conflicts=_CONFLICTS) as budget:
+        envelope = _active(budget, envelope_id, lock=True)
+        check_revision(budget, revision)
+        previous = envelope.favorite_slot
+        _set_star(budget, envelope, is_favorite)
+        if previous != envelope.favorite_slot:
+            _save(budget, envelope, at=timezone.now(), changed={"favorite_slot"})
+        return envelope

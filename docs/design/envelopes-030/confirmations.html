@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Конверты · Подтверждения и ошибки · Nvelope 0.3.0</title>
+  <link rel="icon" href="../../../static/shared/favicon.svg">
+  <link rel="stylesheet" href="../../../static/shared/theme.css">
+  <link rel="stylesheet" href="../../../static/shared/controls.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--text); font: 600 1rem/1.5 var(--font-ui); }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); }
+    .bar, main { width: min(1358px, 94%); margin: auto; }
+    .bar, .brand, nav { display: flex; align-items: center; flex-wrap: wrap; gap: var(--action-gap); }
+    .bar { padding: 14px 0; column-gap: var(--section-column-gap); }
+    .brand { margin-right: auto; font-size: 1.125rem; font-weight: 800; }
+    .brand small, p { font-size: .9rem; color: var(--muted); font-weight: 600; }
+    a { color: var(--primary); text-underline-offset: 3px; font-size: .9rem; }
+    .btn { font-size: .9rem; padding-inline: 16px; }
+    h1 { margin: 22px 0 8px; font-size: clamp(1.375rem, 3vw, 2rem); line-height: 1.25; }
+    h2 { margin: 0; font-size: clamp(1.125rem, 2.2vw, 1.5rem); }
+    p { margin: 4px 0 16px; }
+    section { margin-block: 36px; scroll-margin-block: 16px; }
+    .board { max-width: 100%; }
+    .row {
+      display: grid;
+      gap: var(--section-column-gap);
+      grid-template-columns: var(--columns);
+      align-items: center;
+      padding: var(--form-gap);
+      background: var(--surface);
+      border-radius: var(--card-radius);
+      box-shadow: var(--card-shadow);
+      margin-bottom: var(--form-gap);
+    }
+    figure { min-width: 0; margin: 0; }
+    figcaption { margin-bottom: var(--card-gap); color: var(--text); font-weight: 800; font-size: .875rem; }
+    .shot { display: block; position: relative; overflow: hidden; border-radius: 12px; }
+    .shot img { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); height: auto; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    @media (max-width: 850px) {
+      .row { grid-template-columns: 1fr; }
+      figure { width: 100%; margin-inline: auto; }
+      .brand { width: 100%; justify-content: center; }
+      .bar { justify-content: center; }
+      .btn { flex: auto; padding-inline: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <span class="brand"><img width="38" height="38" src="../../../static/shared/logo.svg" alt="">Nvelope <small>0.3.0 · Этап 1.2</small></span>
+      <a href="index.html">Обзор</a>
+      <a href="editors.html">Создание и редактирование</a>
+      <a href="details.html">Детали конверта</a>
+    </div>
+  </header>
+  <main>
+    <h1>Конверты · Подтверждения и ошибки</h1>
+    <p>Все 16 макетов на одной странице. Нажми на макет, чтобы увидеть его в полном размере на фоне приложения.</p>
+    <nav aria-label="Сценарии">
+      <a class="btn btn-secondary" href="#type">1. Смена типа</a>
+      <a class="btn btn-secondary" href="#favorite">2. Избранное</a>
+      <a class="btn btn-secondary" href="#duplicate">3. Название</a>
+      <a class="btn btn-secondary" href="#discard">4. Выход</a>
+    </nav>
+    <section id="type">
+      <h2>1. Смена типа конверта</h2>
+      <p>При переходе на накопительный тип остаток 4 000 ₽ покрывает 20% цели в 20 000 ₽. Новых операций нет.</p>
+    </section>
+    <section id="favorite">
+      <h2>2. В избранном уже 6 конвертов</h2>
+      <p>Если нажать на звёздочку в карточке «Интернет», на три секунды появится уведомление. Шесть избранных конвертов останутся на месте.</p>
+    </section>
+    <section id="duplicate">
+      <h2>3. Название уже занято</h2>
+      <p>Подсказка появляется под полем. Выбранные тип, иконка и цвет сохраняются. До исправления названия создание недоступно.</p>
+    </section>
+    <section id="discard">
+      <h2>4. Выход без сохранения</h2>
+      <p>«Отмена» вернёт к заполненной форме. «Не сохранять» закроет форму и отбросит правки.</p>
+    </section>
+  </main>
+  <script>
+    // Keep the notification and phone navigation in view. Center the other dialogs.
+    const crops = {
+      type:      [[584, 522], [390, 482]],
+      favorite:  [[410, 278], [390, 436]],
+      duplicate: [[950, 802], [390, 844]],
+      discard:   [[436, 246], [390, 246]]
+    };
+    if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
+    for (const section of document.querySelectorAll('section')) {
+      const mode = section.id;
+      const board = document.createElement('div');
+      board.className = 'board';
+      const [desktop, phone] = crops[mode];
+      board.style.width = (desktop[0] + phone[0] + 44) + 'px';
+      board.style.setProperty('--columns', 'minmax(0,' + desktop[0] + 'fr) minmax(0,' + phone[0] + 'fr)');
+      for (const theme of ['light', 'dark']) {
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.dataset.theme = theme;
+        for (const device of ['desktop', 'phone']) {
+          const wide = device === 'desktop';
+          const [width, height] = wide ? desktop : phone;
+          const figure = document.createElement('figure');
+          const caption = document.createElement('figcaption');
+          const link = document.createElement('a');
+          const image = document.createElement('img');
+          figure.style.maxWidth = width + 'px';
+          caption.textContent = (wide ? 'ПК' : 'Телефон') + (theme === 'light' ? ' · Светлая тема' : ' · Тёмная тема');
+          link.className = 'shot';
+          link.style.aspectRatio = width + '/' + height;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          image.style.width = ((wide ? 1440 : 390) / width * 100) + '%';
+          if (mode === 'favorite') {
+            image.style.inset = 'auto 0 0 auto';
+            image.style.transform = 'none';
+          }
+          image.alt = section.querySelector('h2').textContent + '. ' + caption.textContent;
+          link.href = image.src = 'confirmations/' + device + '-' + mode + '-' + theme + '.png';
+          link.append(image);
+          figure.append(caption, link);
+          row.append(figure);
+        }
+        board.append(row);
+      }
+      section.append(board);
+    }
+  </script>
+</body>
+</html>

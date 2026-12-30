@@ -38,6 +38,8 @@ I can choose up to three savings goals for Home and open “Все накопл�
 
 ## Envelopes · Find and compare balances
 
+I can use up to 100 characters for the name and 1,000 for the description. Another active envelope in my budget cannot have the same name with different case or spacing, even in a different group. In 0.3.0 I set a target and optionally a deadline for savings. A reserve can have a target and has no deadline. Changing these settings preserves the earlier values in history.
+
 On my first visit I see cards grouped by type. I can collapse a group and still see its count and balance. I can compare the share of my monthly plan spent with my current envelope balance. I see the combined amount set aside in the banner and can select savings or reserves separately in the sidebar. In 1.0, if I switch to the list and return later, the list opens again with the same favorites.
 
 I can create an envelope from a group with its type preselected. I choose an icon and a color grouped by hue and see a live preview. I can add categories, a description and a favorite flag. Version 1.0 adds tags. I can leave the balance at zero or continue to allocation without changing my plan. My choice stays recognizable across themes and remains available when new colors are added. I can use the same colors for accounts, envelopes, expense categories and income sources. Icons keep the same style across the palette. On desktop I can see all 80 colors at once and check a shade’s name by hovering or focusing it.
@@ -60,7 +62,9 @@ I can read the entire balance even when a warning applies. I can hover over a tr
 
 When an envelope is both over plan and negative, its card highlights the deficit and its details show both conditions. In 1.0, when there are no warnings, I can see a brief tip about my budget. I can disable tips while keeping Baksik and important financial warnings visible.
 
-In the MVP, groups stay in their standard order and reopen on my next visit. In 1.0, collapsed groups stay collapsed across visits and I can drag groups and reorder envelopes within them in edit mode. I still see active envelopes with zero balances. If I try to add a seventh favorite, I can choose one of the six to replace or cancel without changing my favorites.
+In the MVP, groups stay in their standard order and reopen on my next visit. In 1.0, collapsed groups stay collapsed across visits and I can drag groups and reorder envelopes within them in edit mode. I still see active envelopes with zero balances.
+
+I can select a star on a card or in details to add or remove a favorite immediately. In the editor I can change the favorite switch and still cancel the draft. If I try to add a seventh, a notification in the corner tells me to unstar another envelope first. My six favorites stay selected, the seventh star stays empty and I can keep browsing.
 
 I can collapse or expand all five groups at once and create an envelope from an empty group showing a zero total. In 1.0 I can use tags to group envelopes across types. I see my balance and spending even without a plan. With a plan, I also see the planned amount and percentage spent.
 
@@ -68,7 +72,7 @@ When one envelope is negative and another needs funding for an upcoming payment,
 
 From Envelopes, I can open a centered dialog to edit or archive an envelope and review its full movement history.
 
-I can search by name, filter by type, tags, favorites and balance status, and sort by name, balance or custom order. I can review the summary and start creating an envelope, allocating funds or moving money between envelopes.
+I can search by name and filter by type, favorites or balance status, including zero. I can sort each group by name or balance. In 1.0 I can also filter by tags and set a custom order. I can review the summary and start creating an envelope, allocating funds or moving money between envelopes.
 
 ## US-01 · Plan ahead
 
