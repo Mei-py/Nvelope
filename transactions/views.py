@@ -13,6 +13,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.models import MovementType
 from budgets.selectors import get_budget
+from envelopes.funding import choices
 
 from .forms import (
     ExpenseForm,
@@ -67,28 +68,6 @@ def _draft(request: HttpRequest, *, transfer: bool = False) -> dict[str, object]
         draft["can_restore"] = budget.accounts.filter(archived_at__isnull=False).exists()
 
     window = (now.date() - timedelta(days=89), now.date())
-    recent = Q(
-        expense_lines__movement__account__budget=budget,
-        expense_lines__movement__movement_type=MovementType.EXPENSE,
-        expense_lines__movement__effective_date__range=window,
-    )
-    purchase_time = ExpressionWrapper(
-        F("expense_lines__movement__effective_date") + F("expense_lines__movement__effective_time"),
-        output_field=DateTimeField(),
-    )
-    categories = (
-        budget.expense_categories.filter(
-            Q(parent__isnull=True) | Q(parent__budget=budget, parent__parent__isnull=True),
-            archived_at__isnull=True,
-            parent__archived_at__isnull=True,
-        )
-        .select_related("parent")
-        .alias(
-            frequency=Count("expense_lines", filter=recent),
-            last_use=Max(purchase_time, filter=recent),
-        )
-        .order_by("-frequency", "-last_use", "-created_at", "-pk")
-    )
     receipts = Q(
         movements__account__budget=budget,
         movements__movement_type=MovementType.INCOME,
@@ -109,17 +88,7 @@ def _draft(request: HttpRequest, *, transfer: bool = False) -> dict[str, object]
     return {
         **draft,
         "income_key": new_submission_key(),
-        "categories": [
-            {
-                "id": str(category.pk),
-                "name": category.name,
-                "parent_id": str(category.parent_id) if category.parent else None,
-                "parent_name": category.parent.name if category.parent else None,
-                "color_id": (category.parent or category).color_id,
-                "icon_id": category.icon_id,
-            }
-            for category in categories
-        ],
+        "envelopes": choices(budget),
         "sources": [
             {
                 "id": str(source.pk),
@@ -192,6 +161,8 @@ def _preview(request: HttpRequest, form: MovementForm, *, confirm: bool) -> Json
         "current_balance": preview.current_balance,
         "projected_balance": preview.projected_balance,
     }
+    if preview.funding is not None:
+        data["funding"] = preview.funding
     if confirm:
         return JsonResponse({**data, "confirmation": preview.confirmation}, status=409)
     return JsonResponse(data)

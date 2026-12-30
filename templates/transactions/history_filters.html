@@ -43,11 +43,17 @@
       <button type="button" data-clear-choice="account" aria-label="Сбросить фильтр «Счёт»" hidden>×</button>
     </div>
     <div class="history-choice" data-label-filter>
-      <label for="filter-label" data-label-title>Категория или источник</label>
+      <label for="filter-label" data-label-title>Конверт или источник</label>
       <select id="filter-label" name="label">
         <button type="button"><selectedcontent></selectedcontent></button>
         <option value="" hidden>Все</option>
-        <optgroup label="Категории расходов" data-group="category">
+        <optgroup label="Конверты" data-group="category">
+          {% for envelope in history_envelopes %}
+            <option value="envelope:{{ envelope.pk }}">{{ envelope.name }}{% if envelope.archived_at %} (архив){% endif %}</option>
+            {% for child in envelope.subcategories.all %}
+              <option value="child:{{ child.pk }}">&nbsp;&nbsp;↳ {{ child.name }}{% if child.archived_at %} (архив){% endif %}</option>
+            {% endfor %}
+          {% endfor %}
           {% for category in categories %}
             <option value="category:{{ category.pk }}">{% if category.parent_id %}&nbsp;&nbsp;↳ {% endif %}{{ category.name }}{% if category.archived_at %} (архив){% endif %}</option>
           {% endfor %}
@@ -58,7 +64,7 @@
           {% endfor %}
         </optgroup>
       </select>
-      <button type="button" data-clear-choice="label" aria-label="Сбросить фильтр «Категория или источник»" hidden>×</button>
+      <button type="button" data-clear-choice="label" aria-label="Сбросить фильтр «Конверт или источник»" hidden>×</button>
     </div>
     <fieldset>
       <legend>Сумма, ₽</legend>

@@ -54,6 +54,7 @@
     const title = find("h2");
     const details = find("[data-details]");
     const editor = find("[data-editor]");
+    if (find("#correction-picker")) setupExpenseEnvelope(form, expenseDisplay());
     const { panel, showSettings } = setupMovementSettings(form);
     showSettings(Boolean(form.elements.comment.value.trim()));
     panel.addEventListener("invalid", () => showSettings(true), true);

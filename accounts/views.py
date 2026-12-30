@@ -15,7 +15,9 @@ from django.views.decorators.http import require_GET, require_POST, require_safe
 from access.shell import shell_context
 from budgets.models import Budget
 from budgets.selectors import get_budget
-from categories.forms import CategoryForm, IncomeSourceForm
+from categories.forms import IncomeSourceForm
+from envelopes.forms import EnvelopeForm
+from envelopes.selectors import preview_card
 
 from .forms import AccountCreateForm
 from .models import AccountType
@@ -56,7 +58,9 @@ def overview(request: HttpRequest) -> HttpResponse:
         {
             **shell_context(request, "accounts"),
             "overview": data,
-            "category_form": CategoryForm(auto_id="id_category_%s"),
+            "expense_envelope_form": EnvelopeForm(auto_id="id_draft_%s"),
+            "expense_child_icon": EnvelopeForm(prefix="expense-child")["icon_id"],
+            "expense_envelope_preview": preview_card(),
             "source_form": IncomeSourceForm(auto_id="id_source_%s"),
             "active_count": active_count,
             "can_transfer": active_count >= 2,

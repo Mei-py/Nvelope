@@ -18,7 +18,6 @@ from envelopes.selectors import active_envelope_groups
 from .envelope_links import ReassignmentRequired
 from .forms import CatalogueStyleForm, CategoryForm, IncomeSourceForm
 from .models import ExpenseCategory, IncomeSource
-from .selectors import catalogue_overview
 from .services import create_category, edit_category
 from .sources import create_income_source, edit_income_source
 from .transactions import check_revision
@@ -28,25 +27,30 @@ from .transactions import check_revision
 @login_required
 @require_safe
 def overview(request: HttpRequest) -> HttpResponse:
-    data = catalogue_overview(request.user)
+    budget = get_budget(request.user)
+    sources = list(budget.income_sources.order_by("created_at", "pk"))
+    archived = [source for source in sources if source.archived_at is not None]
     return render(
         request,
         "categories/settings.html",
         {
             **shell_context(request, "settings"),
             "password_form": PasswordChangeForm(request.user),
-            "category_groups": data.category_groups,
-            "income_sources": data.income_sources,
-            "category_archive_count": data.category_archive_count,
-            "income_archive_count": data.income_archive_count,
-            "catalogue_revision": data.catalogue_revision,
-            "archived_category_groups": data.archived_category_groups,
-            "archived_individual_categories": data.archived_individual_categories,
-            "archived_income_sources": data.archived_income_sources,
-            "category_form": CategoryForm(),
+            "income_sources": [source for source in sources if source.archived_at is None],
+            "income_archive_count": len(archived),
+            "catalogue_revision": str(budget.revision),
+            "archived_income_sources": archived,
             "source_form": IncomeSourceForm(auto_id="id_source_%s"),
         },
     )
+
+
+def legacy_category_budget(request: HttpRequest) -> Budget:
+    """A reviewed mapping retires the old category editor for the whole budget."""
+    budget = get_budget(request.user)
+    if budget.expense_categories.filter(legacy_map__isnull=False).exists():
+        raise Http404
+    return budget
 
 
 def _category_target(budget: Budget, category_id: int) -> ExpenseCategory:
@@ -199,7 +203,7 @@ def _submit(
 @sensitive_post_parameters()
 @require_http_methods(["GET", "POST"])
 def category_create(request: HttpRequest) -> JsonResponse:
-    budget = get_budget(request.user)
+    budget = legacy_category_budget(request)
     if request.method == "POST":
         return _submit(request, budget)
     return _draft(budget)
@@ -210,7 +214,7 @@ def category_create(request: HttpRequest) -> JsonResponse:
 @sensitive_post_parameters()
 @require_http_methods(["GET", "POST"])
 def category_edit(request: HttpRequest, category_id: int) -> JsonResponse:
-    budget = get_budget(request.user)
+    budget = legacy_category_budget(request)
     category = _category_target(budget, category_id)
     if request.method == "POST":
         return _submit(request, budget, category)

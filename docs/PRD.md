@@ -140,7 +140,7 @@ Use total funds in selected accounts as the headline balance throughout the prod
 
 Version 1.0 adds optional comparison links from multiple savings envelopes to the same savings account. Display the difference between the account's actual balance and the sum of linked envelope balances. The link preserves their independent balances.
 
-Transfers of already allocated savings to budget-excluded savings accounts, and return transfers of these savings, preserve savings envelope balances and savings contributions while changing physical account balances. Offer an explicit choice between transferring existing savings and moving other funds outside the budget. Transfers of other funds outside the budget release the transferred amount from unallocated or assigned funds, with user-selected envelopes if needed. Reverse transfers of other funds increase unallocated funds and offer distribution. Offer optional assignment of opening funds in excluded savings accounts directly to savings envelopes. See [transfer rules](BUSINESS_LOGIC.md#transfers-between-owned-accounts).
+Plain transfers preserve all envelope balances. Show an inline warning without blocking a transfer if unallocated funds are insufficient (D387). Transfers within the budget have no allocation limit. New allocations pause when an ordinary account is overdrawn. Only explicit instructions debit a selected envelope of any type and optionally credit another envelope. Moving assigned savings between accounts preserves contributions. Offer optional assignment of opening funds in excluded savings accounts directly to savings envelopes. See [transfer rules](BUSINESS_LOGIC.md#transfers-between-owned-accounts).
 
 Record income and category expenses on outside-budget accounts. Allow spending previously assigned savings and explicitly recording spending from unassigned outside-budget funds. Preserve existing goal assignments and release unassigned funds to ordinary allocation when enabling budget inclusion. Preview and confirm purpose changes when disabling inclusion. Preserve switches on account type edits. Treat pre-existing savings as opening balances rather than monthly contributions.
 
@@ -149,3 +149,21 @@ Record income and category expenses on outside-budget accounts. Allow spending p
 Start with a clean budget and manual entry. Later releases allow choosing one currency per user and configuring the period start day. Initial debt tracking covers the amount, due date and recurrence of payments. Detailed debt schedules are a later extension.
 
 See [user stories](USER_STORIES.md) for acceptance examples across releases.
+
+### Standalone reallocation (D389)
+
+Allow the owner to move available funds between active envelopes independently of a purchase. Keep the two actions separate. See [reallocation](BUSINESS_LOGIC.md#standalone-reallocation).
+
+### Inline envelope choice (D390)
+
+For an ordinary eligible purchase, allow creating an envelope in the expense draft and automatically funding it from sufficient free funds. Show the proposed amount before saving. The [replacement of the expense catalogue](DATABASE.md#envelopes-as-expense-categories-proposal) and consolidation of Savings navigation are proposals pending review.
+
+## 0.3.0 expense transition (D391–D394)
+
+An envelope is both the spending purpose and the unit of allocation. A purchase may specify one child for reporting. Use the existing savings and reserve groups for the overview. Income sources remain independent. Historical classifications survive through a reviewed mapping. These rules supersede separate category selection and default links for new expenses.
+
+Adding a child to an existing active envelope is a separate action in its details dialog. It preserves all existing children and creates no financial entries (D395).
+
+Expense entry may create one child of the selected existing or drafted envelope. Save the child and purchase atomically. Preserve the existing coverage rules and submission replay protection (D396).
+
+The user-facing name for an envelope child is category (D397). The envelope remains the only unit of allocation.

@@ -17,7 +17,26 @@ class ExpenseLine(TimestampedModel):
         AccountMovement, on_delete=models.PROTECT, related_name="expense_lines", db_index=False
     )
     category = models.ForeignKey(
-        ExpenseCategory, on_delete=models.PROTECT, related_name="expense_lines"
+        ExpenseCategory,
+        on_delete=models.PROTECT,
+        related_name="expense_lines",
+        null=True,
+        blank=True,
+    )
+    outside_budget = models.BooleanField(default=False)
+    envelope = models.ForeignKey(
+        "envelopes.Envelope",
+        on_delete=models.PROTECT,
+        related_name="expense_lines",
+        null=True,
+        blank=True,
+    )
+    subcategory = models.ForeignKey(
+        "envelopes.EnvelopeSubcategory",
+        on_delete=models.PROTECT,
+        related_name="expense_lines",
+        null=True,
+        blank=True,
     )
     amount = models.DecimalField(
         max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))]
@@ -25,6 +44,11 @@ class ExpenseLine(TimestampedModel):
 
     class Meta:
         constraints = [
+            models.CheckConstraint(
+                condition=Q(category__isnull=False, envelope__isnull=True, subcategory__isnull=True)
+                | Q(category__isnull=True, envelope__isnull=False),
+                name="expense_one_classification",
+            ),
             # Replace this unique index with a regular index when split purchases ship.
             models.UniqueConstraint(fields=["movement"], name="expense_one_line_per_movement"),
             models.CheckConstraint(
@@ -45,7 +69,7 @@ class ExpenseLine(TimestampedModel):
 
     def clean(self) -> None:
         # Django also calls clean() after a field failed validation.
-        if not isinstance(self.movement_id, int) or not isinstance(self.category_id, int):
+        if not isinstance(self.movement_id, int) or not (self.category_id or self.envelope_id):
             return
         movement = (
             AccountMovement.objects.filter(pk=self.movement_id, movement_type=MovementType.EXPENSE)
@@ -62,6 +86,15 @@ class ExpenseLine(TimestampedModel):
             raise ValidationError({"amount": "Сумма должна совпадать с суммой списания."})
 
         budget_id = movement["account__budget_id"]
+        if self.envelope_id:
+            from envelopes.models import Envelope
+
+            envelopes = Envelope.objects.filter(budget_id=budget_id, pk=self.envelope_id)
+            if self.subcategory_id:
+                envelopes = envelopes.filter(subcategories__pk=self.subcategory_id)
+            if self.category_id or not envelopes.exists():
+                raise ValidationError("Проверьте конверт и категорию.")
+            return
         categories = ExpenseCategory.objects.filter(
             pk=self.category_id, budget_id=budget_id
         ).filter(

@@ -111,7 +111,7 @@ def test_cards_are_current_private_and_separate_from_targets_and_account_cash(cl
     response = client.get(reverse("envelopes"), {"month": "2026-04"})
     summary = response.context["overview"]
     assert summary.archive_count == 1 and summary.count == 5
-    assert summary.total == summary.aside == 0 and summary.free is None
+    assert summary.total == summary.aside == 0 and summary.free == Decimal("90210.99")
     assert [len(g.cards) for g in summary.groups] == [0, 2, 0, 1, 2]
     cards = summary.groups[1].cards
     assert [c.id for c in cards] == [first.pk, edit.pk]
@@ -136,7 +136,8 @@ def test_overview_does_not_query_per_card(owner, django_assert_num_queries):
     for i in range(10):
         add(owner, i, f"Конверт {i}")
     budget = owner.budget
-    with django_assert_num_queries(3):
+    # Groups, balances, spending, archive count and the two free-funds aggregates.
+    with django_assert_num_queries(6):
         data = envelope_overview(budget)
         assert data.count == 10 and data.archive_count == 0
 

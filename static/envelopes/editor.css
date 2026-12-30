@@ -41,7 +41,6 @@
 #envelope-editor .modal-footer { flex-wrap: wrap; }
 #envelope-editor [data-manage]:not([hidden]) { display: flex; align-items: center; gap: var(--action-gap); margin-right: auto; }
 #envelope-editor [data-delete-hint] { max-width: 28ch; }
-#archived-category-links { overflow-wrap: anywhere; }
 #envelope-editor [data-missing] { max-width: 40ch; margin-right: auto; }
 
 /* Details and the type comparison keep the balance and optional goal together. */

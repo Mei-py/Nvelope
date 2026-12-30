@@ -2,16 +2,15 @@
 {% load static account_display %}
 {% block styles %}
   <link rel="stylesheet" href="{% static 'transactions/summary.css' %}?v=ui-020-2">
-  <link rel="stylesheet" href="{% static 'shared/icon_picker.css' %}?v=ui-020-2">
+  <link rel="stylesheet" href="{% static 'shared/icon_picker.css' %}?v=ui-030-3">
   <link rel="stylesheet" href="{% static 'shared/palette.css' %}?v=ui-020-8">
-  <link rel="stylesheet" href="{% static 'envelopes/overview.css' %}?v=ui-030-6">
+  <link rel="stylesheet" href="{% static 'envelopes/overview.css' %}?v=ui-030-7">
   {% include "envelopes/detail_assets.html" %}
-  <link rel="stylesheet" href="{% static 'envelopes/categories.css' %}?v=ui-030-1">
+  <script defer src="{% static 'envelopes/appearance.js' %}?v=ui-030-1"></script>
   <script defer src="{% static 'shared/icon_picker.js' %}?v=ui-020-4"></script>
   <script defer src="{% static 'shared/palette.js' %}"></script>
   <script defer src="{% static 'envelopes/overview.js' %}?v=ui-030-2"></script>
-  <script defer src="{% static 'envelopes/categories.js' %}?v=ui-030-1"></script>
-  <script defer src="{% static 'envelopes/editor.js' %}?v=ui-030-7"></script>
+  <script defer src="{% static 'envelopes/editor.js' %}?v=ui-child-1"></script>
 {% endblock %}
 {% block content %}
   <svg hidden aria-hidden="true">
@@ -149,7 +148,7 @@
   </div>
   {% include "envelopes/details.html" %}
   {% include "envelopes/editor.html" %}
-  {% include "envelopes/categories.html" %}
+  <div id="subcategory-picker-source" hidden>{{ subcategory_icon }}</div>
   {% include "envelopes/change_type.html" %}
   {% include "shared/confirm.html" with dialog_id="discard-dialog" title="Отменить изменения?" description="Несохранённые изменения будут потеряны." submit="Не сохранять" %}
   <div id="envelope-notice" class="toast" role="status" hidden>

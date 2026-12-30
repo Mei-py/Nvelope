@@ -30,11 +30,21 @@
         <div class="envelope-actions">
           <button type="button" class="btn" disabled><svg aria-hidden="true"><use href="#env-plus"/></svg>Пополнить</button>
           <button type="button" class="btn btn-secondary" disabled><svg aria-hidden="true"><use href="#transactions"/></svg>Перераспределить</button>
-          <button type="button" class="btn btn-secondary" disabled>
+          <a class="btn btn-secondary" data-add-expense>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21V3Zm4 5h6m-6 5h5"/></svg>Добавить расход
-          </button>
+          </a>
         </div>
       {% endif %}
+      <section class="subcategories" data-month-subcategories hidden>
+        <div class="subcategory-heading">
+          <strong>Категории</strong>
+          {% if not archived %}
+            <button type="button" data-child-add aria-expanded="false">＋ Добавить</button>
+          {% endif %}
+        </div>
+        <span class="envelope-hint" data-spent-label hidden></span>
+        <ul class="subcategory-list" hidden></ul>
+      </section>
       <section class="envelope-history" aria-labelledby="envelope-history-title">
         <div class="card-heading">
           <h2 id="envelope-history-title">История движений</h2>
@@ -95,16 +105,10 @@
         </div>
       </div>
       <div class="field">
-        <label for="movement-category">Категория</label>
+        <label for="movement-subcategory">Категория</label>
         <div class="control">
-          <select id="movement-category" name="category">
+          <select id="movement-subcategory" name="subcategory">
             <option value="">Все категории</option>
-            {% for choice in category_choices %}
-              <option value="{{ choice.category.pk|unlocalize }}">{{ choice.category.name }}</option>
-              {% for child in choice.children %}
-                <option value="{{ child.category.pk|unlocalize }}">↳ {{ child.category.name }}</option>
-              {% endfor %}
-            {% endfor %}
           </select>
         </div>
       </div>

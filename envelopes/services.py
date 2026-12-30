@@ -17,7 +17,8 @@ from budgets.transactions import advance_revision, budget_transaction, check_rev
 from categories.envelope_links import LinkPlan, ReassignmentRequired, plan_links
 from shared.names import normalized_name
 
-from .models import FAVORITE_LIMIT, Envelope, EnvelopeVersion
+from .models import FAVORITE_LIMIT, Envelope, EnvelopeSubcategory, EnvelopeVersion
+from .subcategories import TAKEN, child_changes
 
 _VERSION_FIELDS = ("name", "envelope_type", "target_amount", "deadline")
 _DRAFT_FIELDS = (*_VERSION_FIELDS, "icon_id", "color_id", "description")
@@ -25,6 +26,7 @@ _NAME_TAKEN = "Активный конверт с таким названием 
 _NO_SLOT = f"В избранном уже {FAVORITE_LIMIT} конвертов. Сначала сними одну звёздочку."
 _CONFIRM_AGAIN = "Проверьте смену типа и подтвердите её заново."
 _CONFLICTS = {
+    "envelope_child_active_name": ("subcategories", TAKEN),
     "envelope_unique_active_name": ("name", _NAME_TAKEN),
     "envelope_unique_favorite_slot": ("is_favorite", "Избранное изменилось. Обновите данные."),
 }
@@ -44,6 +46,7 @@ class EnvelopeDraft:
     is_favorite: bool = False
     category_ids: list[int] | None = None
     whole_ids: list[int] | None = None
+    subcategories: list[dict] | None = None
 
 
 @dataclass(frozen=True)
@@ -53,6 +56,7 @@ class TypeChangePreview:
     target_amount: Decimal | None
     deadline: date | None
     token: str
+    balance: Decimal = Decimal("0.00")
 
 
 def _lookup(budget: Budget, envelope_id: int, *, lock: bool, archived: bool = False) -> Envelope:
@@ -114,6 +118,8 @@ def _name_taken(budget: Budget, name: str, *, exclude_pk: int | None = None) -> 
 def _preview(
     budget: Budget, envelope: Envelope, previous_type: str, day: date, draft: EnvelopeDraft
 ) -> TypeChangePreview:
+    from .funding import balance
+
     if previous_type == envelope.envelope_type:
         raise ValidationError({"confirmation": _CONFIRM_AGAIN})
     message = json.dumps(
@@ -134,12 +140,19 @@ def _preview(
             envelope.favorite_slot,
             draft.category_ids,
             draft.whole_ids,
+            draft.subcategories,
         ],
         default=str,
+        sort_keys=True,
     )
     token = Signer(salt="envelopes.type-change").signature(message)
     return TypeChangePreview(
-        previous_type, envelope.envelope_type, envelope.target_amount, envelope.deadline, token
+        previous_type,
+        envelope.envelope_type,
+        envelope.target_amount,
+        envelope.deadline,
+        token,
+        balance(envelope),
     )
 
 
@@ -151,6 +164,7 @@ def preview_type_change(
     check_revision(budget, revision)
     previous_type = envelope.envelope_type
     _apply_draft(budget, envelope, draft)
+    child_changes(envelope, draft.subcategories, at=timezone.now(), lock=False)
     return _preview(budget, envelope, previous_type, budget.local_date(), draft)
 
 
@@ -180,6 +194,7 @@ def _category_plan(
                 envelope.favorite_slot,
                 draft.category_ids,
                 draft.whole_ids,
+                draft.subcategories,
                 plan.conflicts,
             ],
             default=str,
@@ -208,13 +223,28 @@ def _save(
         envelope._save_locked(changed)
     advance_revision(budget)
     if changed is None or not changed.isdisjoint(_VERSION_FIELDS):
-        EnvelopeVersion.objects.create(
-            envelope=envelope,
-            budget_revision=budget.revision,
-            effective_date=budget.local_date(at),
-            created_at=at,
-            **{field: getattr(envelope, field) for field in _VERSION_FIELDS},
-        )
+        _version(envelope, at, budget.revision)
+
+
+def _version(envelope: Envelope, at: datetime, revision: int) -> None:
+    EnvelopeVersion.objects.create(
+        envelope=envelope,
+        budget_revision=revision,
+        effective_date=envelope.budget.local_date(at),
+        created_at=at,
+        **{field: getattr(envelope, field) for field in _VERSION_FIELDS},
+    )
+
+
+def create_locked_envelope(budget: Budget, draft: EnvelopeDraft, *, at: datetime) -> Envelope:
+    """Create a root for an inline purchase. The locked caller advances revision once."""
+    if draft.category_ids is not None or draft.whole_ids is not None or draft.subcategories:
+        raise ValidationError("При покупке можно создать только конверт.")
+    envelope = Envelope(budget=budget)
+    _apply_draft(budget, envelope, draft)
+    envelope.save()
+    _version(envelope, at, budget.revision + 1)
+    return envelope
 
 
 def create_envelope(
@@ -229,7 +259,10 @@ def create_envelope(
         envelope = Envelope(budget=budget)
         _apply_draft(budget, envelope, draft)
         plan = _category_plan(budget, envelope, draft, category_confirmation)
-        _save(budget, envelope, at=timezone.now())
+        at = timezone.now()
+        children = child_changes(envelope, draft.subcategories, at=at, lock=True)
+        _save(budget, envelope, at=at)
+        children.apply(envelope, at)
         if plan and plan.changed:
             plan.apply(envelope)
         return envelope
@@ -251,6 +284,7 @@ def edit_envelope(
         _apply_draft(budget, envelope, draft)
         changed = {field for field, value in before.items() if getattr(envelope, field) != value}
         at = timezone.now()
+        children = child_changes(envelope, draft.subcategories, at=at, lock=True)
         if "envelope_type" in changed or confirmation is not None:
             preview = _preview(
                 budget, envelope, before["envelope_type"], budget.local_date(at), draft
@@ -264,10 +298,25 @@ def edit_envelope(
         plan = _category_plan(budget, envelope, draft, category_confirmation)
         if changed:
             _save(budget, envelope, at=at, changed=changed)
+        children_changed = children.apply(envelope, at)
         if plan and plan.changed:
             plan.apply(envelope)
-            if not changed:
-                advance_revision(budget)
+        if not changed and (children_changed or (plan and plan.changed)):
+            advance_revision(budget)
+        return envelope
+
+
+def add_child(
+    user: User | AnonymousUser, envelope_id: int, *, revision: int, name: str, icon_id: str
+) -> Envelope:
+    """Append one child without replacing siblings or editing the envelope draft."""
+    with budget_transaction(user, conflicts=_CONFLICTS) as budget:
+        envelope = _lookup(budget, envelope_id, lock=True)
+        check_revision(budget, revision)
+        child = EnvelopeSubcategory(envelope=envelope, name=name, icon_id=icon_id)
+        child.full_clean(exclude={"envelope"}, validate_unique=False, validate_constraints=False)
+        child.save()
+        advance_revision(budget)
         return envelope
 
 

@@ -9,9 +9,6 @@ from playwright.sync_api import expect, sync_playwright
 
 from access.models import UserPreferences
 from access.services import create_user
-from categories.archiving import archive_category, preview_category_archive
-from categories.models import SpendingType
-from categories.services import create_category
 from envelopes.lifecycle import confirm_lifecycle, preview_lifecycle
 from envelopes.services import EnvelopeDraft, create_envelope
 
@@ -37,6 +34,9 @@ def lifecycle_page(live_server, request, settings, client, width, theme):
                 icon_id="food-cart",
                 color_id="17",
                 is_favorite=favorite,
+                subcategories=[dict(name="Кино", icon_id="food-dining", archived=False)]
+                if favorite
+                else [],
             ),
         )
 
@@ -46,19 +46,7 @@ def lifecycle_page(live_server, request, settings, client, width, theme):
     preview = preview_lifecycle(user, old.pk, revision=1, action="archive")
     confirm_lifecycle(user, old.pk, revision=1, action="archive", confirmation=preview.confirmation)
     add(2, "Продукты")
-    linked = add(3, "Досуг", favorite=True)
-    category = create_category(
-        user,
-        revision=4,
-        name="Кино",
-        icon_id="food-dining",
-        color_id="17",
-        spending_type=SpendingType.EVERYDAY,
-        envelope_choice=str(linked.pk),
-    )
-    if scenario.get("archived_link"):
-        preview = preview_category_archive(user, category.pk, revision=5)
-        archive_category(user, category.pk, revision=5, confirmation=preview.token)
+    add(3, "Досуг", favorite=True)
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=request.config.getoption("--browser-channel"))
@@ -109,23 +97,7 @@ def submit(dialog):
 
 
 @SCREENS
-@pytest.mark.parametrize("lifecycle_page", [{"archived_link": True}], indirect=True)
-def test_archived_link_explains_delete_restriction(lifecycle_page, width, theme):
-    page = lifecycle_page
-    page.get_by_role("button", name="Открыть конверт «Досуг»").click()
-    page.locator("#envelope-details [data-edit]").click()
-    editor = page.locator("#envelope-editor")
-    expect(editor.locator("[data-delete]")).to_be_hidden()
-    expect(editor.locator("#archived-category-links")).to_have_text("В архиве: «Кино»")
-    expect(editor.locator("[data-delete-hint]")).to_contain_text(
-        "восстанови категории в Настройках"
-    )
-    editor.locator("#envelope-categories").scroll_into_view_if_needed()
-    inspect_state(page, "archived-link", editor)
-
-
-@SCREENS
-def test_archive_linked_envelope_search_history_and_restore(lifecycle_page, width, theme):
+def test_archive_envelope_search_history_and_restore_with_children(lifecycle_page, width, theme):
     page = lifecycle_page
     card = page.locator("[data-envelope-card]").filter(has_text="Досуг")
     expect(card.locator(".envelope-star")).to_have_attribute("aria-pressed", "true")
@@ -143,7 +115,7 @@ def test_archive_linked_envelope_search_history_and_restore(lifecycle_page, widt
     editor = page.locator("#envelope-editor")
     expect(editor).to_be_visible()
     expect(editor.locator("[data-delete]")).to_be_hidden()
-    expect(editor.locator("[data-delete-hint]")).to_be_visible()
+    expect(editor.locator("[data-delete-hint]")).to_contain_text("удалите категории")
     editor.locator("[data-archive]").click()
     submit(dialog)
     expect(card).to_have_count(0)
@@ -192,11 +164,11 @@ def test_archive_linked_envelope_search_history_and_restore(lifecycle_page, widt
     page.locator(".archive-back").click()
     expect(page.locator("form.month output")).to_have_text("Апрель 2026")
     expect(card.locator(".envelope-star")).to_have_attribute("aria-pressed", "false")
+    page.wait_for_load_state("domcontentloaded")
     card.locator("[data-open-envelope]").click()
     expect(details.locator("[data-balance]")).to_have_text("0 ₽")
     details.locator("[data-edit]").click()
-    editor.locator("#envelope-categories").click()
-    expect(page.get_by_role("checkbox", name="Кино")).not_to_be_checked()
+    expect(editor.locator(".subcategory-row")).to_contain_text("Кино")
 
 
 @SCREENS

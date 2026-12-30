@@ -217,3 +217,25 @@ class IncomeSource(TimestampedModel):
     def save(self, *args: Any, **kwargs: Any) -> None:
         self.full_clean(validate_unique=False, validate_constraints=False)
         super().save(*args, **kwargs)
+
+
+class LegacyCategoryMap(models.Model):
+    """Approved search correspondence only. Never a source of funds."""
+
+    category = models.OneToOneField(
+        ExpenseCategory, on_delete=models.PROTECT, related_name="legacy_map"
+    )
+    envelope = models.ForeignKey(
+        "envelopes.Envelope", on_delete=models.PROTECT, related_name="legacy_category_maps"
+    )
+    subcategory = models.ForeignKey(
+        "envelopes.EnvelopeSubcategory",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="legacy_category_maps",
+    )
+    reviewed_revision = models.PositiveBigIntegerField()
+
+    def __str__(self) -> str:
+        return f"LegacyCategoryMap {self.pk}"

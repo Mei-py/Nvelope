@@ -191,6 +191,44 @@ class Envelope(TimestampedModel):
         super().save(update_fields=changed | {"updated_at"})
 
 
+class EnvelopeSubcategory(TimestampedModel):
+    """Optional one-level spending detail. Colour, type and balance belong to the envelope."""
+
+    envelope = models.ForeignKey(Envelope, on_delete=models.PROTECT, related_name="subcategories")
+    name = models.CharField(max_length=100)
+    icon_id = models.CharField(max_length=64, validators=[validate_icon])
+    archived_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(name__regex=CANONICAL_NAME), name="envelope_child_canonical_name"
+            ),
+            models.CheckConstraint(
+                condition=Q(icon_id__regex=r"^[a-z0-9-]+$"), name="envelope_child_icon_format"
+            ),
+            models.UniqueConstraint(
+                "envelope",
+                normalized_name("name"),
+                condition=Q(archived_at__isnull=True),
+                name="envelope_child_active_name",
+            ),
+            # Composite foreign keys can enforce parentage on transaction and mapping rows.
+            models.UniqueConstraint(fields=["envelope", "id"], name="envelope_child_parent_id"),
+        ]
+
+    def clean_fields(self, exclude: set[str] | None = None) -> None:
+        if not exclude or "name" not in exclude:
+            try:
+                self.name = normalize_name(self.name)
+            except ValidationError as error:
+                raise ValidationError({"name": error}) from error
+        super().clean_fields(exclude=exclude)
+
+    def __str__(self) -> str:
+        return f"Envelope subcategory {self.pk}"
+
+
 class EnvelopeVersion(models.Model):
     # The unique revision index also serves lookups by envelope.
     envelope = models.ForeignKey(
@@ -242,3 +280,6 @@ class EnvelopeVersion(models.Model):
         _validate_goal(self)
         if not isinstance(self.created_at, datetime) or timezone.is_naive(self.created_at):
             raise ValidationError({"created_at": "Укажите время сохранения с часовым поясом."})
+
+
+from .funding_models import EnvelopeEntry, FundingEvent  # noqa: E402, F401

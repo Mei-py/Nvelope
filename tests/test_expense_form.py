@@ -1,7 +1,6 @@
 from contextlib import contextmanager
-from datetime import date, time, timedelta
+from datetime import date, time
 from decimal import Decimal
-from uuid import uuid4
 
 import pytest
 from django.test import Client
@@ -12,7 +11,7 @@ from playwright.sync_api import expect, sync_playwright
 from access.models import UserPreferences
 from access.services import create_user
 from accounts.services import create_account, new_creation_key
-from categories.models import SpendingType
+from envelopes.models import EnvelopeType
 from envelopes.services import EnvelopeDraft, create_envelope
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -37,9 +36,17 @@ def seed(user):
         creation_key=new_creation_key(),
         revision=0,
     )
-    account.budget.expense_categories.create(
-        name="Продукты", color_id="18", icon_id="home-house", spending_type=SpendingType.EVERYDAY
+    create_envelope(
+        user,
+        revision=1,
+        draft=EnvelopeDraft(
+            name="Продукты",
+            color_id="18",
+            icon_id="home-house",
+            envelope_type=EnvelopeType.EVERYDAY,
+        ),
     )
+    account.budget.refresh_from_db()
     return account
 
 
@@ -56,7 +63,8 @@ def purchase(client, account):
         "submission_key": draft["submission_key"],
         "account_id": str(account.pk),
         "amount": "125,45",
-        "category_id": str(account.budget.expense_categories.get().pk),
+        "use_free": "1",
+        "envelope_id": str(account.budget.envelopes.get().pk),
         "effective_date": draft["effective_date"],
         "effective_time": "23:59",
         "comment": "Обед",
@@ -69,57 +77,26 @@ def test_empty_draft_is_private_and_read_only(client, owner):
     assert response.status_code == 200 and "no-store" in response["Cache-Control"]
     draft = response.json()
     assert draft["revision"] == "0"
-    assert draft["accounts"] == draft["categories"] == draft["sources"] == []
+    assert draft["accounts"] == draft["envelopes"] == draft["sources"] == []
     assert draft["effective_date"] == owner.budget.local_date().isoformat()
     time.fromisoformat(draft["effective_time"])
     assert draft["submission_key"] != draft["income_key"]
     assert not owner.budget.submissions.exists()
 
 
-def test_shortcuts_rank_last_90_days_then_recency_then_newest(client, account, purchase):
-    root = account.budget.expense_categories.get()
-    categories = [root] + [
-        account.budget.expense_categories.create(name=name, parent=root, icon_id="home-house")
-        for name in ("Фрукты", "Овощи", "Напитки", "Выпечка")
-    ]
-    url = reverse("expense")
-    today = account.budget.local_date()
-    for index, days in [(0, 7), (0, 10), (1, 1), (2, 2), (3, 95)]:
-        payload = purchase | {
-            "category_id": str(categories[index].pk),
-            "effective_date": (today - timedelta(days=days)).isoformat(),
-        }
-        response = client.post(url, payload)
-        assert response.status_code == 201
-        draft = response.json()["draft"]
-        purchase.update(revision=draft["revision"], submission_key=draft["submission_key"])
-    assert [row["name"] for row in draft["categories"]] == [
-        "Продукты",
-        "Фрукты",
-        "Овощи",
-        "Выпечка",
-        "Напитки",
-    ]
-
-
 def test_active_picker_and_subcategory_post(client, account, purchase):
     budget = account.budget
-    parent = budget.expense_categories.get()
-    child = budget.expense_categories.create(name="Фрукты", parent=parent, icon_id="home-house")
-    budget.expense_categories.create(
-        name="Архив",
-        parent=parent,
-        icon_id="home-house",
-        archived_at=timezone.now(),
-        archive_batch=uuid4(),
-    )
+    parent = budget.envelopes.get()
+    child = parent.subcategories.create(name="Фрукты", icon_id="home-house")
+    parent.subcategories.create(name="Архив", icon_id="home-house", archived_at=timezone.now())
     url = reverse("expense")
     draft = client.get(url).json()
-    choices = {row["name"]: row for row in draft["categories"]}
-    assert choices.keys() == {"Фрукты", "Продукты"}
-    assert choices["Фрукты"]["parent_id"] == str(parent.pk)
-    assert choices["Фрукты"]["color_id"] == parent.color_id
-    payload = purchase | {"category_id": str(child.pk)}
+    (envelope,) = draft["envelopes"]
+    assert envelope["name"] == parent.name
+    assert envelope["subcategories"] == [
+        {"id": str(child.pk), "name": "Фрукты", "icon_id": child.icon_id}
+    ]
+    payload = purchase | {"subcategory_id": str(child.pk)}
     response = client.post(url, payload)
     assert response.status_code == 201
     refreshed = response.json()["draft"]
@@ -128,7 +105,7 @@ def test_active_picker_and_subcategory_post(client, account, purchase):
     movement = account.movements.get(movement_type="expense")
     assert movement.amount == Decimal("-125.45")
     assert movement.comment == "Обед" and movement.effective_time == time(23, 59)
-    assert movement.expense_lines.get().category_id == child.pk
+    assert movement.expense_lines.get().subcategory_id == child.pk
     replay = client.post(url, payload)
     assert replay.status_code == 201 and replay.json()["id"] == response.json()["id"]
     assert client.post(url, payload | {"amount": "500"}).status_code == 422
@@ -141,7 +118,7 @@ def test_active_picker_and_subcategory_post(client, account, purchase):
         ("amount", "0"),
         ("amount", "1,005"),
         ("amount", "-50"),
-        ("category_id", ""),
+        ("envelope_id", ""),
         ("effective_date", "2019-12-31"),
         ("effective_time", "24:00"),
         ("submission_key", "invalid"),
@@ -150,11 +127,21 @@ def test_active_picker_and_subcategory_post(client, account, purchase):
 )
 def test_invalid_draft_is_not_saved(client, account, purchase, field, value):
     result = client.post(reverse("expense"), purchase | {field: value})
-    assert result.status_code == 422 and field in result.json()["errors"]
+    assert result.status_code == 422 and result.json()["errors"]
+    if field != "envelope_id":
+        assert field in result.json()["errors"]
     assert account.movements.count() == 1 and not account.budget.submissions.exists()
 
 
-def test_overdraft_requires_matching_confirmation(client, account, purchase):
+@pytest.fixture
+def outside(account):
+    # An excluded account needs overdraft confirmation without allocating funds.
+    account.include_in_budget = False
+    account.save(update_fields=["include_in_budget"])
+    return account
+
+
+def test_overdraft_requires_matching_confirmation(client, account, purchase, outside):
     url = reverse("expense")
     payload = purchase | {"amount": "825"}
     warning = client.post(url, payload)
@@ -168,7 +155,7 @@ def test_overdraft_requires_matching_confirmation(client, account, purchase):
     assert account.current_balance == -25
 
 
-def test_missing_income_stays_after_stale_expense(client, account, purchase):
+def test_missing_income_stays_after_stale_expense(client, account, purchase, outside):
     url = reverse("expense")
     expense = purchase | {"amount": "825"}
     token = client.post(url, expense).json()["confirmation"]
@@ -193,14 +180,14 @@ def test_missing_income_stays_after_stale_expense(client, account, purchase):
 
 def test_foreign_references_are_not_postable(client, account, purchase):
     foreign = seed(create_user("foreign_expense_example"))
-    foreign_category = foreign.budget.expense_categories.get()
-    for field, pk in (("account_id", foreign.pk), ("category_id", foreign_category.pk)):
+    foreign_envelope = foreign.budget.envelopes.get()
+    for field, pk in (("account_id", foreign.pk), ("envelope_id", foreign_envelope.pk)):
         assert client.post(reverse("expense"), purchase | {field: pk}).status_code == 404
     assert account.movements.count() == foreign.movements.count() == 1
 
 
-def test_preview_is_read_only_without_category(client, account, purchase):
-    del purchase["category_id"]
+def test_preview_is_read_only_without_envelope(client, account, purchase):
+    del purchase["envelope_id"]
     response = client.post(reverse("expense_preview"), purchase)
     assert response.status_code == 200
     assert response.json()["current_balance"] == "800.00"
@@ -222,7 +209,7 @@ def test_authentication_csrf_and_method(client, owner, route):
 @pytest.fixture
 def open_expense(live_server, request, client, settings, owner):
     @contextmanager
-    def open_dialog(*, mobile=False):
+    def open_dialog(*, mobile=False, envelope_id=None):
         if mobile:
             UserPreferences.objects.update_or_create(user=owner, defaults={"theme": "dark"})
         with sync_playwright() as playwright:
@@ -236,8 +223,12 @@ def open_expense(live_server, request, client, settings, owner):
                 [{"name": cookie, "value": client.cookies[cookie].value, "url": live_server.url}]
             )
             page.set_default_timeout(6000)
-            page.goto(live_server.url + reverse("transactions"))
-            page.locator("[data-open-expense]").click()
+            url = live_server.url + reverse("transactions")
+            if envelope_id:
+                page.goto(f"{url}?expense_envelope={envelope_id}")
+            else:
+                page.goto(url)
+                page.locator("[data-open-expense]").click()
             dialog = page.locator("#expense-dialog")
             expect(dialog).to_be_visible()
             expect(dialog.locator("[name=amount]")).to_be_focused()
@@ -284,7 +275,7 @@ def test_past_purchase_save_more_and_lost_response(open_expense, account):
     with open_expense() as (page, dialog):
         amount = dialog.locator("[name=amount]")
         amount.fill("125")
-        button(dialog, "Продукты").click()
+        dialog.locator(".expense-results button").first.click()
         day = dialog.locator("[name=effective_date]")
         clock = dialog.locator("[name=effective_time]")
         settings = button(dialog, "Доп. настройки")
@@ -308,6 +299,7 @@ def test_past_purchase_save_more_and_lost_response(open_expense, account):
         expect(comment).to_be_hidden()
         expect(comment).to_have_value("Обед")
         expect(dialog.locator("[data-projected]")).to_contain_text("675")
+        dialog.locator("[name=use_free]").check()
         button(dialog, "Сохранить и добавить ещё").click()
         expect(amount).to_have_value("")
         expect(comment).to_have_value("")
@@ -323,8 +315,9 @@ def test_past_purchase_save_more_and_lost_response(open_expense, account):
             route.abort()
 
         amount.fill("125")
-        button(dialog, "Продукты").click()
+        dialog.locator(".expense-results button").first.click()
         comment.fill("Обед")
+        dialog.locator("[name=use_free]").check()
         page.route("**" + reverse("expense"), lose_response, times=1)
         button(dialog, "Сохранить").click()
         expect(button(dialog, "Повторить")).to_be_visible()
@@ -339,10 +332,10 @@ def test_past_purchase_save_more_and_lost_response(open_expense, account):
 
 
 @pytest.mark.browser
-def test_mobile_negative_purchase_needs_explicit_confirmation(open_expense, account):
+def test_mobile_negative_purchase_needs_explicit_confirmation(open_expense, account, outside):
     with open_expense(mobile=True) as (_, dialog):
         dialog.locator("[name=amount]").fill("900")
-        button(dialog, "Продукты").click()
+        dialog.locator(".expense-results button").first.click()
         expect(dialog.locator("[data-projected]")).to_contain_text("100")
         save, cancel = button(dialog, "Сохранить"), button(dialog, "Отмена")
         more = button(dialog, "Сохранить и добавить ещё")
@@ -364,7 +357,8 @@ def select_style(dialog):
 
 
 @pytest.mark.browser
-def test_first_account_and_category_resume_purchase(open_expense, owner):
+@pytest.mark.parametrize("with_child", [False, True])
+def test_first_account_and_envelope_resume_purchase(open_expense, owner, with_child):
     with open_expense() as (page, dialog):
         button(dialog, "Доп. настройки").click()
         dialog.locator("[name=effective_date]").fill("2024-01-02")
@@ -381,227 +375,48 @@ def test_first_account_and_category_resume_purchase(open_expense, owner):
         select_style(creation)
         creation.locator("[type=submit]").click()
         expect(creation).to_be_hidden()
+        dialog.locator("[data-create-envelope]").click()
+        editor = page.locator("#envelope-editor")
+        editor.locator("[name=name]").fill("Продукты")
+        editor.locator("[name=envelope_type]").select_option(EnvelopeType.EVERYDAY)
+        select_style(editor)
+        editor.locator("[type=submit]").click()
+        expect(editor).to_be_hidden()
+        if with_child:
+            dialog.locator("[data-add-child]").click()
+            dialog.locator("[data-child-name]").fill("Обеды")
+            dialog.locator("[data-child-draft] .icon-trigger").click()
+            picker = page.locator(".icon-picker dialog[open]")
+            picker.locator('[data-icon="food-cart"]').click()
+            picker.locator(".icon-apply").click()
+            dialog.locator("[data-child-apply]").click()
+            expect(dialog.locator("[data-choice]")).to_contain_text("Обеды")
         expect(dialog.locator("[data-projected]")).to_contain_text("80")
-        button(dialog, "Создать категорию").click()
-        category = page.locator("#category-dialog")
-        category.locator("[name=name]").fill("Продукты")
-        category.locator("[name=spending_type]").select_option(SpendingType.EVERYDAY)
-        select_style(category)
-        category.locator("[type=submit]").click()
-        expect(category).to_be_hidden()
         expect(dialog.locator("[name=comment]")).to_have_value("Обед")
         expect(dialog.locator("[name=effective_date]")).to_have_value("2024-01-02")
         button(dialog, "Сохранить").click()
         expect(dialog).to_be_hidden()
     account = owner.budget.accounts.get()
+    if with_child:
+        assert (
+            account.movements.get(movement_type="expense").expense_lines.get().subcategory.name
+            == "Обеды"
+        )
     assert account.current_balance == 80
     assert (
-        account.movements.get(movement_type="expense").expense_lines.get().category.name
+        account.movements.get(movement_type="expense").expense_lines.get().envelope.name
         == "Продукты"
     )
 
 
-def add_categories(account, names):
-    for name in names:
-        account.budget.expense_categories.create(
-            name=name, color_id="18", icon_id="home-house", spending_type=SpendingType.EVERYDAY
-        )
-
-
 @pytest.mark.browser
-@pytest.mark.parametrize("mobile", [False, True])
-def test_full_category_picker_replaces_only_last_shortcut(open_expense, account, mobile):
-    add_categories(account, ["Такси", "Связь", "Спорт", "Кафе", "Одежда"])
-    with open_expense(mobile=mobile) as (page, dialog):
-        shortcuts = dialog.locator(".expense-tiles button")
-        expect(shortcuts).to_have_count(5 if mobile else 4)
-        initial = shortcuts.all_text_contents()
-        all_categories = button(dialog, "Все категории")
-        footer = dialog.locator(".modal-footer")
-        before = dialog.bounding_box()
-        actions = footer.bounding_box()
-        all_categories.click()
-        search = dialog.get_by_label("Поиск категории")
-        expect(search).to_be_focused()
-        row = all_categories.bounding_box()
-        assert search.bounding_box()["y"] >= row["y"] + row["height"]
-        assert dialog.bounding_box() == pytest.approx(before, abs=1)
-        assert footer.bounding_box() == pytest.approx(actions, abs=1)
-        all_categories.click()
-        expect(search).to_be_hidden()
-        all_categories.click()
-        expect(search).to_be_focused()
-        page.keyboard.press("Escape")
-        expect(search).to_be_hidden()
-        expect(dialog).to_be_visible()
-        all_categories.click()
-        dialog.locator("[name=amount]").click()
-        expect(search).to_be_hidden()
-        all_categories.click()
-        results = dialog.locator(".expense-results button")
-        expect(results).to_have_count(6)
-        sixth = results.last.inner_text()
-        assert sixth not in initial
-        search.fill(sixth)
-        expect(results).to_have_count(1)
-        results.first.click()
-        expect(search).to_be_hidden()
-        expect(shortcuts).to_have_text([*initial[:-1], sixth])
-        expect(shortcuts.last).to_have_attribute("aria-pressed", "true")
-        page.set_viewport_size({"width": 1366 if mobile else 390, "height": 844})
-        expect(shortcuts).to_have_count(4 if mobile else 5)
-        expect(shortcuts.last).to_have_text(sixth)
-        expect(shortcuts.last).to_have_attribute("aria-pressed", "true")
-        page.set_viewport_size({"width": 390 if mobile else 1440, "height": 844})
-        expect(shortcuts).to_have_text([*initial[:-1], sixth])
-        all_categories.click()
-        expect(search).to_have_value("")
-        expect(results).to_have_count(6)
-        all_categories.click()
-        shortcuts.nth(2).click()
-        expect(shortcuts).to_have_text(initial)
-        expect(shortcuts.nth(2)).to_have_attribute("aria-pressed", "true")
-
-
-def assert_mobile_category_rows(dialog, rows):
-    grid = dialog.locator(".expense-tiles").bounding_box()
-    tiles = dialog.locator(".expense-tiles button")
-    height = 44 if rows == (1,) else tiles.first.bounding_box()["height"]
-    buttons = iter(tiles.all())
-    for row, count in enumerate(rows):
-        tile_width = (grid["width"] - (count - 1) * 8) / count
-        for column in range(count):
-            tile = next(buttons)
-            expect(tile).to_have_css("border-radius", "12px")
-            assert tile.bounding_box() == pytest.approx(
-                {
-                    "x": grid["x"] + column * (tile_width + 8),
-                    "y": grid["y"] + row * (height + 8),
-                    "width": tile_width,
-                    "height": height,
-                },
-                abs=1,
-            )
-            icon = tile.locator(".expense-icon").bounding_box()
-            label = tile.locator("span:last-child").bounding_box()
-            if count == 1:
-                assert icon["x"] + icon["width"] < label["x"]
-            else:
-                assert icon["y"] + icon["height"] < label["y"]
-
-
-@pytest.mark.browser
-@pytest.mark.parametrize("rows", [(), (1,), (2,), (3,), (2, 2), (3, 2)])
-def test_category_shortcut_layout(open_expense, owner, rows):
-    count = sum(rows)
-    if count:
-        add_categories(seed(owner), ["Такси", "Транспорт", "Ипотека", "ЖКХ"][: count - 1])
-    with open_expense() as (page, dialog):
-        shortcuts = dialog.locator(".expense-tiles button")
-        for width in (1440, 320, 390, 760, 761):
-            page.set_viewport_size({"width": width, "height": 844})
-            expect(shortcuts).to_have_count(count if width <= 760 else min(count, 4))
-            section = dialog.locator(".entry-choice").bounding_box()
-            picker = button(dialog, "Все категории").bounding_box()
-            grid = dialog.locator(".expense-tiles").bounding_box()
-            if width <= 760:
-                heading = dialog.locator(".entry-choice h3").bounding_box()
-                assert picker["x"] + picker["width"] == pytest.approx(
-                    section["x"] + section["width"], abs=1
-                )
-                assert picker["y"] + picker["height"] / 2 == pytest.approx(
-                    heading["y"] + heading["height"] / 2, abs=1
-                )
-                if count:
-                    assert picker["y"] + picker["height"] <= grid["y"]
-                    assert grid["width"] == pytest.approx(section["width"], abs=1)
-            elif count:
-                assert picker["y"] == grid["y"]
-                assert picker["height"] == grid["height"] == 44
-                assert picker["x"] - grid["x"] - grid["width"] == pytest.approx(8, abs=1)
-                assert picker["x"] + picker["width"] == pytest.approx(
-                    section["x"] + section["width"], abs=1
-                )
-            if not count:
-                continue
-            if width <= 760:
-                expect(dialog.locator("[name=account_id]")).to_have_css("padding-left", "12px")
-                assert_mobile_category_rows(dialog, rows)
-            else:
-                for tile in shortcuts.all():
-                    assert tile.bounding_box()["y"] == grid["y"]
-                    assert tile.locator("span:last-child").evaluate(
-                        "label => label.scrollWidth <= label.clientWidth + 1"
-                    )
-
-
-@pytest.mark.browser
-def test_short_screen_category_sheet(open_expense, account):
-    with open_expense(mobile=True) as (page, dialog):
-        page.set_viewport_size({"width": 390, "height": 480})
-        button(dialog, "Все категории").click()
-        panel = dialog.locator(".entry-picker")
-        expect(dialog.get_by_label("Поиск категории")).to_be_focused()
-        panel.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished))")
-        box = panel.bounding_box()
-        assert box["y"] + box["height"] == pytest.approx(page.viewport_size["height"], abs=1)
-        panel.get_by_role("button", name="Продукты", exact=True).click()
-        expect(panel).to_be_hidden()
-        expect(dialog.locator(".expense-tiles button")).to_have_attribute("aria-pressed", "true")
-
-
-@pytest.mark.browser
-@pytest.mark.parametrize("mobile", [False, True])
-def test_choose_default_while_creating_expense_category(open_expense, account, owner, mobile):
-    envelope = create_envelope(
-        owner,
-        revision=1,
-        draft=EnvelopeDraft(
-            name="Досуг", envelope_type="everyday", icon_id="food-cart", color_id="17"
-        ),
-    )
-    with open_expense(mobile=mobile) as (page, dialog):
-        dialog.locator("[name=amount]").fill("120")
-        button(dialog, "Все категории").click()
-        button(dialog, "Создать категорию").click()
-        category = page.locator("#category-dialog")
-        category.locator("[name=name]").fill("Кино")
-        category.locator("[name=spending_type]").select_option(SpendingType.EVERYDAY)
-        select_style(category)
-        category.locator("#category-envelope").click()
-        picker = page.locator("#category-envelope-picker")
-        picker.get_by_text("Досуг", exact=True).click()
-        button(picker, "Выбрать").click()
-        category.locator("[type=submit]").click()
-        expect(category).to_be_hidden()
-        expect(dialog).to_be_visible()
-        expect(dialog.locator("[name=amount]")).to_have_value("120")
-    assert account.budget.expense_categories.get(name="Кино").default_envelope_id == envelope.pk
-
-
-@pytest.mark.browser
-def test_search_prefills_new_subcategory(open_expense, account):
-    with open_expense() as (page, dialog):
-        button(dialog, "Все категории").click()
-        dialog.get_by_label("Поиск категории").fill("Фрукты")
-        button(dialog, "Создать категорию").click()
-        creation = page.locator("#category-dialog")
-        name = creation.locator("[name=name]")
-        expect(name).to_have_value("Фрукты")
-        name.fill("Яблоки")
-        creation.locator("[data-kind=child]").click()
-        expect(name).to_have_value("Яблоки")
-    assert account.budget.expense_categories.count() == 1
-
-
-@pytest.mark.browser
-def test_saved_missing_income_survives_discarded_purchase(open_expense, account):
+def test_saved_missing_income_survives_discarded_purchase(open_expense, account, outside):
     with open_expense() as (page, dialog):
         button(dialog, "Доп. настройки").click()
         dialog.locator("[name=effective_date]").fill("2024-01-02")
         dialog.locator("[name=amount]").fill("900")
         dialog.locator("[name=comment]").fill("Обед")
-        button(dialog, "Продукты").click()
+        dialog.locator(".expense-results button").first.click()
         button(dialog, "Сохранить").click()
         button(dialog, "Добавить доход").click()
         income = page.locator("#income-dialog")
@@ -655,7 +470,7 @@ def test_account_arrow_toggles_in_both_entry_forms(open_expense, account, mobile
             expect(field.locator(".expense-icon")).to_be_visible(visible=not mobile)
             for value in ("current", "projected"):
                 balance = dialog.locator(f".expense-preview [data-{value}]")
-                expect(balance).to_be_visible()
+                expect(balance).to_be_visible(visible=dialog is not expense)
                 expect(balance).to_have_text("800 ₽")
             if selector.evaluate("el => getComputedStyle(el).appearance !== 'base-select'"):
                 pytest.skip("This browser uses a system account picker")
@@ -693,7 +508,7 @@ def test_switch_account(open_expense, account, owner, mobile):
     )
     with open_expense(mobile=mobile) as (_, dialog):
         amount = dialog.locator("[name=amount]")
-        picker = dialog.locator(".expense-all")
+        picker = dialog.locator("#expense-picker")
         amount.fill("150")
         field = dialog.locator(".expense-amount .expense-field").bounding_box()
         account_box = dialog.locator(".expense-account .expense-field").bounding_box()
@@ -702,9 +517,9 @@ def test_switch_account(open_expense, account, owner, mobile):
         assert account_box["width"] == pytest.approx(field["width"], abs=1)
         assert account_box["y"] == pytest.approx(field["y"], abs=1)
         assert choice["y"] > field["y"] + field["height"]
-        button(dialog, "Продукты").click()
-        expect(dialog.locator(".expense-tiles button")).to_have_count(1)
-        expect(button(dialog, "Продукты")).to_have_attribute("aria-pressed", "true")
+        dialog.locator(".expense-results button").first.click()
+        expect(dialog.locator("[data-choice]")).to_contain_text("Продукты")
+        expect(dialog.locator("[name=use_free]")).to_be_visible()
         selector = dialog.locator("[name=account_id]")
         if selector.evaluate(
             "CSS.supports('(appearance: base-select) and (anchor-scope: --account-field)')"
@@ -734,8 +549,134 @@ def test_switch_account(open_expense, account, owner, mobile):
             expect(selector).to_have_attribute("data-opened", "yes")
         selector.select_option(str(other.pk))
         expect(dialog.locator("[data-current]")).to_contain_text("200")
+        dialog.locator("[name=use_free]").check()
         button(dialog, "Сохранить").click()
         expect(dialog).to_be_hidden()
     other.refresh_from_db()
     assert other.current_balance == 50
     assert account.movements.count() == 1
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("mobile", [False, True])
+def test_envelope_search_and_funding(open_expense, account, mobile):
+    envelope = account.budget.envelopes.get()
+    child = envelope.subcategories.create(name="Рынки", icon_id="food-cart")
+    with open_expense(mobile=mobile, envelope_id=envelope.pk) as (page, dialog):
+        page.set_viewport_size({"width": 390 if mobile else 1440, "height": 680})
+        choice = dialog.locator("[data-choice]")
+        amount = dialog.locator("[name=amount]")
+        save = button(dialog, "Сохранить")
+        use_free = dialog.locator("[name=use_free]")
+        expect(choice).to_contain_text("Продукты")
+        amount.fill("900")
+        expect(dialog.locator("[data-review-funds]")).to_be_visible()
+        expect(save).to_be_disabled()
+        expect(use_free).to_be_hidden()
+        for theme in ("light", "dark"):
+            page.locator("html").evaluate("(el,t) => el.dataset.theme=t", theme)
+            choice.click()
+            search = dialog.get_by_label("Конверт или категория")
+            expect(search).to_be_focused()
+            search.fill("рынк")
+            rows = dialog.locator(".expense-results button")
+            expect(rows).to_have_count(1)
+            expect(rows).to_contain_text("Продукты")
+            rows.click()
+            expect(choice).to_contain_text("Рынки")
+            amount.fill("150")
+            expect(dialog.locator("[data-free-amount]")).to_have_text("150 ₽")
+            expect(save).to_be_disabled()
+            use_free.check()
+            expect(save).to_be_enabled()
+            page.evaluate("document.fonts.ready")
+            assert dialog.locator(".modal-body").evaluate("el => el.scrollWidth <= el.clientWidth")
+            amount.fill("100")
+            expect(use_free).not_to_be_checked()
+            expect(dialog.locator("[data-free-amount]")).to_have_text("100 ₽")
+            expect(save).to_be_disabled()
+        use_free.check()
+        save.click()
+        expect(dialog).to_be_hidden()
+    expense = account.movements.get(movement_type="expense")
+    assert expense.expense_lines.get().subcategory_id == child.pk
+    assert expense.amount == -100
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("mobile", [False, True])
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_inline_subcategory_belongs_to_saved_purchase_only(open_expense, account, mobile, theme):
+    envelope = account.budget.envelopes.get()
+    for save in (False, True):
+        with open_expense(mobile=mobile) as (page, dialog):
+            page.locator("html").evaluate("(el,t) => el.dataset.theme=t", theme)
+            amount = dialog.locator("[name=amount]")
+            add = dialog.locator("[data-add-child]")
+            draft = dialog.locator("[data-child-draft]")
+            name = draft.locator("[data-child-name]")
+            apply = draft.locator("[data-child-apply]")
+            choice = dialog.locator("[data-choice]")
+            expect(add).to_be_hidden()
+            amount.fill("125")
+            dialog.locator(".expense-results button").filter(has_text="Продукты").click()
+            add.click()
+            if not save:
+                name.fill("Черновик")
+                draft.locator("[data-child-cancel]").click()
+                expect(draft).to_be_hidden()
+                expect(choice).to_contain_text("Продукты")
+                add.click()
+            expect(name).to_have_value("")
+            name.fill("Пекарня")
+            expect(apply).to_be_disabled()
+            draft.locator(".icon-trigger").click()
+            picker = page.locator(".icon-picker dialog[open]")
+            picker.locator('[data-icon="food-cart"]').click()
+            picker.locator(".icon-apply").click()
+            expect(apply).to_be_enabled()
+            page.evaluate("document.fonts.ready")
+            assert draft.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+            apply.click()
+            expect(draft).to_be_hidden()
+            expect(choice).to_contain_text("Пекарня")
+            expect(amount).to_have_value("125")
+            expect(dialog.locator("[data-free-amount]")).to_have_text("125 ₽")
+            if save:
+                dialog.locator("[name=use_free]").check()
+                button(dialog, "Сохранить").click()
+                expect(dialog).to_be_hidden()
+            else:
+                dialog.locator(".modal-footer [data-close]").click()
+                page.locator("#discard-dialog [value=confirm]").click()
+                expect(dialog).to_be_hidden()
+        if not save:
+            assert not envelope.subcategories.exists()
+            assert not account.movements.filter(movement_type="expense").exists()
+    child = envelope.subcategories.get()
+    assert (child.name, child.icon_id) == ("Пекарня", "food-cart")
+    purchase = account.movements.get(movement_type="expense")
+    assert purchase.expense_lines.get().subcategory_id == child.pk
+    account.refresh_from_db()
+    assert account.current_balance == 675
+
+
+@pytest.mark.browser
+def test_discard_new_envelope_with_purchase(open_expense, account):
+    with open_expense(mobile=True) as (page, dialog):
+        dialog.locator("[name=amount]").fill("100")
+        dialog.get_by_label("Конверт или категория").fill("Досуг")
+        dialog.locator("[data-create-envelope]").click()
+        editor = page.locator("#envelope-editor")
+        expect(editor.locator("[name=name]")).to_have_value("Досуг")
+        editor.locator("[name=envelope_type]").select_option(EnvelopeType.EVERYDAY)
+        select_style(editor)
+        editor.locator("[type=submit]").click()
+        expect(dialog.locator("[data-choice]")).to_contain_text("Досуг")
+        expect(dialog.locator("[name=use_free]")).to_be_hidden()
+        expect(button(dialog, "Сохранить")).to_be_enabled()
+        button(dialog, "Отмена").click()
+        page.locator("#discard-dialog [value=confirm]").click()
+        expect(dialog).to_be_hidden()
+    assert account.budget.envelopes.count() == 1
+    assert not account.movements.filter(movement_type="expense").exists()

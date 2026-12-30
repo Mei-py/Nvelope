@@ -813,3 +813,13 @@ Schedule this separate stage before the version 2.0 public launch, outside the p
 Increase load gradually. Measure response time percentiles, throughput, error rates, CPU, memory and PostgreSQL connection usage. After each run verify user isolation, record counts and financial balances. Document bottlenecks and repeat the same workload after changes.
 
 **Proposal for review:** use Locust to simulate 10, 50, 100, 500 and 1,000 concurrent users. Include a burst where 100 distinct users each create one envelope with the same name. Verify each successful request creates exactly one envelope for its owner. These levels are exploratory, not capacity commitments.
+
+## R.4–R.6 rehearsal
+
+Use an isolated PostgreSQL copy. Run `python manage.py migrate` there and inventory each budget with `python manage.py map_expense_categories --budget ID`. Review the report before passing `--apply REVIEWED_DIGEST` on the copy. Compare full account, movement and expense line rows before and after. Repeat the inventory and run `python manage.py verify_balances`. Never apply the rehearsal to the working database.
+
+Exercise a 1,500 purchase with 500 assigned, then add 200 independently. Correct to 1,200 and delete. The envelope should finish at 700. Check both themes on desktop and phone.
+
+### R.7 regression checks
+
+Run `python -m pytest tests/test_transaction_corrections.py tests/test_envelope_subcategories.py` against disposable PostgreSQL. Verify that an excluded purchase blocks reversal before its eligibility snapshot is removed. Reapply the latest graph and verify balances. After mapping, verify the original submission key still returns the same movement, new legacy-only submissions fail, and both original and renamed labels find the purchase. Reject cross-budget mappings even on repeated runs.

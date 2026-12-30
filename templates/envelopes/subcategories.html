@@ -1,0 +1,28 @@
+<section class="subcategories" aria-label="Категории">
+  <div class="subcategory-heading">
+    <strong>Категории</strong>
+    <button type="button" data-field-name="subcategories" data-child-add>＋ Добавить</button>
+    <button type="button" data-child-back hidden>← К списку</button>
+  </div>
+  <div class="subcategory-list"></div>
+  <p class="envelope-hint" data-child-empty>Можно добавить сейчас или позже. Категории используют общий остаток конверта.</p>
+  <div class="subcategory-box" hidden>
+    <div class="field">
+      <label for="subcategory-name">Название категории</label>
+      <div class="control"><input type="text" id="subcategory-name" autocomplete="off" maxlength="100"></div>
+    </div>
+    <div class="field">
+      <label for="{{ subcategory_icon.id_for_label }}">Иконка категории</label>
+      <div class="control" data-child-picker></div>
+    </div>
+    <p class="envelope-hint" data-child-hint></p>
+    <p class="feedback-error" role="alert" hidden></p>
+    <div class="subcategory-actions">
+      <button type="button" class="btn btn-secondary" data-child-archive>В архив</button>
+      <button type="button" class="btn btn-danger" data-child-delete>Удалить</button>
+      <button type="button" class="btn btn-secondary" data-child-cancel>Отмена</button>
+      <button type="button" class="btn" data-child-apply>Добавить</button>
+    </div>
+  </div>
+  <button type="button" data-child-archived hidden></button>
+</section>

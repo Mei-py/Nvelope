@@ -15,10 +15,11 @@
     </span>
   </label>
 </div>
+{% if kind == "income" %}
 <div class="entry-choice">
-  <h3>{{ label }}{% if kind == "income" %} <span>(необязательно)</span>{% endif %}</h3>
+  <h3>{{ label }} <span>(необязательно)</span></h3>
   <div class="entry-shortcuts">
-    <div class="expense-tiles" role="group" aria-label="Частые {% if kind == 'income' %}источники{% else %}категории{% endif %}"></div>
+    <div class="expense-tiles" role="group" aria-label="Частые источники"></div>
     <button type="button" class="btn btn-secondary expense-all" popovertarget="{{ kind }}-picker" aria-controls="{{ kind }}-picker"
             aria-label="{{ prompt }}" data-field-name="{{ field_name }}" data-initial-value="">
       Все
@@ -30,8 +31,7 @@
     <input type="search" aria-label="{{ search }}" placeholder="{{ search }}" autocomplete="off">
     <div class="expense-results"></div>
     <p class="entry-empty" aria-live="polite" hidden>Ничего не найдено</p>
-    {% if kind == "income" %}
-      <button type="button" class="btn btn-secondary" data-without-source>Без источника</button>
-    {% endif %}
+    <button type="button" class="btn btn-secondary" data-without-source>Без источника</button>
   </div>
 </div>
+{% endif %}

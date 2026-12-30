@@ -23,7 +23,7 @@
         {% if kind == "adjustment" %}
           <p class="detail-wide">{{ movement.account.name }} · {{ movement.effective_date|date:"d.m.Y" }} · {{ movement.effective_time|time:"H:i" }}</p>
         {% else %}
-          <label class="field{% if kind != 'transfer' %} detail-wide{% endif %}">{% if kind == "transfer" %}Откуда{% else %}Счёт{% endif %}
+          <label class="field{% if kind != 'transfer' and kind != 'expense' %} detail-wide{% endif %}">{% if kind == "transfer" %}Откуда{% else %}Счёт{% endif %}
             <span class="control">
               <select name="account_id" required>
                 <button type="button"><selectedcontent></selectedcontent></button>
@@ -53,16 +53,17 @@
           </span>
         </label>
         {% if kind == "expense" %}
-          <label class="field">Категория
-            <span class="control">
-              <select name="category_id" required>
-                <button type="button"><selectedcontent></selectedcontent></button>
-                {% for category in categories %}
-                  <option value="{{ category.pk }}"{% if category.pk == category_id %} selected{% endif %}>{% if category.parent_id %}{{ category.parent.name }} · {% endif %}{{ category.name }}{% if category.archived_at %} (архив){% endif %}</option>
-                {% endfor %}
-              </select>
-            </span>
-          </label>
+          <section class="expense-purpose detail-wide" aria-labelledby="correction-purpose-title">
+            <h3 id="correction-purpose-title">Конверт</h3>
+            {{ purposes|json_script:"correction-options" }}
+            <input type="hidden" name="{% if category_id %}category_id{% else %}purpose{% endif %}" data-purpose-value>
+            <button type="button" data-choice aria-controls="correction-picker" aria-expanded="false"></button>
+            <div id="correction-picker" hidden>
+              <input type="search" aria-label="Конверт или категория" placeholder="Конверт или категория" autocomplete="off">
+              <div class="expense-results"></div>
+              <p class="entry-empty" aria-live="polite" hidden>Ничего не найдено</p>
+            </div>
+          </section>
         {% elif kind == "income" %}
           <label class="field">Источник дохода
             <span class="control">

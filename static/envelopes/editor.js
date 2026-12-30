@@ -3,30 +3,17 @@
   const editor = document.querySelector("#envelope-editor");
   const details = document.querySelector("#envelope-details");
   const changeType = document.querySelector("#envelope-change-type");
-  const reassign = document.querySelector("#envelope-reassign");
   const notice = document.querySelector("#envelope-notice");
   const success = document.querySelector(".toast:not(#envelope-notice)");
   const form = editor.querySelector("form");
   const field = name => form.elements.namedItem(name);
   const title = field("name");
   const type = field("envelope_type");
-  const target = field("target_amount");
-  const deadline = field("deadline");
   const favorite = field("is_favorite");
   const submit = form.querySelector("[type=submit]");
   const preview = form.querySelector(".envelope-card");
-  const placeholder = preview.querySelector(".envelope-icon");
-  const neutral = placeholder.style.cssText;
-  const question = placeholder.querySelector(".envelope-glyph path").getAttribute("d");
   const cards = [...overview.querySelectorAll("[data-envelope-card]")];
   const typeNames = new Map([...type.options].map(option => [option.value, option.textContent]));
-  const hints = {
-    required: "Для обязательных трат, например на жильё.",
-    everyday: "Для ежедневных трат, например на продукты.",
-    discretionary: "Для трат, которые можно отложить.",
-    savings: "Для накоплений на цель. Срок необязателен.",
-    reserve: "Для непредвиденных трат. Сумма цели необязательна.",
-  };
   let timer;
   let current;
   let editing;
@@ -53,7 +40,7 @@
   for (const dialog of [details, editor]) dialog.addEventListener("close", hideNotice);
 
   const {
-    request, errorMessage, amountText, rub, appearance, copyIcon, progress, showDetails, openLifecycle,
+    request, errorMessage, rub, copyIcon, progress, showDetails, loadHistory, openLifecycle,
   } = setupEnvelopeDetails(details, overview);
 
   function atLimit(card) {
@@ -119,104 +106,45 @@
     });
   }
 
-  const description = field("description");
-  const picker = form.querySelector(".icon-trigger");
-  const missing = form.querySelector("[data-missing]");
   const alert = form.querySelector("[role=alert]");
-  const cleanName = value => value.trim().replace(/\s+/g, " ");
-  const nameKey = value => cleanName(value).toLocaleLowerCase("ru");
-  type.setAttribute("aria-describedby", "envelope-type-hint");
-
-  // Keep the keyboard sequence aligned with the single-column phone layout.
-  const compact = matchMedia("(max-width: 760px)");
-  const optional = form.querySelectorAll(".envelope-links, .envelope-description");
-  function orderFields() {
-    const active = document.activeElement;
-    const section = compact.matches ? ".editor-design" : ".editor-fields";
-    const before = compact.matches ? null : form.querySelector(".editor-preview");
-    for (const element of optional) {
-      form.querySelector(section).insertBefore(element, before);
-      if (element.contains(active)) active.focus({preventScroll: true});
-    }
-  }
-  orderFields();
-  compact.addEventListener("change", orderFields);
-
-  function setErrors(errors) {
-    const detail = {};
-    for (const [key, values] of Object.entries(errors)) {
-      if (field(key)) detail[key] = values.map(message => ({message}));
-    }
-    form.dispatchEvent(new CustomEvent("field-errors", {detail}));
-    return form.querySelector("[aria-invalid=true]");
-  }
-
-  function draftErrors(name, amount) {
-    const errors = {};
-    const duplicate = name && cards.some(card => card !== editing?.card &&
-      nameKey(card.querySelector("h3").textContent) === nameKey(name));
-    if ([...name].length > Number(title.dataset.maxlength)) {
-      errors.name = ["Сократи название до 100 символов."];
-    } else if (duplicate) {
-      errors.name = ["Конверт «" + name + "» уже есть. Введи другое название."];
-    }
-    if ([...description.value].length > Number(description.dataset.maxlength)) {
-      errors.description = ["Сократи описание до 1 000 символов."];
-    }
-    if (amount) {
-      const decimal = amount.replace(/\s/g, "").replace(",", ".");
-      if (!/^(?:\d+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?:[.,]\d{1,2})?$/.test(amount)
-          || Number(decimal) <= 0 || Number(decimal) >= 1e10) {
-        errors.target_amount = ["Введи сумму от 0,01 до 9 999 999 999,99 ₽."];
+  const children = setupEnvelopeSubcategories(form);
+  const addChild = details.querySelector("[data-child-add]");
+  details.addEventListener("close", children.closeDirect);
+  addChild.addEventListener("click", () => {
+    if (pending) return;
+    const record = current;
+    children.openDirect(addChild, record.envelope.subcategories, async (name, iconId) => {
+      if (pending) throw new Error("Дождитесь завершения операции.");
+      pending = true;
+      const body = new FormData();
+      body.set("csrfmiddlewaretoken", field("csrfmiddlewaretoken").value);
+      body.set("revision", overview.dataset.revision);
+      body.set("name", name);
+      body.set("icon_id", iconId);
+      try {
+        const url = record.card.querySelector("[data-open-envelope]").dataset.addChildUrl;
+        const {revision, envelope} = await request(url, body);
+        overview.dataset.revision = revision;
+        record.envelope = envelope;
+        const badge = record.card.querySelector("[data-subcategory-count]");
+        const count = envelope.subcategories.filter(item => !item.archived).length;
+        updateChildCount(badge, count);
+        if (details.open && current === record) loadHistory(envelope, true);
+      } catch (error) {
+        throw new Error(errorMessage(error));
+      } finally {
+        pending = false;
       }
-    }
-    if (!deadline.disabled && !deadline.validity.valid) errors.deadline = ["Проверь дату."];
-    return errors;
-  }
-
-  function syncForm() {
-    const savings = type.value === "savings";
-    const goal = savings || type.value === "reserve";
-    form.querySelector("[data-type-hint]").textContent = hints[type.value] || "";
-    form.querySelector("[data-target-fields]").hidden = !goal;
-    form.querySelector("[data-target-required]").hidden = !savings;
-    form.querySelector("[data-deadline]").hidden = !savings;
-    form.querySelector("[data-payments]").hidden = goal;
-    target.required = savings;
-    target.disabled = !goal;
-    deadline.disabled = !savings;
-
-    const name = cleanName(title.value);
-    const color = form.querySelector(".swatch input:checked");
-    const amount = goal ? target.value.trim() : "";
-    const errors = draftErrors(name, amount);
-    const needs = [];
-    if (!name) needs.push("название");
-    if (!type.value) needs.push("тип");
-    if (savings && !amount) needs.push("сумму цели");
-    if (!picker.value) needs.push("иконку");
-    if (!color) needs.push("цвет");
-    missing.hidden = !needs.length;
-    missing.textContent = !name && !type.value && !color && !picker.value
-      ? "Введи название и выбери тип, иконку и цвет."
-      : "Укажи " + new Intl.ListFormat("ru").format(needs) + ".";
-    const invalid = setErrors(errors);
-    submit.disabled = Boolean(needs.length || invalid);
-
-    const heading = preview.querySelector("h3");
-    heading.textContent = heading.title = name || "Название конверта";
-    appearance(preview, color?.closest(".swatch").style.cssText || neutral,
-      picker.querySelector("path").getAttribute("d") || question);
-    preview.querySelector(".envelope-star").setAttribute("aria-pressed", String(favorite.checked));
-    preview.querySelector("p").hidden = savings || Boolean(amount);
-    const row = preview.querySelector(".envelope-target");
-    row.hidden = !amount || Boolean(errors.target_amount);
-    if (!row.hidden) row.querySelector("span").textContent = "Цель " + rub(amount);
-  }
+    });
+  });
+  const {fill, syncForm, setErrors, cleanName} = setupEnvelopeAppearance(editor, (key, normalize) =>
+    cards.some(card => card !== editing?.card && normalize(card.querySelector("h3").textContent) === key),
+    children);
 
   function openEditor(record, group = "") {
     if (pending) return;
     hideNotice();
+    children.closeDirect();
     editing = record;
     const previous = record?.envelope;
     form.reset();
@@ -226,35 +154,14 @@
     form.querySelector("[data-fund]").hidden = Boolean(previous);
     form.querySelector("[data-manage]").hidden = !previous;
     form.querySelector("[data-delete]").hidden = !previous?.can_delete;
-    const archived = previous?.archived_categories || [];
-    const links = form.querySelector("#archived-category-links");
-    links.hidden = !archived.length;
-    links.textContent = archived.length ? "В архиве: " + archived.map(name => "«" + name + "»").join(", ") : "";
     const restriction = form.querySelector("[data-delete-hint]");
     restriction.hidden = !previous || previous.can_delete;
-    restriction.textContent = archived.length
-      ? "Для удаления восстанови категории в Настройках и сними привязки."
-      : "Чтобы удалить конверт, сначала сними привязки категорий.";
-    title.value = previous?.name || "";
-    type.value = previous?.envelope_type || group;
-    target.value = previous?.target_amount ? amountText(previous.target_amount) : "";
-    deadline.value = previous?.deadline || "";
-    description.value = previous?.description || "";
-    favorite.checked = previous?.is_favorite || false;
-    field("icon_id").value = previous?.icon_id || "";
-    field("icon_id").dispatchEvent(new Event("change"));
-    field("color_id").value = previous?.color_id || "";
-    form.dispatchEvent(new CustomEvent("envelope-draft", {detail: previous?.id}));
-    // The shared discard dialog compares the current controls against this draft.
-    for (const control of form.querySelectorAll("input, textarea, select, .icon-trigger")) {
-      control.dataset.initialValue = control.matches("[type=checkbox],[type=radio]") ?
-        String(control.checked) : control.value;
-    }
-    syncForm();
-    editor.showModal();
-    title.focus({preventScroll: true});
-    form.querySelector(".modal-body").scrollTop = form.scrollTop = 0;
-    if (!previous) form.querySelector(".palette").scrollTop = 0;
+    restriction.textContent = previous?.delete_hint || "Нельзя удалить конверт с историей.";
+    const balance = rub(previous?.balance ?? 0);
+    preview.querySelector(".envelope-amount").textContent = balance;
+    preview.querySelector(".envelope-amount").style.setProperty("--digits", balance.length);
+    preview.querySelector("p").textContent = "Потрачено " + rub(previous?.spent ?? 0);
+    fill(previous, group);
   }
 
   for (const button of document.querySelectorAll("[data-create-envelope]")) {
@@ -280,13 +187,6 @@
     }
     if (event.target.name || event.target.dataset.fieldName) syncForm();
   });
-  field("icon_id").addEventListener("change", syncForm);
-  target.addEventListener("blur", () => {
-    if (target.value.trim() && !target.hasAttribute("aria-invalid")) {
-      target.value = amountText(target.value.trim());
-    }
-  });
-
   function showChange(result) {
     const find = selector => changeType.querySelector(selector);
     copyIcon(preview, changeType);
@@ -305,37 +205,15 @@
     changeType.showModal();
   }
 
-  function showReassignment(result, typeToken) {
-    copyIcon(preview, reassign);
-    reassign.querySelector("[data-name]").textContent = cleanName(title.value);
-    const changes = reassign.querySelector("[data-conflicts]");
-    changes.replaceChildren();
-    for (const conflict of result.conflicts) {
-      const row = document.createElement("div");
-      const category = document.createElement("strong");
-      category.textContent = conflict.name;
-      const from = conflict.envelope_name ? "«" + conflict.envelope_name + "»" : "Без конверта";
-      const to = conflict.action === "inherit" ? "Как у категории" : "«" + cleanName(title.value) + "»";
-      row.append(category, from + " → " + to);
-      changes.append(row);
-    }
-    reassign.querySelector("[data-confirm-links]").onclick = () => {
-      reassign.close();
-      save(typeToken, result.category_confirmation);
-    };
-    reassign.showModal();
-    reassign.querySelector(".modal-body").scrollTop = 0;
-  }
-
   let confirmation;
-  async function save(token, categoryToken) {
+  async function save(token) {
     if (pending || submit.disabled) return;
     const urls = editing?.card.querySelector("[data-open-envelope]").dataset;
     const compare = editing && type.value !== editing.envelope.envelope_type && !token;
     const body = new FormData(form);
     body.set("revision", overview.dataset.revision);
     if (token) body.set("confirmation", token);
-    if (categoryToken) body.set("category_confirmation", categoryToken);
+    body.set("subcategories", children.serialize());
     hideNotice();
     pending = true;
     form.setAttribute("aria-busy", "true");
@@ -362,8 +240,7 @@
     if (!result) {
       submit.disabled = Boolean(form.querySelector("[aria-invalid=true]"));
       form.querySelector("[aria-invalid=true]")?.focus({preventScroll: true});
-    } else if (result.category_confirmation) {
-      showReassignment(result, token);
+
     } else if (compare) {
       confirmation = result.token;
       showChange(result);

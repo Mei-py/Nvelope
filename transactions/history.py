@@ -9,6 +9,7 @@ from django.core import signing
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Case, F, OuterRef, Q, QuerySet, Subquery, Sum, When
+from django.db.models.functions import Coalesce
 from django.http import Http404
 
 from accounts.models import AccountMovement, MovementType
@@ -89,6 +90,7 @@ class _Selection:
     kind: str | None
     search: str
     category_id: int | None
+    purpose: str | None
     source_id: int | None
     min_amount: Money | None
     max_amount: Money | None
@@ -125,6 +127,14 @@ def _events(
         expense_lines__amount=-F("amount"),
     ) & (
         Q(expense_lines__category__parent=None) | Q(expense_lines__category__parent__budget=budget)
+    )
+    expense |= Q(
+        movement_type=MovementType.EXPENSE,
+        expense_lines__envelope__budget=budget,
+        expense_lines__amount=-F("amount"),
+    ) & (
+        Q(expense_lines__subcategory=None)
+        | Q(expense_lines__subcategory__envelope_id=F("expense_lines__envelope_id"))
     )
     income = Q(movement_type=MovementType.INCOME) & (
         Q(income_source=None) | Q(income_source__budget=budget)
@@ -173,9 +183,20 @@ def _ordered(events: QuerySet[AccountMovement]) -> QuerySet[AccountMovement]:
             "outgoing_transfer__fee",
         )
         .annotate(
-            category_name=F("expense_lines__category__name"),
-            category_icon=F("expense_lines__category__icon_id"),
+            category_name=Coalesce(
+                "expense_lines__subcategory__name",
+                "expense_lines__envelope__name",
+                "expense_lines__category__name",
+            ),
+            category_icon=Coalesce(
+                "expense_lines__subcategory__icon_id",
+                "expense_lines__envelope__icon_id",
+                "expense_lines__category__icon_id",
+            ),
             category_color=Case(
+                When(
+                    expense_lines__envelope__isnull=False, then="expense_lines__envelope__color_id"
+                ),
                 When(
                     expense_lines__category__parent=None, then="expense_lines__category__color_id"
                 ),
@@ -272,6 +293,7 @@ def _history(budget: Budget, selection: _Selection, cursor: str | None) -> Histo
         kind=selection.kind,
         search=selection.search,
         category_id=selection.category_id,
+        purpose=selection.purpose,
         source_id=selection.source_id,
         min_amount=selection.min_amount,
         max_amount=selection.max_amount,
@@ -333,6 +355,7 @@ def transaction_history(
     kind: str | None = None,
     search: str = "",
     category_id: int | None = None,
+    purpose: str | None = None,
     source_id: int | None = None,
     min_amount: Money | None = None,
     max_amount: Money | None = None,
@@ -347,7 +370,16 @@ def transaction_history(
     if account_id is not None:
         validate_reference_ids(account_id)
     selection = _Selection(
-        start, end, account_id, kind, search, category_id, source_id, min_amount, max_amount
+        start,
+        end,
+        account_id,
+        kind,
+        search,
+        category_id,
+        purpose,
+        source_id,
+        min_amount,
+        max_amount,
     )
     result = _history(budget, selection, cursor)
     if Budget.objects.filter(pk=budget.pk, revision=budget.revision).exists():

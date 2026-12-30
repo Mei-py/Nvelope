@@ -41,7 +41,7 @@ def seed_editors(owner):
     create_income_source(
         owner, revision=2, name="Зарплата", icon_id="finance-wallet", color_id="18"
     )
-    # A purchase hides the opening correction and adds a deletion hint to the category footer.
+    # A purchase hides the opening correction.
     post_expense(
         owner,
         revision=3,
@@ -52,8 +52,6 @@ def seed_editors(owner):
         effective_time=time(12),
         submission_key=new_submission_key(),
     )
-    # Include the inheritance count when comparing the edit and create layouts.
-    create_category(owner, revision=4, name="Рынки", icon_id="food-cart", parent_id=category.pk)
 
 
 @pytest.fixture
@@ -176,23 +174,20 @@ def desktop_editor_layout(page, action):
 @pytest.mark.browser
 @pytest.mark.parametrize("width", [1440, 761])
 @pytest.mark.parametrize("source_page", [seed_editors], indirect=True)
-def test_desktop_account_category_and_source_forms_match(source_page, width):
+def test_desktop_account_and_source_forms_match(source_page, width):
     page = source_page
     page.set_viewport_size({"width": width, "height": 900})
-    reference = desktop_editor_layout(page, "Добавить категорию")
-    for action in (
-        "Редактировать категорию «Продукты»",
-        "Добавить источник",
-        "Редактировать источник «Зарплата»",
-    ):
-        assert desktop_editor_layout(page, action) == pytest.approx(reference, abs=1), action
+    reference = desktop_editor_layout(page, "Добавить источник")
+    assert desktop_editor_layout(page, "Редактировать источник «Зарплата»") == pytest.approx(
+        reference, abs=1
+    )
     page.goto(urljoin(page.url, reverse("accounts")))
     for action in ("Создать счёт", "Редактировать счёт «Карта»"):
         assert desktop_editor_layout(page, action) == pytest.approx(reference, abs=1), action
 
 
 @pytest.mark.browser
-def test_source_create_rename_style_edit_discard_and_category_independence(source_page):
+def test_source_create_rename_style_edit_and_discard(source_page):
     page = source_page
     dialog = open_creation(page, empty=True)
     expect(dialog.locator("[name=name]")).to_have_value("")
@@ -277,18 +272,7 @@ def test_source_create_rename_style_edit_discard_and_category_independence(sourc
         "d", ICONS_BY_ID["home-house"]["path"]
     )
 
-    category_trigger = page.get_by_role("button", name="Создать категорию", exact=True)
-    category_trigger.click()
-    category = page.locator("#category-dialog")
-    expect(category).to_be_visible()
-    expect(category.locator("[name=name]")).to_have_value("")
-    expect(category.locator("[name=icon_id]")).to_have_value("")
-    expect(category.locator("[name=color_id]:checked")).to_have_count(0)
-    category.locator("[name=name]").fill("Категория-черновик")
-    page.keyboard.press("Escape")
-    expect(discard).to_be_visible()
-    discard.locator("[value=confirm]").click()
-    expect(category).to_be_hidden()
+    expect(page.locator("#category-dialog")).to_have_count(0)
     dialog = open_creation(page)
     expect(dialog.locator("[name=name]")).to_have_value("")
     expect(dialog.locator("[name=icon_id]")).to_have_value("")
@@ -358,17 +342,15 @@ def test_source_duplicate_and_stale_draft_preserve_fields_on_mobile(source_page)
         expect(dialog.locator('button[type="submit"]')).to_be_in_viewport()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
-    # Category and income source services share the same budget revision.
+    # A concurrent source creation invalidates the open draft.
     concurrent = page.request.post(
-        urljoin(page.url, reverse("category_create")),
+        urljoin(page.url, reverse("source_create")),
         headers={"X-CSRFToken": dialog.locator("[name=csrfmiddlewaretoken]").input_value()},
         form={
             "revision": original_revision,
-            "kind": "root",
-            "name": "Другая категория",
+            "name": "Другой источник",
             "icon_id": "home-house",
             "color_id": "01",
-            "spending_type": "required",
         },
     )
     assert concurrent.status == 201

@@ -10,7 +10,8 @@ from access.models import UserPreferences
 from access.services import create_user
 from accounts.models import Reconciliation
 from accounts.services import create_account, new_creation_key
-from categories.models import SpendingType
+from envelopes.models import EnvelopeType
+from envelopes.services import EnvelopeDraft, create_envelope
 from transactions.models import ExpenseLine, Transfer
 
 pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.browser]
@@ -192,6 +193,19 @@ def test_phone_adjustment_validation_and_uncertain_retry(owner, visit):
     assert card.movements.count() == 2
 
 
+def groceries(owner, card):
+    create_envelope(
+        owner,
+        revision=card.budget.revision,
+        draft=EnvelopeDraft(
+            name="Продукты",
+            icon_id="home-house",
+            color_id="01",
+            envelope_type=EnvelopeType.EVERYDAY,
+        ),
+    )
+
+
 def enter(page, dialog, card, kind, amount):
     dialog.locator("[data-reconciliation-add]").click()
     dialog.locator(f"[data-reconciliation-entry={kind}]").click()
@@ -201,7 +215,8 @@ def enter(page, dialog, card, kind, amount):
     expect(entry.locator("[name=amount]")).to_have_value("")
     entry.locator("[name=amount]").fill(str(amount))
     if kind == "expense":
-        entry.get_by_role("button", name="Продукты", exact=True).click()
+        entry.locator(".expense-results button").first.click()
+        entry.locator("[name=use_free]").check()
     entry.locator("[type=submit]").first.click()
     expect(entry).to_be_hidden()
     expect(dialog).to_be_visible()
@@ -209,9 +224,9 @@ def enter(page, dialog, card, kind, amount):
 
 def test_review_keeps_nested_income_after_discarding_purchase(owner, visit):
     card = account(owner)
-    card.budget.expense_categories.create(
-        name="Продукты", icon_id="home-house", color_id="01", spending_type=SpendingType.EVERYDAY
-    )
+    account(owner, second=True)
+    card.budget.refresh_from_db()
+    groceries(owner, card)
     with visit() as page:
         dialog = review(page, card)
         dialog.locator("[name=observed_balance]").fill("45500")
@@ -220,7 +235,8 @@ def test_review_keeps_nested_income_after_discarding_purchase(owner, visit):
         dialog.locator("[data-reconciliation-entry=expense]").click()
         expense = page.locator("#expense-dialog")
         expense.locator("[name=amount]").fill("45100")
-        expense.get_by_role("button", name="Продукты", exact=True).click()
+        expense.locator(".expense-results button").first.click()
+        expense.locator("[name=use_free]").check()
         expense.locator("[type=submit]").click()
         expense.get_by_role("button", name="Добавить доход").click()
         income = page.locator("#income-dialog")
@@ -246,9 +262,7 @@ def test_review_keeps_nested_income_after_discarding_purchase(owner, visit):
 def test_two_missing_purchases_return_to_review_without_double_debit(owner, visit):
     account(owner)
     card = account(owner, second=True)
-    card.budget.expense_categories.create(
-        name="Продукты", icon_id="home-house", color_id="01", spending_type=SpendingType.EVERYDAY
-    )
+    groceries(owner, card)
     with visit(mobile=True) as page:
         dialog = review(page, card, from_editor=True)
         observed = dialog.locator("[name=observed_balance]")
@@ -277,12 +291,7 @@ def test_cancel_review_preserves_saved_transaction_on_selected_account(owner, vi
     other = account(owner)
     card = account(owner, second=True)
     if kind == "expense":
-        card.budget.expense_categories.create(
-            name="Продукты",
-            icon_id="home-house",
-            color_id="01",
-            spending_type=SpendingType.EVERYDAY,
-        )
+        groceries(owner, card)
     income = kind == "income"
     with visit() as page:
         dialog = review(page, other)

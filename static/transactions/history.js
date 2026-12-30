@@ -22,8 +22,8 @@
     const previous = label.value;
     label.disabled = kind === "transfer" || kind === "adjustment";
     find("[data-label-filter]").hidden = label.disabled;
-    find("[data-label-title]").textContent = kind === "expense" ? "Категория"
-      : kind === "income" ? "Источник дохода" : "Категория или источник";
+    find("[data-label-title]").textContent = kind === "expense" ? "Конверт"
+      : kind === "income" ? "Источник дохода" : "Конверт или источник";
     for (const group of groups) {
       group.remove();
       if (!kind || group.dataset.group === (kind === "income" ? "source" : "category")) {

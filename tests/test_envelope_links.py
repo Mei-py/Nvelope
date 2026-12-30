@@ -89,24 +89,17 @@ def test_inherited_and_explicit_exceptions_survive_parent_change(family, client)
     assert EnvelopeVersion.objects.count() == 2
 
 
-def test_new_envelope_conflict_only_applied_after_confirmation(client, family):
-    user, first, second, parent, inherited, skipped, assigned = family
+def test_new_envelope_rejects_retired_selection_without_reassigning_categories(client, family):
+    user, first, second, _, inherited, skipped, assigned = family
     url = reverse("envelope_create")
-    data = DRAFT | dict(name="Обеды", revision=6, category_ids=json.dumps([assigned.pk]))
-    preview = client.post(url, data).json()
-    assert preview["conflicts"]
+    data = DRAFT | dict(name="Обеды", revision=6)
+    for field in ("category_ids", "whole_ids", "category_confirmation"):
+        response = client.post(url, data | {field: json.dumps([assigned.pk])})
+        assert response.status_code == 400
+        assert "__all__" in response.json()["errors"]
     assert Envelope.objects.count() == 2
+    assert effective(inherited, skipped, assigned) == [first.pk, None, second.pk]
     assert Budget.objects.get(owner=user).revision == 6
-    post = data | {"category_confirmation": preview["category_confirmation"]}
-    assert client.post(url, post | {"category_ids": json.dumps([inherited.pk])}).status_code != 201
-    assert effective(inherited, assigned) == [first.pk, second.pk]
-    assert client.post(url, post).status_code == 201
-    assert effective(inherited, skipped, assigned) == [
-        first.pk,
-        None,
-        Envelope.objects.get(name="Обеды").pk,
-    ]
-    assert Budget.objects.get(owner=user).revision == 7
 
 
 def test_foreign_envelope_or_category_cannot_modify_draft(client, family):
