@@ -154,14 +154,21 @@ def test_grocery_envelope_acceptance(editor_page, width, theme):
 
 
 @SCREENS
-def test_group_creation_preview_and_saved_details(editor_page, width, theme):
+def test_group_creation_preview_and_saved_details(editor_page, live_server, width, theme):
     page = editor_page
     configure(page, width, theme)
     url = page.url
-    page.get_by_role("link", name="Счета", exact=True).click()
-    page.locator(".summary-actions [data-open-dialog=create-account]").click()
-    reference = editor_styles(page.locator("#create-account"))
-    page.goto(url)
+    # Load the reference independently and wait for the shared dialog handler.
+    accounts = page.context.new_page()
+    accounts.set_viewport_size(page.viewport_size)
+    accounts.goto(live_server.url + reverse("accounts"))
+    expect(accounts.locator("html")).to_have_attribute("data-theme", theme)
+    trigger = accounts.get_by_role("button", name="Создать счёт", exact=True)
+    expect(trigger).to_have_attribute("aria-haspopup", "dialog")
+    accounts.evaluate("document.fonts.ready")
+    trigger.click()
+    reference = editor_styles(accounts.locator("#create-account"))
+    accounts.close()
 
     editor = page.locator("#envelope-editor")
     name = editor.locator("[name=name]")
