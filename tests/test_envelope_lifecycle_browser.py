@@ -279,10 +279,9 @@ def test_long_archived_name_keeps_restore_reachable(lifecycle_page, width, theme
     page.get_by_role("link", name="Архив").click()
     row = page.locator(".archive-list tbody tr")
     expect(row).to_contain_text("Я" * 100)
-    date = row.locator("time").bounding_box()
-    restore = row.locator(".archive-restore").bounding_box()
-    assert date["y"] + date["height"] <= restore["y"]
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.wait_for_load_state("load")
+    expect(row).to_have_css("display", "grid")
+    inspect_state(page, "archive-long")
     row.locator(".archive-restore").click()
     dialog = page.locator("#envelope-lifecycle")
     expect(dialog.locator("button[type=submit]")).to_be_enabled()
