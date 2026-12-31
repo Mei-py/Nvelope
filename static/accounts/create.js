@@ -59,8 +59,6 @@
     form.querySelector("[data-type-hint]").textContent = hints[type] || "";
     form.querySelector("[data-bank]").hidden = type === "cash";
     fields.bank_name.disabled = type === "cash";
-    if (!editing) fields.include_in_budget.checked = type !== "savings";
-    form.querySelector("[data-savings-hint]").hidden = !!editing || type !== "savings";
   }
 
   // Format the draft as text. Django validates the actual amount with Decimal.
@@ -84,7 +82,6 @@
     preview.querySelector("[data-description]").textContent = bank ? bank + " · " + type : type;
     preview.querySelector("[data-amount]").textContent = editing?.balance ?? previewAmount(fields.opening_amount.value);
     preview.querySelector("[data-default]").hidden = !fields.is_default.checked;
-    preview.querySelector("[data-excluded]").hidden = fields.include_in_budget.checked;
   }
 
   function updateAppearance() {
@@ -247,9 +244,6 @@
     if (fields.include_in_total.checked !== editing.fields.include_in_total) {
       changes.push(fields.include_in_total.checked ? "учитывать в общей сумме" : "исключить из общей суммы");
     }
-    if (fields.include_in_budget.checked !== editing.fields.include_in_budget) {
-      changes.push(fields.include_in_budget.checked ? "включить в бюджет" : "исключить из бюджета");
-    }
     if (fields.is_default.checked !== editing.fields.is_default) changes.push("сменить основной счёт");
     modal.querySelector("[data-confirm-account]").textContent =
       `«${fields.name.value.trim()}» — ${changes.join(", ")}.`;
@@ -331,13 +325,14 @@
         redirect: "error",
         signal: AbortSignal.any([request.signal, AbortSignal.timeout(10000)]),
       });
-      const { errors, error } = await response.json();
+      const { errors, error, funding } = await response.json();
       if (request.signal.aborted || !dialog.open) return;
       if (!response.ok) {
         if (response.status === 409) return conflict(error || "Бюджет изменился. Обнови данные.");
         throw new Error("Validation failed");
       }
       hideRecovery();
+      if (!editing) showAccountFunding(form, funding);
       valid = Object.keys(errors).length === 0;
       submit.disabled = !valid || !token.value;
       const visible = {};
@@ -386,6 +381,7 @@
   }
   form.addEventListener("input", ({ target }) => {
     if (!target.name) return;
+    if (target === fields.opening_amount) showAccountFunding(form, null);
     if (target.name !== "comment") updatePreview();
     invalidate();
     timer = setTimeout(validate, 350);
@@ -398,6 +394,7 @@
     validate();
   });
   form.addEventListener("reset", () => {
+    showAccountFunding(form, null);
     showSettings(false);
     releaseDraft();
     stale = false;

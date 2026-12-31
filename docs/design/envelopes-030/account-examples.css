@@ -1,0 +1,21 @@
+#account-example table {
+  border-collapse: collapse;
+  width: min(100%, 44rem);
+  margin: 0 auto 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+#account-example caption {
+  font-weight: 800;
+  padding-bottom: 1rem;
+}
+#account-example :is(th, td) {
+  text-align: right;
+  padding: .6rem .25rem;
+  border-bottom: 1px solid var(--border, #91a6b0);
+}
+#account-example th:first-child { text-align: left; }
+#account-example td { white-space: nowrap; }
+@media (max-width: 420px) {
+  #account-example table { font-size: .8125rem; }
+  #account-example th:first-child { overflow-wrap: anywhere; }
+}

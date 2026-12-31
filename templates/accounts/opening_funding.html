@@ -1,0 +1,19 @@
+<p class="account-gap-warning" data-gap-warning hidden aria-live="polite">
+  После исправления в бюджете не хватит <strong data-gap-amount></strong>.
+  Суммы в конвертах сохранятся. Распределение будет приостановлено.
+  Проверь, все ли операции записаны.
+</p>
+<table class="opening-comparison account-comparison" data-funding>
+  <thead>
+    <tr><th scope="col">Что изменится</th><th scope="col">Было</th><th scope="col">Станет</th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Дата начального остатка</th><td data-old-date></td><td data-new-date></td></tr>
+    <tr><th scope="row">Начальный остаток</th><td data-old-amount></td><td data-new-amount></td></tr>
+    <tr><th scope="row">Всего на счетах</th><td data-before-total></td><td data-after-total></td></tr>
+    <tr><th scope="row">Средства в бюджете</th><td data-before-budget data-before-cash></td><td data-after-budget data-after-cash></td></tr>
+    <tr><th scope="row">В конвертах</th><td data-before-assigned></td><td data-after-assigned></td></tr>
+    <tr><th scope="row">Не распределено</th><td data-before-free></td><td data-after-free></td></tr>
+    <tr data-gap-row hidden><th scope="row">Не хватает</th><td data-before-gap></td><td data-after-gap></td></tr>
+  </tbody>
+</table>

@@ -45,6 +45,43 @@
           <input id="reconciliation-comment" class="expense-comment" type="text" name="comment"
                  autocomplete="off" aria-label="Комментарий" placeholder="Комментарий (необязательно)" maxlength="1000">
         </div>
+        <section class="expense-funding" data-reconciliation-funding hidden aria-label="Итоги сверки">
+          <div class="funding-row">После корректировки <b data-reconciliation-after></b></div>
+          <div class="funding-row"><span data-free-label></span><b data-reconciliation-free></b></div>
+          <small data-reconciliation-allocate hidden>После сверки свободные средства можно распределить по конвертам.</small>
+          <div class="funding-row" aria-live="polite" aria-atomic="true" hidden>
+            Осталось покрыть <b data-reconciliation-needed></b>
+          </div>
+          <button type="button" class="btn" data-reconciliation-pick hidden
+                  aria-controls="reconciliation-releases" aria-expanded="false">+ Выбрать конверты</button>
+          <div id="reconciliation-releases" hidden>
+            <div data-release-items></div>
+            <details data-release-protected hidden>
+              <summary>Дополнительные варианты</summary>
+              <p>Если взять деньги из резерва или обязательного конверта, их может не хватить на запланированные расходы.</p>
+              <div data-release-extra></div>
+            </details>
+          </div>
+          <template data-release-template>
+            <div class="field field-money">
+              <label></label>
+              <div class="control">
+                <input type="text" inputmode="decimal" maxlength="32" autocomplete="off" placeholder="0">
+                <span class="currency" aria-hidden="true">₽</span>
+              </div>
+              <small hidden></small>
+            </div>
+          </template>
+          <small data-release-status aria-live="polite"></small>
+          <details data-reconciliation-totals>
+            <summary>Остатки до и после сверки</summary>
+            <div></div>
+          </details>
+          <label class="choice feedback-warning" data-reconciliation-overdraft hidden>
+            <input type="checkbox" name="confirm_overdraft" value="1">
+            Подтверждаю отрицательный баланс после сверки
+          </label>
+        </section>
         <p class="reconciliation-hint">Корректировка изменит баланс счёта, но не повлияет на доходы и расходы.</p>
       </div>
       <p id="reconciliation-error" role="alert" tabindex="-1" hidden></p>

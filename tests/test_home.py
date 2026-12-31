@@ -27,17 +27,16 @@ def owner(client):
     return user
 
 
-def seed(user, *, included=True, name="Карта", revision=0, amount=500, in_budget=True):
+def seed(user, *, included=True, name="Карта", revision=0, amount=500, kind="debit"):
     return create_account(
         user,
         name=name,
-        account_type="debit",
+        account_type=kind,
         icon_id="finance-card",
         color_id="18",
         opening_amount=amount,
         opening_date=date(2023, 1, 1),
         include_in_total=included,
-        include_in_budget=in_budget,
         creation_key=new_creation_key(),
         revision=revision,
     )
@@ -150,9 +149,9 @@ def test_home_transfer_is_one_event_and_only_fee_is_spending(client, owner, acco
     assert february["total"] == summary["total"]
 
 
-def test_transfer_to_excluded_account_reduces_budget_but_only_fee_is_spending(client, owner):
+def test_transfer_to_savings_preserves_budget_except_for_fee(client, owner):
     source = seed(owner, amount=45_000)
-    target = seed(owner, name="Резерв", revision=1, amount=8_000, in_budget=False)
+    target = seed(owner, name="Резерв", revision=1, amount=8_000, kind="savings")
     data = entry(source, date(2024, 1, 15), 10_000)
     data["source_id"] = data.pop("account_id")
     post_transfer(owner, **data, destination_id=target.pk, fee=100)
@@ -160,7 +159,7 @@ def test_transfer_to_excluded_account_reduces_budget_but_only_fee_is_spending(cl
     totals = account_overview(owner).totals
     home = client.get("/", {"month": "2024-01"}).context["home"]
     assert home["total"] == totals.total == 52_900
-    assert totals.budget == 34_900
+    assert totals.budget == 52_900
     assert home["spending"] == 100
     assert home["income"] == 0
 
@@ -311,7 +310,7 @@ def test_home_refresh_details_and_month_navigation(groceries, home_page):
     dialog.locator("[name=effective_date]").fill("2024-01-03")
     dialog.locator("[name=effective_time]").fill("11:30")
     dialog.locator("[name=comment]").fill("Обед")
-    dialog.locator("[name=use_free]").check()
+    dialog.locator("[data-use-free]").check()
     dialog.get_by_role("button", name="Сохранить", exact=True).click()
     expect(page.locator("[data-home-spending]")).to_contain_text("125")
     expect(page.locator("[data-home-difference]")).to_contain_text("75")

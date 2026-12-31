@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nvelope · Утверждённые макеты 3.4</title>
+  <link rel="stylesheet" href="../../../static/shared/theme.css">
+  <link rel="stylesheet" href="../../../static/shared/shell.css">
+  <link rel="stylesheet" href="../../../static/shared/controls.css">
+  <link rel="stylesheet" href="../../../static/shared/dialogs.css">
+  <link rel="stylesheet" href="account-examples.css">
+  <style>
+    .row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--action-gap); }
+    .bar, .picker { justify-content: space-between; }
+    .picker { align-items: end; }
+    .picker .field { flex: 1 1 22rem; }
+    .review { margin-block: var(--section-row-gap); }
+    .note { border-top: 1px solid var(--border); padding-top: var(--form-gap); }
+    .note strong { color: var(--primary); }
+    .sources[hidden] { display: none; }
+    .sources {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(230px, 23%);
+      gap: var(--section-row-gap) var(--section-column-gap);
+      align-items: start;
+      margin-bottom: var(--section-row-gap);
+    }
+    .sources img { width: 100%; display: block; }
+    .sources a { display: block; }
+    .caption { color: var(--muted); }
+    @media (max-width: 860px) {
+      .sources { grid-template-columns: minmax(0, 1fr); }
+      .sources section:last-child { grid-row: 1; }
+      .sources section:last-child img { max-width: 430px; margin-inline: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap bar row">
+      <strong>Nvelope · 0.3.0</strong>
+      <div class="row" role="group" aria-label="Тема">
+        <button id="light">Светлая</button>
+        <button id="dark">Тёмная</button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="heading">
+      <h1>Утверждённые макеты · 3.4</h1>
+      <label class="choice"><input type="checkbox" id="all">Показать все 26 сценариев</label>
+    </div>
+    <div class="row" id="topics" role="group" aria-label="Раздел"></div>
+    <section class="card review">
+      <div class="card-heading"><h2 id="topic"></h2><span class="count" id="rules"></span></div>
+      <p id="plan"></p>
+      <div class="row picker">
+        <div class="field">
+          <label for="scenario">Исходный макет</label>
+          <div class="control"><select id="scenario"></select></div>
+        </div>
+        <div class="row">
+          <button class="btn btn-secondary" id="prev">← Назад</button>
+          <button class="btn" id="next">Далее →</button>
+        </div>
+      </div>
+      <p class="note" aria-live="polite"><strong id="action"></strong> <span id="detail"></span></p>
+      <div class="card-heading">
+        <span class="caption" id="hint"></span>
+        <div class="row">
+          <a id="related" hidden></a>
+          <a id="original">Исходная галерея</a>
+        </div>
+      </div>
+    </section>
+    <section class="card" id="account-example" hidden></section>
+    <div class="sources" hidden>
+      <section class="card">
+        <div class="card-heading"><h2>Компьютер</h2></div>
+        <a><img id="desktop" alt=""></a>
+      </section>
+      <section class="card">
+        <div class="card-heading"><h2>Телефон</h2></div>
+        <a><img id="phone" alt=""></a>
+      </section>
+    </div>
+  </main>
+  <script src="account-examples.js"></script>
+  <script>
+    const groups = [
+      {
+        title: "Счета", source: "funding", rules: "D399",
+        plan: "Все свои счета входят в бюджет, в том числе накопительные. В создании и редактировании счёта остаётся только настройка показа суммы в сводке.",
+        cases: [
+          ["create", "Создание и правка счёта", "Обновить", "«Учитывать в общей сумме на счетах» меняет только строку «Всего на счетах». Если скрыть вклад, в этой строке останется 10 000 ₽, а в бюджете по-прежнему будет 25 000 ₽."]
+        ]
+      },
+      {
+        title: "Остатки и предупреждения", source: "funding", rules: "D404 · D406 · D410 · D413",
+        plan: "Баксик объясняет, почему приостановлено распределение. Проверить счёт можно прямо из его блока. Расходы по-прежнему доступны.",
+        cases: [
+          ["open", "Исправление остатка", "Добавить вариант", "На карте 10 000 ₽, в «Отпуске» 30 000 ₽. Исправляем начальный остаток вклада с 40 000 до 15 000 ₽. На счетах останется 25 000 ₽. Предупредить о нехватке 5 000 ₽ и дать подтвердить без изменений конвертов."],
+          ["delete", "Удаление счёта", "Добавить вариант", "Если вместо исправления удалить ошибочно созданный вклад, останется 10 000 ₽ при 30 000 ₽ в «Отпуске». Показать нехватку 20 000 ₽. Удаление доступно только по прежним правилам."],
+          ["lock", "Минус на счёте", "Обновлено", "На счёте «Т-Банк» −5 000 ₽. Свободно 5 000 ₽, но распределение приостановлено до устранения минуса."],
+          ["env", "Нехватка в бюджете", "Обновлено", "На счетах 10 000 ₽, в конвертах 30 000 ₽. Баксик показывает нехватку 20 000 ₽. В сводке свободно 0 ₽."]
+        ]
+      },
+      {
+        title: "Переводы", source: "cash", rules: "D399",
+        plan: "Использовать одну форму для всех своих счетов. Перевод на вклад и обратно меняет остатки двух счетов. Свободные деньги и конверты сохраняются.",
+        cases: [
+          ["inside", "Между своими счетами", "Добавить вариант", "Выбрать «Копилку» получателем. При переводе 30 000 ₽ свободные 10 000 ₽ сохранятся. Предупреждение о нехватке не нужно."],
+          ["revise", "Изменение перевода", "Обновить", "При увеличении с 5 000 до 8 000 ₽ дополнительные 3 000 ₽ уходят с карты на вклад. В бюджете остаётся та же сумма."],
+          ["reverse", "Удаление перевода", "Обновить", "Вернуть 5 000 ₽ со вклада на карту. Не добавлять их к свободным деньгам второй раз."],
+          ["fee", "Перевод с комиссией", "Сохранить", "Перевод 5 000 ₽ и комиссия 100 ₽ уменьшают баланс отправителя на 5 100 ₽. Расход составляет только 100 ₽."],
+        ]
+      },
+      {
+        title: "Доходы и сверка", source: "cash", rules: "D399 · D405",
+        plan: "Обновить смену счёта зачисления. При увеличении ранее исправленного дохода предложить вернуть деньги в те конверты, из которых их сняли при уменьшении этого дохода.",
+        cases: [
+          ["move", "Смена счёта зачисления", "Обновить", "При переносе дохода с карты на «Копилку» меняются только остатки счетов. Сумма дохода и свободные деньги сохраняются."],
+          ["raise", "Увеличение дохода", "Добавить вариант", "Если при уменьшении дохода из «Отпуска» сняли 4 000 ₽, при увеличении на 2 000 ₽ предложить вернуть до 2 000 ₽ или оставить их свободными. При следующей правке учесть уже возвращённое."],
+          ["reduce", "Уменьшение дохода", "Сохранить", "Из 10 000 ₽ уменьшения 6 000 ₽ покрываются свободными деньгами. Источник остальных 4 000 ₽ выбирает владелец."],
+          ["income", "Запись дохода", "Сохранить", "Для вклада использовать ту же форму, что для карты. Доход увеличивает сумму на счёте и в бюджете."],
+          ["remove", "Удаление дохода", "Сохранить", "При достаточном остатке условия удаления прежние."],
+          ["blocked", "Удаление дохода при нехватке", "Сохранить", "Ограничение на удаление дохода сохраняется. Разрешение на удаление ошибочно созданного счёта здесь не применяется."],
+          ["surplus", "Сверка · излишек", "Сохранить", "Корректировка увеличит свободные деньги без записи дохода."],
+          ["reconcile", "Сверка · недостача", "Сохранить", "Для уменьшения на 500 ₽ при свободных 200 ₽ нужно указать источники оставшихся 300 ₽."],
+          ["ready", "Сверка · сумма покрыта", "Сохранить", "Сохранение доступно после полного покрытия недостачи."]
+        ]
+      },
+      {
+        title: "Расходы", source: "spending", rules: "D402 · D407–D409 · D414",
+        plan: "В итогах виден остаток выбранного конверта до и после покупки. Счёт списания остаётся вверху формы.",
+        cases: [
+          ["offer", "Покрыть позже", "Обновлено", "В «Продуктах» 500 ₽. Покупка на 1 500 ₽ без пополнения оставит −1 000 ₽."],
+          ["confirm", "Покрыть полностью", "Обновлено", "Добавляем 1 000 ₽ из свободных денег. После покупки в «Продуктах» останется 0 ₽."],
+          ["short", "Покрыть частично", "Обновлено", "Добавляем доступные 200 ₽. После покупки в «Продуктах» останется −800 ₽."],
+          ["first", "Новый конверт", "Обновлено", "Новый конверт пополняется на 1 500 ₽ из свободных. Покупка списывает ровно столько же."],
+          ["redo", "Изменение покупки", "Добавить два варианта", "После отдельного покрытия покупки из пустого конверта исправление с 1 500 до 1 000 ₽ оставит в нём 500 ₽. Для старой покупки только с категорией правка с 1 500 до 1 200 ₽ вернёт 300 ₽ на счёт, конверты не изменятся."],
+          ["undo", "Удаление покупки", "Сохранить", "Отменить связанное пополнение. Сохранить распределение, сделанное отдельно."],
+          ["search", "Общий поиск", "Сохранить", "Поиск конверта и категории остаётся прежним."],
+          ["root", "Денег хватает", "Обновлено", "Из 3 500 ₽ в «Продуктах» после покупки на 1 500 ₽ останется 2 000 ₽."]
+        ]
+      }
+    ];
+
+    const byId = id => document.getElementById(id);
+    const cases = groups.flatMap(group => group.cases);
+    const changed = item => item[2] === "Обновлено";
+    const all = byId("all");
+    const select = byId("scenario");
+    const themes = ["light", "dark"];
+    const topicButtons = groups.map(group => {
+      const button = document.createElement("button");
+      button.textContent = group.title;
+      button.onclick = () => go((all.checked ? group.cases[0] : group.cases.find(changed))[0]);
+      byId("topics").append(button);
+      return button;
+    });
+
+    function go(key, theme = document.documentElement.dataset.theme) {
+      location.hash = key + "/" + theme;
+    }
+
+    function show() {
+      const [requested, mode] = location.hash.slice(1).split("/");
+      if (currentScenario.has(requested)) {
+        location.replace("#" + currentScenario.get(requested) + "/" + (mode === "dark" ? "dark" : "light"));
+        return;
+      }
+      const current = cases.find(item => item[0] === requested);
+      if (current && !changed(current)) all.checked = true;
+      const visible = item => all.checked || changed(item);
+      const ids = cases.filter(visible).map(item => item[0]);
+      const index = Math.max(0, ids.indexOf(requested));
+      const key = ids[index];
+      const theme = mode === "dark" ? "dark" : "light";
+      document.documentElement.dataset.theme = theme;
+      for (const name of themes) {
+        byId(name).setAttribute("aria-pressed", name === theme);
+        byId(name).onclick = () => go(key, name);
+      }
+      const group = groups.find(g => g.cases.some(item => item[0] === key));
+      topicButtons.forEach((button, i) => {
+        button.hidden = !groups[i].cases.some(visible);
+        button.setAttribute("aria-pressed", groups[i] === group);
+      });
+      byId("topic").textContent = group.title;
+      byId("rules").textContent = group.rules;
+      byId("plan").textContent = group.plan;
+      const options = group.cases.filter(visible);
+      select.replaceChildren(...options.map(([id, title]) => new Option(title, id)));
+      select.value = key;
+      select.labels[0].textContent = "Сценарий · " + (index + 1) + " из " + ids.length;
+      const item = options[select.selectedIndex];
+      const [, title, , detail] = item;
+      const updated = changed(item);
+      const frame = key === "env" ? "gap" : key;
+      byId("action").textContent = updated ? "Утверждено." : "Согласовано.";
+      byId("detail").textContent = detail.replace(/(\d) (?=\d{3}\b|₽)/g, "$1\u00a0");
+      const example = showAccountExample(key);
+      document.querySelector(".sources").hidden = example;
+      byId("hint").textContent = example
+        ? "Пример расчёта по согласованным правилам."
+        : updated ? "Нажми на макет, чтобы открыть его в полном размере."
+        : "Ниже — исходные макеты. Нажми на изображение, чтобы увеличить.";
+      byId("original").hidden = example;
+      byId("original").href = group.source + ".html#" + frame + "/" + theme;
+      byId("original").textContent = updated ? "Все макеты раздела" : "Исходная галерея";
+      const related = {
+        env: ["Без предупреждения", "funding.html#env/" + theme],
+        offer: ["Если покрыть сейчас", "#confirm/" + theme],
+        confirm: ["Если покрыть позже", "#offer/" + theme],
+        short: ["Частичное покрытие", "../deficit-partial-" + theme + ".png"]
+      }[key];
+      byId("related").hidden = !related;
+      if (related) [byId("related").textContent, byId("related").href] = related;
+      if (!example) for (const device of ["desktop", "phone"]) {
+        const image = byId(device);
+        image.alt = title + " · " + (device === "desktop" ? "компьютер" : "телефон");
+        const folder = updated ? "stage34" : group.source;
+        image.parentElement.href = image.src = [folder + "/" + frame, device, theme].join("-") + ".png";
+      }
+      byId("prev").onclick = () => go(ids[(index + ids.length - 1) % ids.length]);
+      byId("next").onclick = () => go(ids[(index + 1) % ids.length]);
+    }
+    select.onchange = () => go(select.value);
+    all.onchange = () => {
+      const group = groups.find(g => g.cases.some(item => item[0] === select.value));
+      if (!all.checked && !group.cases.some(item => item[0] === select.value && changed(item))) {
+        go((group.cases.find(changed) || cases.find(changed))[0]);
+      } else {
+        show();
+      }
+    };
+    window.addEventListener("hashchange", show);
+    show();
+  </script>
+</body>
+</html>

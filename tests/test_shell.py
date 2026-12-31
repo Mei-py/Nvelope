@@ -79,8 +79,7 @@ def banner_accounts(shell_owner, theme):
             account_type=kind,
             opening_amount=amount,
             opening_date=date(2024, 1, 1),
-            include_in_total=True,
-            include_in_budget=included,
+            include_in_total=included,
             icon_id="finance-wallet" if kind == "cash" else "finance-card",
             color_id=("18", "23", "17", "19", "42")[revision],
             creation_key=new_creation_key(),
@@ -99,7 +98,7 @@ def test_account_banner_fits_viewport(banner_accounts, home_page, live_server, t
     )
     page.goto(live_server.url + "/accounts/")
     expect(page.locator("html")).to_have_attribute("data-theme", theme)
-    expect(page.locator(".metric b")).to_have_text(["1 076 100 ₽", "75 000 ₽"])
+    expect(page.locator(".metric b")).to_have_text(["75 000 ₽", "1 076 100 ₽"])
     page.evaluate("document.fonts.ready")
     artwork = page.locator(".banner img.art")
     assert artwork.get_attribute("src").endswith("/accounts/11-wallet.png")

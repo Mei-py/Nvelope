@@ -1,4 +1,5 @@
 import re
+from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -14,6 +15,8 @@ from access.shell import shell_context
 from budgets.selectors import get_budget
 from transactions.history import last_history_date
 
+from .confirmations import preview_funding
+from .edit_views import funding_summary
 from .lifecycle import (
     archive_account,
     delete_account,
@@ -76,9 +79,11 @@ def _state(account: Account, action: str) -> JsonResponse:
             {"id": str(pk), "name": name}
             for pk, name in others.order_by("name", "pk").values_list("pk", "name")
         ]
+    delta = -account.current_balance if action == "delete" else Decimal(0)
     return JsonResponse(
         {
             "action": action,
+            "funding": funding_summary(preview_funding(budget, delta)),
             "name": account.name,
             "revision": str(budget.revision),
             "amount": str(account.current_balance),
@@ -119,7 +124,9 @@ def _submit(request: HttpRequest, account: Account, action: str) -> JsonResponse
     preview, write, message = _ACTIONS[action]
     if "confirmation" not in data:
         proposal = preview(request.user, account.pk, **options)
-        return JsonResponse({"confirmation": proposal.token})
+        return JsonResponse(
+            {"confirmation": proposal.token, "funding": funding_summary(proposal.funding)}
+        )
     write(request.user, account.pk, confirmation=data["confirmation"], **options)
     messages.success(request, message)
     return JsonResponse({"ok": True})
@@ -134,9 +141,9 @@ def account_lifecycle(request: HttpRequest, account_id: int) -> JsonResponse:
     budget = get_budget(request.user)
     account = get_object_or_404(budget.accounts, pk=account_id)
     action = lifecycle_action(account, opening_only=has_only_opening(account))
-    if request.method == "GET":
-        return _state(account, action)
     try:
+        if request.method == "GET":
+            return _state(account, action)
         return _submit(request, account, action)
     except ValidationError as error:
         conflict = {"revision", "confirmation"}.intersection(getattr(error, "error_dict", {}))

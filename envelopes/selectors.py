@@ -5,6 +5,7 @@ from decimal import Decimal
 from django.db.models import Count, Q
 from django.urls import reverse
 
+from accounts.models import Account
 from budgets.models import Budget
 from shared.palette import COLORS_BY_ID
 from shared.templatetags.catalogue_style import icon_path
@@ -75,6 +76,9 @@ class EnvelopeOverview:
     total: Decimal
     aside: Decimal
     free: Decimal | None
+    cash: Decimal = _ZERO
+    gap: Decimal = _ZERO
+    overdraft: Account | None = None
 
 
 def _card(
@@ -213,14 +217,26 @@ def active_envelope_groups(budget: Budget, first: date | None = None) -> tuple[E
 
 
 def envelope_overview(budget: Budget, first: date | None = None) -> EnvelopeOverview:
-    from .funding import free_funds
+    from .funding import position
 
     groups = active_envelope_groups(budget, first)
+    state = position(budget, {c.id: c.balance for g in groups for c in g.cards})
     return EnvelopeOverview(
         groups=groups,
         count=sum(len(group.cards) for group in groups),
         archive_count=budget.envelopes.filter(archived_at__isnull=False).count(),
-        total=sum((group.total for group in groups), _ZERO),
-        aside=sum((group.total for group in groups if group.code in _SET_ASIDE), _ZERO),
-        free=free_funds(budget),
+        total=state.assigned,
+        aside=sum(
+            (
+                max(_ZERO, c.balance)
+                for group in groups
+                if group.code in _SET_ASIDE
+                for c in group.cards
+            ),
+            _ZERO,
+        ),
+        free=state.free,
+        cash=state.cash,
+        gap=state.gap,
+        overdraft=state.overdraft,
     )

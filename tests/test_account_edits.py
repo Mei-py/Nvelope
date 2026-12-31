@@ -54,7 +54,7 @@ def snapshot():
     ]
 
 
-def test_details_preserve_switches_creation_identity_and_opening(owner):
+def test_details_preserve_headline_setting_creation_identity_and_opening(owner):
     row = add(owner, include_in_total=False)
     original = row.movements.values().get()
     edited = edit_account(
@@ -154,18 +154,19 @@ def test_archived_target_and_replacement_are_unavailable(owner):
         preview_opening_correction(owner, archived.pk, revision=2, **CORRECTION)
 
 
-def test_switch_preview_is_read_only_and_bound_to_proposal(owner):
-    row = add(owner, include_in_budget=False)
+def test_headline_preview_is_read_only_and_bound_to_proposal(owner):
+    row = add(owner)
+    Account.objects.filter(pk=row.pk).update(include_in_budget=False)
     other = add(owner, "Запас", 10)
-    change = {"include_in_budget": True, "include_in_total": False}
+    change = {"include_in_total": False}
     before = snapshot()
     preview = preview_account_edit(owner, row.pk, revision=2, **change)
-    assert (preview.before.total, preview.before.budget) == (50010, 10)
+    assert (preview.before.total, preview.before.budget) == (50010, 50010)
     assert (preview.after.total, preview.after.budget) == (10, 50010)
     for target, fields in [
         (row, change | {"name": "Подмена"}),
         (other, change),
-        (row, {"include_in_budget": True}),
+        (row, change | {"account_type": "savings"}),
     ]:
         with pytest.raises(ValidationError):
             edit_account(owner, target.pk, revision=2, confirmation=preview.token, **fields)

@@ -53,6 +53,28 @@
 }
 #operation-detail .transfer-preview { min-width: 0; }
 #operation-detail .transfer-preview td:last-child { font-weight: 800; }
+#operation-detail [data-receipt-funding][hidden] { display: none; }
+#operation-detail :is([data-receipt-items], [data-protected-items]) {
+  display: grid;
+  gap: var(--form-gap);
+  grid-template-columns: minmax(0, 1fr);
+}
+#operation-detail [data-receipt-protected] summary {
+  min-height: var(--control-height);
+  padding-block: var(--form-gap);
+  cursor: pointer;
+  color: var(--primary);
+}
+#operation-detail [data-receipt-protected] p {
+  margin: 0 0 var(--form-gap);
+  color: var(--warning);
+}
+#operation-detail .receipt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--action-gap);
+}
+#operation-detail .receipt-actions .btn { flex: 1 1 auto; }
 @media (max-width: 520px) {
   #operation-detail [data-editor]:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
   #operation-detail .transfer-preview { font-size: .875rem; }

@@ -14,6 +14,8 @@ from budgets.selectors import get_budget
 from envelopes.funding import ZERO, balances
 
 from .corrections import Entry, apply_correction, read_entry
+from .forms import validate_transfer_fields
+from .receipt_funding import parse_choices
 
 
 class CorrectionForm(forms.Form):
@@ -34,6 +36,19 @@ class CorrectionForm(forms.Form):
     comment = forms.CharField(max_length=1000, strip=False, required=False)
     confirmation = forms.CharField(max_length=128, required=False)
     confirm_overdraft = forms.CharField(max_length=1, required=False)
+    receipt_amounts = forms.CharField(max_length=65536, required=False)
+    coverage = forms.ChoiceField(
+        choices=(("free", "Покрыть сейчас"), ("later", "Позже")), required=False
+    )
+
+    def clean(self) -> dict:
+        validate_transfer_fields(self.data)
+        return super().clean()
+
+    def clean_receipt_amounts(self) -> dict:
+        if hasattr(self.data, "getlist") and len(self.data.getlist("receipt_amounts")) > 1:
+            raise forms.ValidationError("Проверьте выбранные суммы.")
+        return parse_choices(self.cleaned_data["receipt_amounts"])
 
 
 def _purposes(budget: Budget, entry: Entry) -> list[dict]:

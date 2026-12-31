@@ -6,6 +6,7 @@ from uuid import uuid4
 import pytest
 from django.urls import reverse
 from playwright.sync_api import expect, sync_playwright
+from test_account_funding import setup_savings
 
 from access.models import UserPreferences
 from access.services import create_user
@@ -88,6 +89,65 @@ def check_width(page, dialog):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [1366, 320])
+@pytest.mark.parametrize("delete", [False, True])
+def test_savings_gap_preview_cancel_and_confirm(owner, visit, live_server, theme, width, delete):
+    UserPreferences.objects.update_or_create(user=owner, defaults={"theme": theme})
+    _, deposit, _ = setup_savings(owner)
+    cash, gap = ("10 000 ₽", "20 000 ₽") if delete else ("25 000 ₽", "5 000 ₽")
+    with visit() as page:
+        page.set_viewport_size({"width": width, "height": 620})
+        if delete:
+            dialog = open_removal(page, live_server, deposit, "Удалить счёт")
+        else:
+            page.goto(live_server.url + reverse("accounts"))
+            page.locator(f".edit-account[data-account-id='{deposit.pk}']").click()
+            page.locator("#create-account [data-correction]").click()
+            opening = page.locator("#opening-correction")
+            opening.locator("[name=opening_amount]").fill("15000")
+            expect(opening.locator("[data-after-gap]")).to_have_text(gap)
+            opening.locator("[type=submit]").click()
+            dialog = page.locator("#confirm-opening")
+        expect(page.locator("html")).to_have_attribute("data-theme", theme)
+        expect(dialog.locator("[data-gap-warning]")).to_be_visible()
+        for field, value in (
+            ("cash", cash),
+            ("assigned", "30 000 ₽"),
+            ("free", "0 ₽"),
+            ("gap", gap),
+        ):
+            expect(dialog.locator(f"[data-after-{field}]")).to_have_text(value)
+        page.evaluate("document.fonts.ready")
+        check_width(page, dialog)
+        assert dialog.locator(".modal-body").evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        cancel = (
+            dialog.get_by_role("button", name="Отмена", exact=True)
+            if delete
+            else dialog.locator("[value=cancel]")
+        )
+        cancel.focus()
+        expect(cancel).to_be_focused()
+        cancel.press("Enter")
+        expect(dialog).to_be_hidden()
+        if delete:
+            dialog = open_removal(page, live_server, deposit, "Удалить счёт")
+            submit = dialog.locator("[type=submit]")
+        else:
+            expect(opening).to_be_visible()
+            opening.locator("[type=submit]").click()
+            submit = dialog.locator("[value=confirm]")
+        expect(dialog.locator("[data-after-gap]")).to_have_text(gap)
+        submit.click()
+        expect(page.locator(".metric b")).to_have_text(["10 000 ₽", cash])
+        page.goto(live_server.url + reverse("envelopes"))
+        warning = page.locator(".summary-balance[data-allocation-warning]")
+        expect(warning).to_contain_text(f"Не хватает {gap}")
+        page.reload()
+        expect(warning).to_contain_text(f"Не хватает {gap}")
+        expect(warning.get_by_role("link")).to_have_attribute("href", reverse("accounts"))
+
+
 @pytest.mark.parametrize(("width", "theme"), [(1366, "light"), (320, "dark")])
 def test_archive_last_and_restore_after_cancel(owner, visit, live_server, width, theme):
     UserPreferences.objects.update_or_create(user=owner, defaults={"theme": theme})
@@ -96,6 +156,8 @@ def test_archive_last_and_restore_after_cancel(owner, visit, live_server, width,
         page.set_viewport_size({"width": width, "height": 768})
         dialog = open_removal(page, live_server, row, "В архив")
         expect(page.locator("html")).to_have_attribute("data-theme", theme)
+        expect(dialog.locator("[data-after-free]")).to_have_text("0 ₽")
+        expect(dialog.locator("[data-gap-warning]")).to_be_hidden()
         check_width(page, dialog)
         dialog.get_by_role("button", name="В архив", exact=True).click()
         page.get_by_role("link", name="Архив (1)").click()

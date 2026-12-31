@@ -7,7 +7,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_http_methods
 
-from .edit_views import _edit_token, _target, _totals
+from .edit_views import _edit_token, _target, _totals, funding_summary
 from .forms import OpeningCorrectionForm
 from .models import Account, MovementType
 from .services import correct_opening, preview_opening_correction
@@ -44,6 +44,7 @@ def _opening_state(request: HttpRequest, account: Account) -> JsonResponse:
             "edit_token": _edit_token(account),
             "revision": str(account.budget.revision),
             "before": _totals(preview.before),
+            "funding": funding_summary(preview.funding),
         }
     )
 
@@ -73,6 +74,7 @@ def _submit(request: HttpRequest, account: Account) -> JsonResponse:
                     "new_date": preview.new_date.isoformat(),
                     "before": _totals(preview.before),
                     "after": _totals(preview.after),
+                    "funding": funding_summary(preview.funding),
                 }
             )
         correct_opening(

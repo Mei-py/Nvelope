@@ -22,6 +22,17 @@
   const add = find("[data-reconciliation-add]");
   const choices = find("#reconciliation-actions");
   const transfer = find("[data-reconciliation-entry=transfer]");
+  const funding = find("[data-reconciliation-funding]");
+  const needed = find("[data-reconciliation-needed]");
+  const pick = find("[data-reconciliation-pick]");
+  const releases = find("#reconciliation-releases");
+  const regular = find("[data-release-items]");
+  const extra = find("[data-release-extra]");
+  const protectedGroup = find("[data-release-protected]");
+  const status = find("[data-release-status]");
+  const negative = find("[data-reconciliation-overdraft]");
+  const acceptance = negative.querySelector("input");
+  const totals = find("[data-reconciliation-totals]");
   const icons = new Map([...document.querySelectorAll(".icon-choice")]
     .map(button => [button.dataset.icon, button.querySelector("svg")]));
   const colors = new Map([...document.querySelectorAll(".swatch input")]
@@ -58,6 +69,72 @@
   function expand(open) {
     choices.hidden = !open;
     add.setAttribute("aria-expanded", String(open));
+  }
+
+  const rub = value => amount(value).replace("-", "−") + " ₽";
+  const nonzero = value => value && !/^0(?:\.0+)?$/.test(value);
+
+  function resetFunding() {
+    acceptance.checked = false;
+    negative.hidden = true;
+    totals.open = false;
+    funding.hidden = releases.hidden = true;
+    pick.setAttribute("aria-expanded", "false");
+    protectedGroup.open = false;
+    protectedGroup.hidden = true;
+    regular.replaceChildren();
+    extra.replaceChildren();
+    status.textContent = "";
+  }
+
+  function showFunding(data) {
+    if (actions.hidden) return;
+    const decrease = data.difference.startsWith("-");
+    funding.hidden = false;
+    find("[data-reconciliation-after]").textContent = rub(data.observed_balance);
+    find("[data-free-label]").textContent = decrease ? "Из свободных средств" : "Не распределено";
+    find("[data-reconciliation-free]").textContent = rub(decrease ? data.free_used : data.free_after);
+    find("[data-reconciliation-allocate]").hidden = decrease || !data.can_allocate;
+    const plan = data.review;
+    negative.hidden = !data.overdraft;
+    submit.disabled = Boolean(plan && !plan.ready) || (data.overdraft && !acceptance.checked);
+    const rows = totals.querySelector("div");
+    rows.replaceChildren();
+    for (const item of data.funding) {
+      const row = document.createElement("div");
+      row.className = "funding-row";
+      const values = document.createElement("b");
+      values.textContent = rub(item.before) + " → " + rub(item.after);
+      row.append(item.name, values);
+      rows.append(row);
+    }
+    needed.parentElement.hidden = !plan;
+    pick.hidden = !plan?.items.length || !releases.hidden;
+    if (!plan) return;
+    needed.textContent = rub(plan.remaining);
+    needed.parentElement.classList.toggle("covered", plan.ready);
+    status.textContent = plan.items.length ? "" : "Нет доступных конвертов. Проверьте операции.";
+    // Keep the focused input and caret while refreshing the server projection.
+    for (const item of plan.items) {
+      const id = "reconciliation-envelope-" + item.id;
+      let input = document.getElementById(id);
+      if (!input) {
+        const field = find("[data-release-template]").content.cloneNode(true);
+        const label = field.querySelector("label");
+        input = field.querySelector("input");
+        input.id = label.htmlFor = id;
+        input.dataset.releaseId = item.id;
+        const kind = item.required ? " · обязательный" : item.reserve ? " · резервный" : "";
+        label.textContent = item.name + kind + " · до " + rub(item.maximum);
+        if (item.required || item.reserve) {
+          protectedGroup.hidden = false;
+          extra.append(field);
+        } else regular.append(field);
+      }
+      const hint = input.closest(".field").querySelector("small");
+      hint.hidden = !nonzero(item.amount);
+      hint.textContent = "Останется " + rub(item.after);
+    }
   }
 
   function renderDelta(value) {
@@ -131,11 +208,18 @@
     const data = new FormData(form);
     data.set("revision", draft.revision);
     if (actions.hidden) data.delete("comment");
+    const amounts = {};
+    for (const field of releases.querySelectorAll("[data-release-id]")) {
+      const value = field.value.replace(/\s/g, "").replace(",", ".");
+      if (nonzero(value)) amounts[field.dataset.releaseId] = value;
+    }
+    if (Object.keys(amounts).length) data.set("releases", JSON.stringify(amounts));
     return data;
   }
 
   function selectAccount(preserve) {
     clear();
+    resetFunding();
     account.dataset.initialValue = account.value;
     const entry = draft.accounts.find(item => item.id === account.value);
     const holder = find(".expense-icon");
@@ -192,10 +276,18 @@
     if (account.value) report("Бюджет изменился. Проверьте обновлённый баланс и разницу.");
   }
 
-  function preview() {
+  function preview(editingRelease = false) {
     clear();
-    submit.disabled = add.disabled = true;
-    difference.textContent = "—";
+    submit.disabled = true;
+    if (editingRelease) {
+      needed.textContent = "…";
+      status.textContent = "";
+      for (const hint of releases.querySelectorAll("small")) hint.hidden = true;
+    } else {
+      resetFunding();
+      add.disabled = true;
+      difference.textContent = "—";
+    }
     if (!observed.value.trim()) return;
     const version = generation;
     timer = setTimeout(async () => {
@@ -204,14 +296,20 @@
         if (version !== generation) return;
         if (code === 409 && data.draft) return stale(data.draft);
         if (code === 404) return load(account.value, true);
-        if (code === 422) return errors(data.errors, false);
+        if (code === 422) {
+          if (!editingRelease) return errors(data.errors, false);
+          needed.textContent = "—";
+          status.textContent = Object.values(data.errors).flat().map(item => item.message).join(" ");
+          return;
+        }
         if (code !== 200) throw new Error();
         add.disabled = false;
         renderDelta(data.difference);
+        showFunding(data);
       } catch {
         if (version !== generation) return;
         report("Не удалось проверить баланс. Повторите расчёт.");
-        retry.onclick = preview;
+        retry.onclick = () => preview(editingRelease);
         retry.hidden = false;
       }
     }, 160);
@@ -244,6 +342,7 @@
   function open(id) {
     if (dialog.open) return;
     form.reset();
+    resetFunding();
     changed = false;
     account.replaceChildren();
     account.dataset.initialValue = observed.dataset.initialValue = "";
@@ -259,9 +358,11 @@
     trigger.addEventListener("click", () => open(trigger.dataset.accountId));
   }
   document.addEventListener("reconcile-account", ({detail}) => open(detail.accountId));
-  if (location.hash === "#reconcile") {
+  const requested = location.hash.match(/^#reconcile(?:-([1-9]\d*))?$/);
+  if (requested) {
     history.replaceState(history.state, "", location.pathname + location.search);
-    document.querySelector("[data-open-reconciliation]")?.click();
+    if (requested[1]) open(requested[1]);
+    else document.querySelector("[data-open-reconciliation]")?.click();
   }
   dialog.addEventListener("close", event => {
     if (dialog.open) return event.stopImmediatePropagation();
@@ -286,6 +387,14 @@
     preview();
   });
   add.addEventListener("click", () => expand(choices.hidden));
+  pick.addEventListener("click", () => {
+    pick.setAttribute("aria-expanded", "true");
+    pick.hidden = true;
+    releases.hidden = false;
+    releases.querySelector("input, summary")?.focus();
+  });
+  releases.addEventListener("input", () => preview(true));
+  acceptance.addEventListener("change", () => preview(true));
   for (const choice of choices.querySelectorAll("button")) {
     choice.addEventListener("click", () => {
       expand(false);

@@ -5,62 +5,49 @@ import pytest
 from django.db import connection
 from django.db.migrations.exceptions import IrreversibleError
 from django.db.migrations.executor import MigrationExecutor
-
-from access.services import create_user
-from accounts.models import Account, AccountMovement, Reconciliation
-from accounts.services import create_account, new_creation_key
-from transactions.models import Submission, Transfer
-from transactions.transfers import post_transfer
+from migration_helpers import legacy_accounts
 
 
 @pytest.mark.django_db(transaction=True)
 def test_reconciliation_upgrade_preserves_transfer_history_and_guards_rollback():
-    owner = create_user("reconciliation_upgrade_example")
-    sender, recipient = [
-        create_account(
-            owner,
-            name=name,
-            account_type="debit",
-            icon_id="finance-card",
-            color_id="01",
-            opening_amount=amount,
-            opening_date=date(2020, 1, 1),
-            creation_key=new_creation_key(),
-            revision=index,
-        )
-        for index, (name, amount) in enumerate([("Основной", 45000), ("Для покупок", 8000)])
-    ]
     stamp = {"effective_date": date(2024, 4, 10), "effective_time": time(14, 30)}
-    post_transfer(
-        owner,
-        source_id=sender.pk,
-        destination_id=recipient.pk,
-        amount=10000,
-        fee=100,
-        revision=2,
-        submission_key=uuid4(),
-        **stamp,
-    )
-    models = (Account, AccountMovement, Transfer, Submission)
-    history = [list(model.objects.order_by("pk").values()) for model in models]
     latest = MigrationExecutor(connection).loader.graph.leaf_nodes()
     previous = [("accounts", "0003_transfer_movements"), ("transactions", "0002_transfers")]
+    target = [("accounts", "0004_reconciliation"), ("transactions", "0003_reconciliation")]
     try:
-        MigrationExecutor(connection).migrate(previous)
+        old = MigrationExecutor(connection).migrate(previous).apps
+        budget, (sender, recipient) = legacy_accounts(old)
+        Transfer = old.get_model("transactions", "Transfer")
+        Submission = old.get_model("transactions", "Submission")
+        transfer = Transfer.objects.create(
+            outgoing=sender.movements.create(movement_type="transfer_out", amount=-10000, **stamp),
+            incoming=recipient.movements.create(movement_type="transfer_in", amount=10000, **stamp),
+            fee=sender.movements.create(movement_type="transfer_fee", amount=-100, **stamp),
+        )
+        sender.current_balance -= 10100
+        recipient.current_balance += 10000
+        for account in (sender, recipient):
+            account.save(update_fields=["current_balance"])
+        Submission.objects.create(
+            budget=budget, action="transfer", key=uuid4(), digest="a" * 64, result_id=transfer.pk
+        )
+        models = (type(sender), type(transfer.outgoing), Transfer, Submission)
+        history = [list(model.objects.order_by("pk").values()) for model in models]
         assert "accounts_reconciliation" not in connection.introspection.table_names()
-        MigrationExecutor(connection).migrate(latest)
+        apps = MigrationExecutor(connection).migrate(target).apps
+        Reconciliation = apps.get_model("accounts", "Reconciliation")
         assert not Reconciliation.objects.exists()
         assert [list(model.objects.order_by("pk").values()) for model in models] == history
 
         match = Reconciliation.objects.create(
-            account=sender, recorded_balance=34900, observed_balance=34900
+            account_id=sender.pk, recorded_balance=34900, observed_balance=34900
         )
         with pytest.raises(IrreversibleError):
             MigrationExecutor(connection).migrate(previous)
-        MigrationExecutor(connection).migrate(latest)
+        MigrationExecutor(connection).migrate(target)
         match.refresh_from_db()
         receipt = Submission.objects.create(
-            budget=owner.budget,
+            budget=budget,
             action="reconciliation",
             key=uuid4(),
             digest="a" * 64,

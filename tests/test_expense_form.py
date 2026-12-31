@@ -11,6 +11,7 @@ from playwright.sync_api import expect, sync_playwright
 from access.models import UserPreferences
 from access.services import create_user
 from accounts.services import create_account, new_creation_key
+from envelopes import funding
 from envelopes.models import EnvelopeType
 from envelopes.services import EnvelopeDraft, create_envelope
 
@@ -133,31 +134,99 @@ def test_invalid_draft_is_not_saved(client, account, purchase, field, value):
     assert account.movements.count() == 1 and not account.budget.submissions.exists()
 
 
-@pytest.fixture
-def outside(account):
-    # An excluded account needs overdraft confirmation without allocating funds.
-    account.include_in_budget = False
-    account.save(update_fields=["include_in_budget"])
-    return account
-
-
-def test_overdraft_requires_matching_confirmation(client, account, purchase, outside):
+@pytest.mark.parametrize(
+    ("free", "later", "addition", "after", "gap"),
+    [(1000, False, 1000, 0, 0), (200, False, 200, -800, 800), (200, True, 0, -1000, 800)],
+)
+def test_purchase_from_hidden_savings_matches_preview_and_retries(
+    client, owner, account, purchase, allocate, free, later, addition, after, gap
+):
+    groceries = account.budget.envelopes.get()
+    savings = create_account(
+        owner,
+        revision=2,
+        name="Накопительный",
+        account_type="savings",
+        icon_id="finance-card",
+        color_id="18",
+        include_in_total=False,
+        opening_amount=2000,
+        opening_date=date(2020, 1, 1),
+        creation_key=new_creation_key(),
+    )
+    # A pre-upgrade savings account may still carry the retired flag.
+    type(savings).objects.filter(pk=savings.pk).update(include_in_budget=False)
+    reserve = create_envelope(
+        owner,
+        revision=3,
+        draft=EnvelopeDraft(
+            name="Резерв", envelope_type=EnvelopeType.RESERVE, icon_id="home-house", color_id="18"
+        ),
+    )
+    allocate(groceries, 500)
+    allocate(reserve, 2300 - free)
     url = reverse("expense")
-    payload = purchase | {"amount": "825"}
+    payload = purchase | {
+        "revision": client.get(url).json()["revision"],
+        "amount": "1500",
+        "account_id": savings.pk,
+        "use_free": "0" if later else "1",
+        "defer_coverage": "1" if later else "0",
+    }
+    preview = client.post(reverse("expense_preview"), payload).json()["funding"]
+    assert preview["can_save"] and not preview["outside"]
+    assert Decimal(preview["balance"]) == 500
+    assert Decimal(preview["needed"]) == 1000
+    assert Decimal(preview["free"]) == free
+    assert Decimal(preview["addition"]) == addition
+    assert Decimal(preview["after"]) == after
+    assert Decimal(preview["gap_after"]) == gap
+    response = client.post(url, payload)
+    assert response.status_code == 201
+    replay = client.post(url, payload)
+    assert replay.status_code == 201 and replay.json()["id"] == response.json()["id"]
+    changed = payload | {
+        "use_free": payload["defer_coverage"],
+        "defer_coverage": payload["use_free"],
+    }
+    assert client.post(url, changed).status_code == 422
+    line = savings.movements.get(movement_type="expense").expense_lines.get()
+    assert not line.outside_budget and line.deferred == (after < 0)
+    savings.refresh_from_db()
+    assert savings.current_balance == 500
+    assert funding.balance(groceries) == after
+    assert funding.balance(reserve) == 2300 - free
+    assert funding.position(owner.budget).gap == gap
+
+
+@pytest.mark.parametrize("both", ["0", "1"])
+def test_short_purchase_requires_exactly_one_choice(client, account, purchase, both):
+    data = purchase | {"use_free": both, "defer_coverage": both}
+    assert client.post(reverse("expense"), data).status_code == 422
+    assert not account.budget.submissions.exists()
+    assert account.movements.count() == 1
+    assert not account.budget.funding_events.exists()
+
+
+def test_overdraft_requires_matching_confirmation(client, account, purchase):
+    url = reverse("expense")
+    payload = purchase | {"amount": "825", "use_free": "0", "defer_coverage": "1"}
     warning = client.post(url, payload)
     assert warning.status_code == 409
     assert warning.json()["projected_balance"] == "-25.00"
     payload["confirmation"] = warning.json()["confirmation"]
     assert client.post(url, payload | {"amount": "890"}).status_code == 422
     assert account.movements.count() == 1
-    assert client.post(url, payload).status_code == 201
+    saved = client.post(url, payload)
+    assert saved.status_code == 201
+    assert saved.json()["reconcile_accounts"] == [{"id": str(account.pk), "name": account.name}]
     account.refresh_from_db()
     assert account.current_balance == -25
 
 
-def test_missing_income_stays_after_stale_expense(client, account, purchase, outside):
+def test_missing_income_stays_after_stale_expense(client, account, purchase):
     url = reverse("expense")
-    expense = purchase | {"amount": "825"}
+    expense = purchase | {"amount": "825", "use_free": "0", "defer_coverage": "1"}
     token = client.post(url, expense).json()["confirmation"]
     income = {
         "account_id": purchase["account_id"],
@@ -187,7 +256,7 @@ def test_foreign_references_are_not_postable(client, account, purchase):
 
 
 def test_preview_is_read_only_without_envelope(client, account, purchase):
-    del purchase["envelope_id"]
+    del purchase["envelope_id"], purchase["use_free"]
     response = client.post(reverse("expense_preview"), purchase)
     assert response.status_code == 200
     assert response.json()["current_balance"] == "800.00"
@@ -298,8 +367,8 @@ def test_past_purchase_save_more_and_lost_response(open_expense, account):
         expect(clock).to_be_hidden()
         expect(comment).to_be_hidden()
         expect(comment).to_have_value("Обед")
-        expect(dialog.locator("[data-projected]")).to_contain_text("675")
-        dialog.locator("[name=use_free]").check()
+        dialog.locator("[data-use-free]").check()
+        expect(dialog.locator("[data-projected]")).to_have_text("0 ₽")
         button(dialog, "Сохранить и добавить ещё").click()
         expect(amount).to_have_value("")
         expect(comment).to_have_value("")
@@ -308,7 +377,8 @@ def test_past_purchase_save_more_and_lost_response(open_expense, account):
         expect(day).to_have_value("2024-01-02")
         expect(clock).to_have_value("09:10")
         expect(dialog.locator("[name=account_id]")).to_have_value(str(account.pk))
-        expect(dialog.locator("[data-current]")).to_contain_text("675")
+        expect(dialog.locator(".expense-preview")).to_be_hidden()
+        expect(dialog.locator(".expense-account strong")).to_have_text("675 ₽")
 
         def lose_response(route):
             assert route.fetch().status == 201
@@ -317,7 +387,7 @@ def test_past_purchase_save_more_and_lost_response(open_expense, account):
         amount.fill("125")
         dialog.locator(".expense-results button").first.click()
         comment.fill("Обед")
-        dialog.locator("[name=use_free]").check()
+        dialog.locator("[data-use-free]").check()
         page.route("**" + reverse("expense"), lose_response, times=1)
         button(dialog, "Сохранить").click()
         expect(button(dialog, "Повторить")).to_be_visible()
@@ -332,19 +402,33 @@ def test_past_purchase_save_more_and_lost_response(open_expense, account):
 
 
 @pytest.mark.browser
-def test_mobile_negative_purchase_needs_explicit_confirmation(open_expense, account, outside):
-    with open_expense(mobile=True) as (_, dialog):
+def test_mobile_negative_purchase_needs_explicit_confirmation(open_expense, account):
+    with open_expense(mobile=True) as (page, dialog):
         dialog.locator("[name=amount]").fill("900")
         dialog.locator(".expense-results button").first.click()
-        expect(dialog.locator("[data-projected]")).to_contain_text("100")
+        dialog.locator("[data-defer-coverage]").check()
+        expect(dialog.locator("[data-projected]")).to_have_text("−900 ₽")
         save, cancel = button(dialog, "Сохранить"), button(dialog, "Отмена")
         more = button(dialog, "Сохранить и добавить ещё")
         assert cancel.bounding_box()["x"] < save.bounding_box()["x"]
         assert more.bounding_box()["y"] > save.bounding_box()["y"]
         save.click()
         expect(button(dialog, "Добавить доход")).to_be_visible()
+        expect(dialog.locator(".expense-warning")).to_contain_text("−100 ₽")
         button(dialog, "Подтвердить расход").click()
         expect(dialog).to_be_hidden()
+        offer = page.locator(".summary-balance [data-overdraft-offer]")
+        expect(offer).to_be_visible()
+        page.evaluate("document.fonts.ready")
+        assert offer.evaluate("el => el.scrollWidth <= el.clientWidth && !el.matches('.card')")
+        link = offer.get_by_role("link", name="Сверить баланс")
+        expect(link).to_be_visible()
+        expect(link).to_have_attribute("href", f"{reverse('accounts')}#reconcile-{account.pk}")
+        link.press("Enter")
+        review = page.locator("#reconciliation-dialog")
+        expect(review).to_be_visible()
+        expect(review.locator("[name=account_id]")).to_have_value(str(account.pk))
+        expect(review.locator("[type=submit]")).to_have_text("Баланс верный")
     account.refresh_from_db()
     assert account.current_balance == -100
 
@@ -382,6 +466,7 @@ def test_first_account_and_envelope_resume_purchase(open_expense, owner, with_ch
         select_style(editor)
         editor.locator("[type=submit]").click()
         expect(editor).to_be_hidden()
+        expect(dialog.locator("[data-choice]")).to_contain_text("Новый конверт · Повседневн")
         if with_child:
             dialog.locator("[data-add-child]").click()
             dialog.locator("[data-child-name]").fill("Обеды")
@@ -391,7 +476,8 @@ def test_first_account_and_envelope_resume_purchase(open_expense, owner, with_ch
             picker.locator(".icon-apply").click()
             dialog.locator("[data-child-apply]").click()
             expect(dialog.locator("[data-choice]")).to_contain_text("Обеды")
-        expect(dialog.locator("[data-projected]")).to_contain_text("80")
+        expect(dialog.locator("[data-current]")).to_have_text("0 ₽")
+        expect(dialog.locator("[data-projected]")).to_have_text("0 ₽")
         expect(dialog.locator("[name=comment]")).to_have_value("Обед")
         expect(dialog.locator("[name=effective_date]")).to_have_value("2024-01-02")
         button(dialog, "Сохранить").click()
@@ -410,13 +496,14 @@ def test_first_account_and_envelope_resume_purchase(open_expense, owner, with_ch
 
 
 @pytest.mark.browser
-def test_saved_missing_income_survives_discarded_purchase(open_expense, account, outside):
+def test_saved_missing_income_survives_discarded_purchase(open_expense, account):
     with open_expense() as (page, dialog):
         button(dialog, "Доп. настройки").click()
         dialog.locator("[name=effective_date]").fill("2024-01-02")
         dialog.locator("[name=amount]").fill("900")
         dialog.locator("[name=comment]").fill("Обед")
         dialog.locator(".expense-results button").first.click()
+        dialog.locator("[data-defer-coverage]").check()
         button(dialog, "Сохранить").click()
         button(dialog, "Добавить доход").click()
         income = page.locator("#income-dialog")
@@ -445,8 +532,10 @@ def test_saved_missing_income_survives_discarded_purchase(open_expense, account,
         button(income, "Сохранить").click()
         expect(income).to_be_hidden()
         expect(dialog.locator("[name=comment]")).to_have_value("Обед")
-        expect(dialog.locator("[data-current]")).to_contain_text("950")
-        expect(dialog.locator("[data-projected]")).to_contain_text("50")
+        expect(dialog.locator(".expense-account strong")).to_have_text("950 ₽")
+        expect(dialog.locator("[data-current]")).to_have_text("0 ₽")
+        dialog.locator("[data-use-free]").check()
+        expect(dialog.locator("[data-projected]")).to_have_text("0 ₽")
         button(dialog, "Отмена").click()
         page.locator("#discard-dialog [value=confirm]").click()
         expect(dialog).to_be_hidden()
@@ -471,7 +560,8 @@ def test_account_arrow_toggles_in_both_entry_forms(open_expense, account, mobile
             for value in ("current", "projected"):
                 balance = dialog.locator(f".expense-preview [data-{value}]")
                 expect(balance).to_be_visible(visible=dialog is not expense)
-                expect(balance).to_have_text("800 ₽")
+                if dialog is not expense:
+                    expect(balance).to_have_text("800 ₽")
             if selector.evaluate("el => getComputedStyle(el).appearance !== 'base-select'"):
                 pytest.skip("This browser uses a system account picker")
             # The SVG ignores pointer events. Hit its center like a real mouse click.
@@ -519,7 +609,7 @@ def test_switch_account(open_expense, account, owner, mobile):
         assert choice["y"] > field["y"] + field["height"]
         dialog.locator(".expense-results button").first.click()
         expect(dialog.locator("[data-choice]")).to_contain_text("Продукты")
-        expect(dialog.locator("[name=use_free]")).to_be_visible()
+        expect(dialog.locator("[data-use-free]")).to_be_visible()
         selector = dialog.locator("[name=account_id]")
         if selector.evaluate(
             "CSS.supports('(appearance: base-select) and (anchor-scope: --account-field)')"
@@ -548,13 +638,63 @@ def test_switch_account(open_expense, account, owner, mobile):
             dialog.locator(".expense-account strong").click()
             expect(selector).to_have_attribute("data-opened", "yes")
         selector.select_option(str(other.pk))
-        expect(dialog.locator("[data-current]")).to_contain_text("200")
-        dialog.locator("[name=use_free]").check()
+        expect(dialog.locator(".expense-account strong")).to_have_text("200 ₽")
+        expect(dialog.locator("[data-current]")).to_have_text("0 ₽")
+        dialog.locator("[data-use-free]").check()
         button(dialog, "Сохранить").click()
         expect(dialog).to_be_hidden()
     other.refresh_from_db()
     assert other.current_balance == 50
     assert account.movements.count() == 1
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("mobile", [False, True])
+def test_summary_compares_only_the_selected_envelope(
+    open_expense, owner, account, allocate, mobile
+):
+    groceries = account.budget.envelopes.get()
+    reserve = create_envelope(
+        owner,
+        revision=account.budget.revision,
+        draft=EnvelopeDraft(
+            name="Резерв", envelope_type=EnvelopeType.RESERVE, icon_id="home-house", color_id="18"
+        ),
+    )
+    allocate(reserve, 100)
+    allocate(groceries, 500)
+    with open_expense(mobile=mobile, envelope_id=groceries.pk) as (page, dialog):
+        current = dialog.locator("[data-current]")
+        after = dialog.locator("[data-projected]")
+        amount = dialog.locator("[name=amount]")
+        now = dialog.locator("[name=coverage][value=now]")
+        later = dialog.locator("[name=coverage][value=later]")
+        for theme in ("light", "dark"):
+            page.locator("html").evaluate("(el,t) => el.dataset.theme=t", theme)
+            amount.fill("1500")
+            expect(current).to_have_text("500 ₽")
+            expect(after).to_have_text("−1 000 ₽")
+            expect(dialog.locator("[data-available]")).to_contain_text("200 ₽")
+            later.check()
+            expect(button(dialog, "Сохранить")).to_be_enabled()
+            expect(after).to_have_text("−1 000 ₽")
+            now.check()
+            expect(after).to_have_text("−800 ₽")
+            expect(dialog.locator("[data-funding-hint]")).to_contain_text("800 ₽")
+            amount.fill("700")
+            expect(now).not_to_be_checked()
+            now.check()
+            expect(after).to_have_text("0 ₽")
+            amount.fill("250")
+            expect(current).to_have_text("500 ₽")
+            expect(after).to_have_text("250 ₽")
+            expect(dialog.locator("[data-funding]")).to_be_hidden()
+            expect(dialog.locator(".expense-preview")).not_to_contain_text(account.name)
+        button(dialog, "Сохранить").click()
+        expect(dialog).to_be_hidden()
+    assert funding.balance(groceries) == 250
+    account.refresh_from_db()
+    assert account.current_balance == 550
 
 
 @pytest.mark.browser
@@ -567,12 +707,24 @@ def test_envelope_search_and_funding(open_expense, account, mobile):
         choice = dialog.locator("[data-choice]")
         amount = dialog.locator("[name=amount]")
         save = button(dialog, "Сохранить")
-        use_free = dialog.locator("[name=use_free]")
+        use_free = dialog.locator("[data-use-free]")
         expect(choice).to_contain_text("Продукты")
         amount.fill("900")
-        expect(dialog.locator("[data-review-funds]")).to_be_visible()
+        later = dialog.locator("[data-defer-coverage]")
+        expect(dialog.locator(".expense-preview h3")).to_have_text("«Продукты» после покупки")
+        expect(dialog.locator("[data-current]")).to_have_text("0 ₽")
+        expect(dialog.locator("[data-projected]")).to_have_text("−900 ₽")
+        expect(later).to_be_visible()
+        expect(later).not_to_be_checked()
+        expect(use_free).not_to_be_checked()
         expect(save).to_be_disabled()
-        expect(use_free).to_be_hidden()
+        later.check()
+        expect(save).to_be_enabled()
+        expect(dialog.locator("[data-projected]")).to_have_text("−900 ₽")
+        use_free.check()
+        expect(later).not_to_be_checked()
+        expect(dialog.locator("[data-projected]")).to_have_text("−100 ₽")
+        expect(save).to_be_enabled()
         for theme in ("light", "dark"):
             page.locator("html").evaluate("(el,t) => el.dataset.theme=t", theme)
             choice.click()
@@ -589,6 +741,7 @@ def test_envelope_search_and_funding(open_expense, account, mobile):
             expect(save).to_be_disabled()
             use_free.check()
             expect(save).to_be_enabled()
+            expect(dialog.locator("[data-projected]")).to_have_text("0 ₽")
             page.evaluate("document.fonts.ready")
             assert dialog.locator(".modal-body").evaluate("el => el.scrollWidth <= el.clientWidth")
             amount.fill("100")
@@ -643,7 +796,7 @@ def test_inline_subcategory_belongs_to_saved_purchase_only(open_expense, account
             expect(amount).to_have_value("125")
             expect(dialog.locator("[data-free-amount]")).to_have_text("125 ₽")
             if save:
-                dialog.locator("[name=use_free]").check()
+                dialog.locator("[data-use-free]").check()
                 button(dialog, "Сохранить").click()
                 expect(dialog).to_be_hidden()
             else:
@@ -673,7 +826,7 @@ def test_discard_new_envelope_with_purchase(open_expense, account):
         select_style(editor)
         editor.locator("[type=submit]").click()
         expect(dialog.locator("[data-choice]")).to_contain_text("Досуг")
-        expect(dialog.locator("[name=use_free]")).to_be_hidden()
+        expect(dialog.locator("[data-use-free]")).to_be_hidden()
         expect(button(dialog, "Сохранить")).to_be_enabled()
         button(dialog, "Отмена").click()
         page.locator("#discard-dialog [value=confirm]").click()

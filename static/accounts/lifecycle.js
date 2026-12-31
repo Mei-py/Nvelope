@@ -49,6 +49,7 @@
     pending = controller;
     current = null;
     form.reset();
+    showAccountFunding(dialog, null);
     showField(replacement, false);
     showField(rename, false);
     account.hidden = error.hidden = submit.hidden = submit.disabled = true;
@@ -91,10 +92,13 @@
       for (const choice of state.replacement_choices) replacement.add(new Option(choice.name, choice.id));
       showField(replacement, state.replacement_choices.length > 0);
       showField(rename, state.name_conflict);
-      current = {url, action, revision};
+      showAccountFunding(dialog, state.funding);
+      current = {url, action, revision, funding: state.funding};
       submit.hidden = submit.disabled = false;
       if (!replacement.disabled) replacement.focus();
       if (!rename.disabled) rename.focus();
+      const warning = dialog.querySelector("[data-gap-warning]");
+      if (!warning.hidden) warning.scrollIntoView({block: "nearest"});
     } catch {
       if (pending === controller && !controller.signal.aborted) description.textContent = "Не удалось открыть счёт. Обнови страницу.";
     }
@@ -140,6 +144,11 @@
       const preview = await send();
       if (!preview) return;
       if (!preview.confirmation) throw new Error();
+      if (!preview.funding || JSON.stringify(preview.funding) !== JSON.stringify(current.funding)) {
+        current = null;
+        showError(stale);
+        return;
+      }
       body.set("confirmation", preview.confirmation);
       const result = await send();
       if (result?.ok) {

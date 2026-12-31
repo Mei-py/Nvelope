@@ -5,12 +5,14 @@ from datetime import date
 import pytest
 from django.urls import reverse
 from playwright.sync_api import expect, sync_playwright
+from test_standalone_funding import envelope
 
 from access.models import UserPreferences
 from access.services import create_user
 from accounts.models import Reconciliation
 from accounts.services import create_account, new_creation_key
-from envelopes.models import EnvelopeType
+from envelopes.funding import balances
+from envelopes.models import Envelope, EnvelopeType
 from envelopes.services import EnvelopeDraft, create_envelope
 from transactions.models import ExpenseLine, Transfer
 
@@ -41,8 +43,10 @@ def account(owner, *, second=False):
 @pytest.fixture
 def visit(live_server, request, settings, owner, client):
     @contextmanager
-    def open_page(*, mobile=False):
-        if mobile:
+    def open_page(*, mobile=False, dark=None):
+        if dark is None:
+            dark = mobile
+        if dark:
             UserPreferences.objects.update_or_create(user=owner, defaults={"theme": "dark"})
         cookie = settings.SESSION_COOKIE_NAME
         width, height = (390, 844) if mobile else (1366, 768)
@@ -166,7 +170,7 @@ def test_phone_adjustment_validation_and_uncertain_retry(owner, visit):
         observed.fill("44500")
         difference(dialog, "−500")
         expect(dialog.locator("[type=submit]")).to_have_text("Сохранить корректировку")
-        expect(dialog).not_to_contain_text("После корректировки")
+        expect(dialog).to_contain_text("После корректировки")
         expect(dialog.locator("#reconciliation-actions")).to_be_hidden()
         dialog.locator("[data-reconciliation-add]").click()
         expect(dialog.locator("[data-reconciliation-entry=transfer]")).to_be_disabled()
@@ -193,6 +197,126 @@ def test_phone_adjustment_validation_and_uncertain_retry(owner, visit):
     assert card.movements.count() == 2
 
 
+@pytest.mark.parametrize("mobile", [True, False])
+@pytest.mark.parametrize("dark", [True, False])
+def test_choose_release_before_saving_adjustment(owner, visit, allocate, mobile, dark):
+    card = account(owner)
+    pk = envelope(owner, "Лечение", "reserve") if mobile else envelope(owner, "Продукты")
+    allocate(Envelope.objects.get(pk=pk), 44800)
+    with visit(mobile=mobile, dark=dark) as page:
+        if mobile:
+            page.set_viewport_size({"width": 320, "height": 568})
+        dialog = review(page, card)
+        dialog.locator("[name=observed_balance]").fill("44500")
+        expect(dialog.locator("[data-reconciliation-needed]")).to_contain_text("300")
+        submit = dialog.locator("[type=submit]")
+        expect(submit).to_be_disabled()
+        dialog.locator("[data-reconciliation-pick]").click()
+        if mobile:
+            dialog.locator("[data-release-protected] summary").click()
+        amount = dialog.locator(f"[data-release-id='{pk}']")
+        amount.focus()
+        expect(amount).to_be_focused()
+        amount.fill("200")
+        expect(dialog.locator("[data-reconciliation-needed]")).to_contain_text("100")
+        expect(submit).to_be_disabled()
+        amount.fill("300")
+        expect(submit).to_be_enabled()
+        dialog.locator("[data-reconciliation-totals] summary").click()
+        expect(dialog.locator("[data-reconciliation-totals]")).to_contain_text("Средства в бюджете")
+        page.evaluate("document.fonts.ready")
+        assert dialog.locator(".modal-body").evaluate("el => el.scrollWidth <= el.clientWidth")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        save(page, dialog)
+    assert balances(owner.budget) == {pk: 44500}
+    assert card.reconciliations.get().adjustment.amount == -500
+
+
+@pytest.mark.parametrize("dark", [False, True])
+@pytest.mark.parametrize("width,height", [(320, 480), (1366, 480)])
+def test_short_window_release_by_keyboard(owner, visit, allocate, dark, width, height):
+    card = account(owner)
+    pk = envelope(owner, "Лечение", "reserve")
+    allocate(Envelope.objects.get(pk=pk), 44800)
+    with visit(dark=dark) as page:
+        page.set_viewport_size({"width": width, "height": height})
+        dialog = review(page, card)
+        dialog.locator("[name=observed_balance]").fill("44500")
+        pick = dialog.locator("[data-reconciliation-pick]")
+        expect(pick).to_be_visible()
+        pick.press("Enter")
+        summary = dialog.locator("[data-release-protected] summary")
+        expect(summary).to_be_focused()
+        page.keyboard.press("Enter")
+        page.keyboard.press("Tab")
+        field = dialog.locator("[data-release-id]")
+        expect(field).to_be_focused()
+        page.keyboard.type("300")
+        submit = dialog.locator("[type=submit]")
+        expect(submit).to_be_enabled()
+        expect(field).to_be_focused()
+        page.keyboard.press("Tab")
+        expect(dialog.locator("[data-reconciliation-totals] summary")).to_be_focused()
+        page.keyboard.press("Enter")
+        page.keyboard.press("Tab")
+        expect(dialog.locator("[data-reconciliation-cancel]")).to_be_focused()
+        page.keyboard.press("Tab")
+        expect(submit).to_be_focused()
+        page.evaluate("document.fonts.ready")
+        expect(submit).to_be_in_viewport(ratio=1)
+        assert dialog.locator(".modal-body").evaluate("el => el.scrollWidth <= el.clientWidth")
+        page.keyboard.press("Enter")
+        expect(page.locator(".toast [role=status]")).to_have_text("Баланс сверен")
+    assert balances(owner.budget) == {pk: 44500}
+
+
+def test_review_corrected_release_in_history(owner, visit, allocate):
+    card = account(owner)
+    pk = envelope(owner, "Продукты")
+    allocate(Envelope.objects.get(pk=pk), 44800)
+    with visit(mobile=True) as page:
+        dialog = review(page, card)
+        dialog.locator("[name=observed_balance]").fill("44500")
+        dialog.locator("[data-reconciliation-pick]").click()
+        dialog.locator("[data-release-id]").fill("300")
+        save(page, dialog)
+        page.goto(page.url.replace(reverse("accounts"), reverse("transactions")))
+        page.locator("[data-row]").click()
+        detail = page.locator("#operation-detail")
+        detail.locator("[name=amount]").fill("-400")
+        detail.get_by_role("button", name="Сохранить", exact=True).click()
+        expect(detail.locator("[data-receipt-limit]")).to_contain_text("200")
+        confirm = detail.get_by_role("button", name="Подтвердить", exact=True)
+        expect(confirm).to_be_disabled()
+        detail.locator("[data-receipt-id]").fill("200")
+        detail.locator("[data-receipt-apply]").click()
+        confirm.click()
+        expect(detail).to_be_hidden()
+    assert balances(owner.budget) == {pk: 44600}
+    card.refresh_from_db()
+    assert card.current_balance == 44600
+
+
+def test_overdraft_requires_fresh_acceptance(owner, visit):
+    card = account(owner)
+    account(owner, second=True)
+    with visit() as page:
+        dialog = review(page, card)
+        observed = dialog.locator("[name=observed_balance]")
+        consent = dialog.locator("[name=confirm_overdraft]")
+        submit = dialog.locator("[type=submit]")
+        for value in ("-50", "-60"):
+            observed.fill(value)
+            expect(consent).to_be_visible()
+            expect(consent).not_to_be_checked()
+            expect(submit).to_be_disabled()
+            consent.check()
+            expect(submit).to_be_enabled()
+        save(page, dialog)
+    card.refresh_from_db()
+    assert card.current_balance == -60
+
+
 def groceries(owner, card):
     create_envelope(
         owner,
@@ -216,7 +340,7 @@ def enter(page, dialog, card, kind, amount):
     entry.locator("[name=amount]").fill(str(amount))
     if kind == "expense":
         entry.locator(".expense-results button").first.click()
-        entry.locator("[name=use_free]").check()
+        entry.locator("[data-use-free]").check()
     entry.locator("[type=submit]").first.click()
     expect(entry).to_be_hidden()
     expect(dialog).to_be_visible()
@@ -236,7 +360,7 @@ def test_review_keeps_nested_income_after_discarding_purchase(owner, visit):
         expense = page.locator("#expense-dialog")
         expense.locator("[name=amount]").fill("45100")
         expense.locator(".expense-results button").first.click()
-        expense.locator("[name=use_free]").check()
+        expense.locator("[data-use-free]").check()
         expense.locator("[type=submit]").click()
         expense.get_by_role("button", name="Добавить доход").click()
         income = page.locator("#income-dialog")

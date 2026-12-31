@@ -82,6 +82,14 @@
 .transfer .transfer-preview :is(th, td) { padding-block: 3px; }
 .transfer .transfer-preview thead th:first-child { width: 40%; color: var(--text); }
 .transfer .transfer-preview tbody tr { border: 0; }
+.transfer .transfer-preview [data-transfer-funding] tr:first-child {
+  border-top: 1px solid var(--border);
+}
+.transfer .transfer-preview [data-transfer-funding] :is(th, td) {
+  font-size: .875rem;
+  line-height: 1.4;
+}
+.transfer .transfer-preview [data-transfer-funding] [data-after] { font-weight: 800; }
 .transfer .transfer-preview tbody th { font-size: 1rem; }
 .transfer .transfer-preview [data-projected]:not(.negative) { color: var(--text); }
 @media (min-width: 681px) {

@@ -56,7 +56,7 @@
             <tr>
               <th scope="col">
                 <h3 id="transfer-preview-title">После перевода</h3>
-                <span class="transfer-account-label">Счёт</span>
+                <span class="transfer-account-label">Итоги</span>
               </th>
               <th scope="col">Сейчас</th>
               <th scope="col">Будет</th>
@@ -72,6 +72,7 @@
               <td data-current>—</td><td data-projected>—</td>
             </tr>
           </tbody>
+          <tbody data-transfer-funding aria-label="Бюджет"></tbody>
         </table>
       </div>
       <div class="transfer-total">Всего к списанию
@@ -80,6 +81,7 @@
       <p id="transfer-error" role="alert" tabindex="-1" hidden></p>
       <div class="expense-warning" hidden>
         <p role="alert" tabindex="-1"></p>
+        <button type="button" class="btn btn-secondary" data-create="income">Добавить доход</button>
         <button type="button" class="btn" data-confirm>Подтвердить перевод</button>
       </div>
       <button type="button" class="btn" data-retry hidden>Повторить</button>

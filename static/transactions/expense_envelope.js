@@ -1,5 +1,5 @@
 // Purpose selection stays local to the purchase draft until the server posts it.
-function setupExpenseEnvelope(form, { money, setIcon, changed, refresh }) {
+function setupExpenseEnvelope(form, { money, formatMoney, setIcon, changed, refresh }) {
   const find = selector => form.querySelector(selector);
   const trigger = find("[data-choice]");
   const picker = find("#expense-picker, #correction-picker");
@@ -8,8 +8,8 @@ function setupExpenseEnvelope(form, { money, setIcon, changed, refresh }) {
   const results = picker.querySelector(".expense-results");
   const create = find("[data-create-envelope]");
   const summary = find("[data-funding]");
-  const useFree = form.elements.use_free;
-  const after = find("[data-envelope-after]");
+  const useFree = find("[data-use-free]");
+  const deferCoverage = find("[data-defer-coverage]");
   const review = find("[data-review-funds]");
   const preview = find(".expense-preview");
   const url = new URL(location.href);
@@ -27,6 +27,7 @@ function setupExpenseEnvelope(form, { money, setIcon, changed, refresh }) {
   let showPicker;
   let reviewing = false;
   let canSave = false;
+  let canUseFree = false;
 
   function content(button, item, name, subtitle) {
     const icon = document.createElement("span");
@@ -53,7 +54,6 @@ function setupExpenseEnvelope(form, { money, setIcon, changed, refresh }) {
     button.addEventListener("click", () => {
       selected = envelope;
       child = sub;
-      if (useFree) useFree.checked = false;
       renderChoice();
       trigger.focus({ preventScroll: true });
       changed?.();
@@ -101,8 +101,13 @@ function setupExpenseEnvelope(form, { money, setIcon, changed, refresh }) {
     trigger.value = selected ? (selected.id || "draft") + "/" +
       (draftChild ? JSON.stringify(child) : child?.id || "") : "";
     if (!selected) return filter();
-    content(trigger, child ? {...selected, icon_id: child.icon_id} : selected, selected.name,
-      child?.name || (selected === pending ? "Новый конверт" : "Без категории"));
+    let subtitle = child?.name || "Без категории";
+    if (!child && selected === pending) {
+      const types = document.querySelector("#envelope-editor [name=envelope_type]").options;
+      const label = Array.from(types).find(option => option.value === pending.envelope_type)?.text;
+      subtitle = label ? "Новый конверт · " + label : "Новый конверт";
+    }
+    content(trigger, child ? {...selected, icon_id: child.icon_id} : selected, selected.name, subtitle);
   }
 
   function populate(data, reset, initial) {
@@ -123,13 +128,16 @@ function setupExpenseEnvelope(form, { money, setIcon, changed, refresh }) {
         if (!child) selected = undefined;
       }
     }
-    useFree.checked = false;
     renderChoice();
     if (reset) trigger.dataset.initialValue = trigger.value;
     invalidate();
   }
 
   function payload(body) {
+    const coverage = body.get("coverage");
+    body.delete("coverage");
+    if (coverage === "now") body.set("use_free", "1");
+    if (coverage === "later") body.set("defer_coverage", "1");
     if (pending && selected === pending) body.set("new_envelope", JSON.stringify(pending));
     else if (selected) body.set("envelope_id", selected.id);
     body.delete(childIcon.name);
@@ -143,63 +151,57 @@ function setupExpenseEnvelope(form, { money, setIcon, changed, refresh }) {
   }
 
   function invalidate(field) {
-    const {amount, account_id, effective_date} = form.elements;
-    if (!field || [amount, account_id, effective_date].includes(field)) {
-      useFree.checked = false;
-      summary.hidden = after.hidden = true;
+    const {amount, account_id, effective_date, effective_time} = form.elements;
+    if (!field || [amount, account_id, effective_date, effective_time].includes(field)) {
+      useFree.checked = deferCoverage.checked = false;
+      summary.hidden = true;
     }
     disableSave(true);
-    const option = form.elements.account_id.selectedOptions[0];
-    find(".expense-preview h3").textContent = option ? option.text + " после покупки" : "После покупки";
+    preview.querySelector("h3").textContent = selected ? "«" + selected.name + "» после покупки" : "";
+    money(find("[data-current]"), selected?.balance);
+    money(find("[data-projected]"), null);
+    find("[data-funding-hint]").hidden = true;
   }
 
-  function summaryLine(element, label, amount) {
-    element.querySelector("span").textContent = label;
-    money(element.querySelector("b"), amount);
+  function nonzero(value) {
+    return Boolean(value && !/^0(?:\.0+)?$/.test(value));
   }
 
   function project(funding) {
     if (!funding || !selected || !childBox.hidden) return;
+    money(find("[data-current]"), funding.balance);
+    money(find("[data-projected]"), funding.after);
     disableSave(!funding.can_save);
-    const first = selected === pending;
-    const need = !/^0(?:\.0+)?$/.test(funding.needed);
-    const short = !/^0(?:\.0+)?$/.test(funding.missing);
-    after.hidden = funding.outside || short || funding.blocked;
-    if (!after.hidden) summaryLine(after, "В конверте «" + selected.name + "» останется", funding.after);
-    summary.hidden = !need && !funding.outside && !funding.blocked;
-    if (summary.hidden) return;
+
+    const need = nonzero(funding.needed);
+    const gap = nonzero(funding.gap_after);
+    const automatic = selected === pending && nonzero(funding.addition) && !nonzero(funding.missing);
+    const offer = need && !automatic;
+    canUseFree = offer && !funding.blocked && nonzero(funding.free);
+    summary.hidden = !need && !gap;
+    summary.classList.toggle("funding-warning", gap || funding.after.startsWith("-"));
+    find(".coverage-pick").hidden = !offer;
+    find("[data-needed]").hidden = !need;
+    find("[data-needed] span").textContent = automatic ? "Из свободных средств" : "Не хватает в конверте";
+    money(find("[data-free-amount]"), funding.needed);
+    find("[data-available]").hidden = !offer;
+    money(find("[data-available] span"), funding.free);
+    useFree.disabled = !canUseFree;
+    review.hidden = !offer || canUseFree;
+
+    const messages = [];
+    if (automatic) {
+      messages.push("Создадим конверт и сразу оплатим покупку.");
+    } else if (funding.blocked) {
+      messages.push("Распределение приостановлено. Покупку можно записать сейчас.");
+    } else if (nonzero(funding.addition)) {
+      messages.push("Из свободных возьмём " + formatMoney(funding.addition) + ".");
+      if (!gap) messages.push("Останется " + formatMoney(funding.free_after) + ".");
+    }
+    if (gap) messages.push("В бюджете не хватит " + formatMoney(funding.gap_after) + ".");
     const hint = find("[data-funding-hint]");
-    const available = find("[data-available]");
-    const needed = find("[data-needed]");
-    const offer = !first && !short && !funding.blocked && !funding.outside;
-    find("[data-use-free]").hidden = !offer;
-    if (!offer) useFree.checked = false;
-    review.hidden = funding.outside || !(short || funding.blocked);
-    summary.classList.toggle("funding-warning", !funding.can_save);
-    available.hidden = first || funding.outside;
-    needed.hidden = funding.outside;
-    if (funding.outside) {
-      hint.textContent = "Счёт вне бюджета. Выбор конверта нужен для отчётов. Остаток конверта не изменится.";
-      return;
-    }
-    summaryLine(available, "В конверте «" + selected.name + "»", funding.balance);
-    summaryLine(needed, first ? "Из свободных средств" : "Не хватает", funding.needed);
-    const sum = document.createElement("span");
-    if (funding.blocked) {
-      hint.textContent = "Распределение недоступно. Сначала восстанови отрицательный баланс счёта.";
-    } else if (short) {
-      money(sum, funding.free);
-      const missing = document.createElement("span");
-      money(missing, funding.missing);
-      hint.textContent = "Свободно " + sum.textContent + ". До сохранения нужно найти ещё " + missing.textContent + ".";
-    } else if (first) {
-      hint.textContent = "Создадим «" + selected.name + "» и сразу оплатим покупку.";
-    } else {
-      money(find("[data-free-amount]"), funding.needed);
-      const accepted = useFree.checked && funding.free_after != null;
-      money(sum, accepted ? funding.free_after : funding.free);
-      hint.textContent = (accepted ? "Останется свободно " : "Свободно ") + sum.textContent + ".";
-    }
+    hint.textContent = messages.join(" ");
+    hint.hidden = !messages.length;
   }
 
   if (correction) {
@@ -305,7 +307,6 @@ function setupExpenseEnvelope(form, { money, setIcon, changed, refresh }) {
     window.openExpenseEnvelope(pending || {name: search.value.trim()}, draft => {
       selected = pending = draft;
       child = undefined;
-      if (useFree) useFree.checked = false;
       renderChoice();
       trigger.focus();
       changed?.();
@@ -321,7 +322,10 @@ function setupExpenseEnvelope(form, { money, setIcon, changed, refresh }) {
   return {
     populate, project, payload, invalidate,
     canSubmit: () => canSave && childBox.hidden,
-    restoreLock: () => disableSave(!canSave),
+    restoreLock() {
+      disableSave(!canSave);
+      useFree.disabled = !canUseFree;
+    },
     current: () => selected ? trigger : search,
     reset() {
       closeChild();

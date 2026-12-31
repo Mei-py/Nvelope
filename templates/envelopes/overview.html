@@ -4,7 +4,7 @@
   <link rel="stylesheet" href="{% static 'transactions/summary.css' %}?v=ui-020-2">
   <link rel="stylesheet" href="{% static 'shared/icon_picker.css' %}?v=ui-030-3">
   <link rel="stylesheet" href="{% static 'shared/palette.css' %}?v=ui-020-8">
-  <link rel="stylesheet" href="{% static 'envelopes/overview.css' %}?v=ui-030-7">
+  <link rel="stylesheet" href="{% static 'envelopes/overview.css' %}?v=ui-030-9">
   {% include "envelopes/detail_assets.html" %}
   <script defer src="{% static 'envelopes/appearance.js' %}?v=ui-030-1"></script>
   <script defer src="{% static 'shared/icon_picker.js' %}?v=ui-020-4"></script>
@@ -23,12 +23,21 @@
 
   <div class="summary-grid envelope-summary">
     <section class="card summary-banner" aria-label="Действия с конвертами">
-      <div class="summary-balance">
-        {% if not overview.count %}
+      <div class="summary-balance"{% if overview.overdraft or overview.gap %} data-allocation-warning{% endif %}>
+        {% if overview.overdraft %}
+          <h2>Распределение приостановлено</h2>
+          <p>На счёте «{{ overview.overdraft.name }}» {{ overview.overdraft.current_balance|rub }}.
+            {% if overview.gap %}В бюджете не хватает {{ overview.gap|rub }}.{% else %}Проверь операции и баланс.{% endif %}</p>
+          <a href="{% url 'transactions' %}?account={{ overview.overdraft.pk|stringformat:'d' }}">Перейти к счёту <span aria-hidden="true">→</span></a>
+        {% elif overview.gap %}
+          <h2>Не хватает {{ overview.gap|rub }}</h2>
+          <p>В конвертах {{ overview.total|rub }}, на счетах {{ overview.cash|rub }}. Распределение приостановлено.</p>
+          <a href="{% url 'accounts' %}">Проверить счета <span aria-hidden="true">→</span></a>
+        {% elif not overview.count %}
           <h2>Конвертов пока нет</h2>
           <p>Создай первый конверт для продуктов, жилья или поездки.</p>
         {% endif %}
-        <img src="{% static 'envelopes/baksik-calculator.png' %}" alt="Баксик с калькулятором">
+        <img src="{% static 'envelopes/baksik-calculator.png' %}?v=ui-030-2" alt="Баксик с калькулятором и конвертами">
       </div>
       <div class="summary-actions">
         <button type="button" class="btn btn-quick" data-create-envelope="" aria-haspopup="dialog">

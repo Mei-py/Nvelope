@@ -89,8 +89,50 @@
       </div>
       <div data-review hidden>
         <p data-deleting>Удалить «{{ name }}» на сумму {{ amount|rub }}{% if fee %} вместе с комиссией {{ fee|rub }}{% endif %}? Отменить удаление нельзя.</p>
+        {% if kind == "income" or kind == "adjustment" %}
+          <section class="expense-funding" data-receipt-funding hidden aria-labelledby="receipt-instructions">
+            <div class="funding-row"><span id="receipt-instructions"></span><b data-receipt-limit></b></div>
+            <div data-receipt-items></div>
+            <details data-receipt-protected hidden>
+              <summary>Дополнительные варианты</summary>
+              <p>Если взять деньги из резерва или обязательного конверта, их может не хватить на запланированные расходы.</p>
+              <div data-protected-items></div>
+            </details>
+            <template data-receipt-template>
+              <div class="field field-money">
+                <label></label>
+                <div class="control">
+                  <input type="text" inputmode="decimal" maxlength="32" autocomplete="off" placeholder="0">
+                  <span class="currency" aria-hidden="true">₽</span>
+                </div>
+              </div>
+            </template>
+            <div class="receipt-actions">
+              <button type="button" class="btn btn-secondary" data-receipt-restore>Вернуть в конверт</button>
+              <button type="button" class="btn btn-secondary" data-receipt-keep>Оставить свободными</button>
+              <button type="button" class="btn btn-secondary" data-receipt-apply>Пересчитать</button>
+            </div>
+            <small data-receipt-status aria-live="polite"></small>
+            <div class="feedback-warning" data-receipt-warning hidden tabindex="-1" role="status"></div>
+          </section>
+        {% elif kind == "expense" %}
+          <section class="expense-funding funding-warning" data-correction-coverage hidden>
+            <div class="funding-row"><span>Не хватает в конверте</span><b data-needed></b></div>
+            <div class="coverage-pick" role="radiogroup" aria-label="Когда покрыть нехватку">
+              <label class="choice">
+                <input type="radio" name="coverage" value="free">
+                <span>Покрыть сейчас · <b data-available></b></span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="coverage" value="later">
+                Записать и покрыть позже
+              </label>
+            </div>
+            <small data-coverage-result aria-live="polite"></small>
+          </section>
+        {% endif %}
         <div class="transfer-preview">
-          <h3 data-impact></h3>
+          <h3 data-impact tabindex="-1"></h3>
           <table>
             <thead><tr><th scope="col">Показатель</th><th scope="col">Сейчас</th><th scope="col">Будет</th></tr></thead>
             <tbody></tbody>

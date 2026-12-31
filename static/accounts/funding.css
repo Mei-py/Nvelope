@@ -1,0 +1,43 @@
+.account-projection {
+  display: grid;
+  gap: var(--field-gap);
+  margin: 0;
+  padding: var(--card-gap);
+  border-radius: var(--control-radius);
+  background: var(--page);
+  font-size: .875rem;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.account-projection[hidden], .account-projection [hidden] { display: none; }
+.account-projection > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--field-gap);
+}
+.account-projection dd {
+  margin: 0 0 0 auto;
+  font-weight: 700;
+  text-align: right;
+}
+.account-projection dd span:first-child { color: var(--muted); font-weight: 500; }
+.account-gap-warning {
+  margin: 0;
+  padding: var(--form-gap);
+  border-radius: var(--control-radius);
+  background: color-mix(in srgb, var(--warning) 8%, var(--surface));
+  color: var(--warning);
+  text-align: left;
+  font-size: .9375rem;
+}
+[data-funding] [data-gap-row] { color: var(--warning); }
+.account-gap-warning a {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

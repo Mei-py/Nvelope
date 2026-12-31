@@ -12,12 +12,15 @@ from django.core.management import call_command
 from django.db import connections
 from django.http import Http404
 from django.utils import timezone
+from test_standalone_funding import account, envelope, revision
 
 from access.services import create_user
 from accounts.models import Account, AccountMovement, Reconciliation
 from accounts.services import create_account, new_creation_key
 from budgets.models import Budget
 from categories.models import SpendingType
+from envelopes.funding import balances, position, spent
+from envelopes.models import Envelope, FundingEvent
 from transactions.home import home_summary
 from transactions.models import ExpenseLine, Submission
 from transactions.reconciliation import post_reconciliation, preview_reconciliation
@@ -124,14 +127,30 @@ def test_missing_purchase_invalidates_stale_adjustment_and_only_remainder_is_pos
 def test_adjustment_uses_local_confirmation_day_and_only_changes_account_balance(
     owner, card, draft, observed, monkeypatch
 ):
+    reserve = Decimal("1") if observed < 0 else Decimal("0")
+    if reserve:
+        account(owner, "Запасной", reserve)
+        draft["revision"] = revision(owner)
     now = datetime(2025, 12, 31, 16, 5, tzinfo=UTC)
     monkeypatch.setattr(timezone, "now", lambda: now)
     Budget.objects.filter(owner=owner).update(timezone="Asia/Tokyo")
     draft["observed_balance"] = observed
-    assert preview_reconciliation(owner, **draft).difference == observed - 45000
-    assert_unchanged(card)
+    preview = preview_reconciliation(owner, **draft)
+    assert preview.difference == observed - 45000
+    assert preview.overdraft == (observed < 0)
+    if observed < 0:
+        with pytest.raises(ValidationError, match="отрицательный"):
+            post_reconciliation(owner, **draft, submission_key=uuid4(), adjust=True)
+    card.refresh_from_db()
+    assert card.current_balance == 45000
+    assert not card.reconciliations.exists()
     check = post_reconciliation(
-        owner, **draft, submission_key=uuid4(), adjust=True, comment="Сверка"
+        owner,
+        **draft,
+        submission_key=uuid4(),
+        adjust=True,
+        comment="Сверка",
+        confirm_overdraft=observed < 0,
     )
     check.refresh_from_db()
     assert check.confirmed_at == now
@@ -145,10 +164,83 @@ def test_adjustment_uses_local_confirmation_day_and_only_changes_account_balance
     assert not ExpenseLine.objects.exists()
     card.refresh_from_db()
     assert card.current_balance == observed
-    assert card.budget.revision == 2
+    assert card.budget.revision == draft["revision"] + 1
     summary = home_summary(card.budget, row.effective_date, row.effective_date)
-    assert summary["total"] == observed
+    assert summary["total"] == observed + reserve
     assert summary["income"] == summary["spending"] == 0
+
+
+@pytest.mark.parametrize("kind", ["everyday", "reserve", "required", "savings"])
+def test_fully_covered_decrease_is_one_adjustment_without_spending(
+    owner, card, draft, allocate, kind
+):
+    pk = envelope(owner, "Поездка", kind)
+    allocate(Envelope.objects.get(pk=pk), 44800)
+    draft["revision"] = revision(owner)
+    data = draft | {"adjust": True, "submission_key": uuid4()}
+    for amount in ("299.99", "300.01", "0", "-1"):
+        with pytest.raises(ValidationError):
+            post_reconciliation(owner, **data, releases={pk: Decimal(amount)})
+    foreign = envelope(create_user("other_reconcile_owner"), "Чужой")
+    for service, payload in ((preview_reconciliation, draft), (post_reconciliation, data)):
+        with pytest.raises((Http404, ValidationError)):
+            service(owner, **payload, releases={foreign: Decimal("300")})
+    assert not card.reconciliations.exists()
+    assert position(owner.budget).free == 200
+    releases = {pk: Decimal("300")}
+    check = post_reconciliation(owner, **data, releases=releases)
+    assert post_reconciliation(owner, **data, releases=releases).pk == check.pk
+    assert card.movements.count() == 2
+    row = check.adjustment
+    assert row.amount == -500
+    event = FundingEvent.objects.get(movement=row)
+    assert event.kind == FundingEvent.Kind.ADJUSTMENT
+    assert event.entries.get().amount == -300
+    assert event.effective_date == row.effective_date
+    assert event.effective_time == row.effective_time
+    assert position(owner.budget).free == 0
+    assert balances(owner.budget) == {pk: 44500}
+    assert spent(owner.budget, row.effective_date.replace(day=1)) == {}
+    summary = home_summary(owner.budget, row.effective_date, row.effective_date)
+    assert summary["income"] == summary["spending"] == 0
+    assert call_command("verify_balances", stdout=StringIO()) == "checked=1 mismatches=0"
+
+
+def test_unfunded_kopeck_blocks_decrease(owner, card, draft):
+    draft["observed_balance"] = "-0.01"
+    with pytest.raises(ValidationError):
+        post_reconciliation(
+            owner, **draft, adjust=True, submission_key=uuid4(), confirm_overdraft=True
+        )
+    assert_unchanged(card)
+
+
+def test_split_release_rolls_back_with_adjustment(owner, card, draft, allocate, monkeypatch):
+    food = envelope(owner, "Продукты")
+    rent = envelope(owner, "Аренда", "required")
+    allocate(Envelope.objects.get(pk=food), 100)
+    allocate(Envelope.objects.get(pk=rent), 44700)
+    data = draft | dict(
+        revision=revision(owner),
+        releases={food: Decimal("99.99"), rent: Decimal("200.01")},
+        adjust=True,
+        submission_key=uuid4(),
+    )
+
+    def interrupt(*args, **kwargs):
+        raise RuntimeError("interrupted")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Submission, "save", interrupt)
+        with pytest.raises(RuntimeError, match="interrupted"):
+            post_reconciliation(owner, **data)
+    card.refresh_from_db()
+    assert card.current_balance == 45000
+    assert card.budget.revision == data["revision"]
+    assert not card.reconciliations.exists()
+    assert balances(owner.budget) == {food: 100, rent: 44700}
+    post_reconciliation(owner, **data)
+    assert balances(owner.budget) == {food: Decimal("0.01"), rent: Decimal("44499.99")}
 
 
 def test_repeated_match_confirmation_and_lost_response_after_later_adjustment(owner, card, draft):

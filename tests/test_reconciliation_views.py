@@ -1,3 +1,4 @@
+import json
 from datetime import UTC, date, datetime, time
 from decimal import Decimal
 from uuid import UUID, uuid4
@@ -6,11 +7,14 @@ import pytest
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
+from test_standalone_funding import envelope, revision
 
 from access.services import create_user
 from accounts.models import Reconciliation
 from accounts.services import create_account, new_creation_key
 from categories.models import SpendingType
+from envelopes.funding import balances
+from envelopes.models import Envelope
 from transactions.services import post_expense
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -104,6 +108,9 @@ def test_latest_check_date_is_local_and_per_account(client, owner, card):
 
 @pytest.mark.parametrize("observed", [45000, 44500, 45100, 0, -100])
 def test_preview_then_confirm_once(client, card, data, observed):
+    if observed < 0:
+        add_account(card.budget.owner, "Запасной", revision=1, amount=100)
+        data["revision"] = 2
     delta = observed - 45000
     data.update(observed_balance=str(observed), adjust="1" if delta else "0")
     if delta:
@@ -118,6 +125,11 @@ def test_preview_then_confirm_once(client, card, data, observed):
     assert not card.budget.submissions.exists()
 
     url = reverse("reconciliation")
+    if observed < 0:
+        assert preview["overdraft"] is True
+        assert client.post(url, data).status_code == 422
+        assert not card.reconciliations.exists()
+        data["confirm_overdraft"] = "1"
     saved = client.post(url, data)
     assert saved.status_code == 201 and "no-store" in saved["Cache-Control"]
     assert client.post(url, data).json() == saved.json()
@@ -134,6 +146,38 @@ def test_preview_then_confirm_once(client, card, data, observed):
     assert card.current_balance == observed
     assert card.movements.count() == (2 if delta else 1)
     assert card.budget.submissions.count() == 1
+
+
+@pytest.mark.parametrize("releases", ['{"1":"100","1":"200"}', '{"1":300}', "[]", '{"1":"0"}'])
+def test_invalid_release_input(client, card, data, releases):
+    for route in ("reconciliation_preview", "reconciliation"):
+        response = client.post(reverse(route), data | {"releases": releases})
+        assert response.status_code == 422
+    assert not card.reconciliations.exists()
+
+
+def test_release_preview_stale_payload_and_exact_retry(client, owner, card, data, allocate):
+    pk = envelope(owner, "Продукты")
+    allocate(Envelope.objects.get(pk=pk), 44800)
+    save = reverse("reconciliation")
+    preview = reverse("reconciliation_preview")
+    assert client.post(save, data).status_code == 409
+    data["revision"] = revision(owner)
+    draft = client.post(preview, data).json()
+    assert Decimal(draft["review"]["limit"]) == 300
+    assert not draft["review"]["ready"]
+    assert client.post(save, data).status_code == 422
+    data["releases"] = json.dumps({pk: "300,00"})
+    assert client.post(preview, data).json()["review"]["ready"]
+    assert not card.reconciliations.exists()
+    first = client.post(save, data)
+    assert first.status_code == 201
+    data["releases"] = json.dumps({pk: "300"})
+    assert client.post(save, data).json() == first.json()
+    data["releases"] = json.dumps({pk: "299,99"})
+    assert client.post(save, data).status_code == 422
+    assert balances(owner.budget) == {pk: 44500}
+    assert card.reconciliations.count() == 1
 
 
 @pytest.mark.parametrize(

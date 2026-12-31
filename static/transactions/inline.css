@@ -4,3 +4,25 @@
   .transaction-actions .btn { flex: 1 1 100%; }
 }
 #opening-hint { grid-column: 1 / -1; }
+.overdraft-offer { width: 100%; min-width: 0; }
+.overdraft-offer .transaction-actions + .transaction-actions { margin-top: var(--form-gap); }
+.overdraft-offer span { flex-basis: 100%; overflow-wrap: anywhere; }
+.overdraft-offer .btn { flex: 1 1 auto; padding-inline: var(--action-gap); }
+@container (max-width: 540px) {
+  .summary-banner .summary-balance:has(.overdraft-offer:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) 40%;
+    padding-inline: 5%;
+    align-items: center;
+  }
+  .history-banner .summary-balance:has(.overdraft-offer:not([hidden])) {
+    grid-template-columns: 40% minmax(0, 1fr);
+  }
+  .summary-balance:has(.overdraft-offer:not([hidden])) img {
+    position: static;
+    width: 100%;
+    max-width: 100%;
+    height: clamp(88px, 26cqw, 128px);
+    object-position: center;
+  }
+  .overdraft-offer { grid-column: 1 / -1; }
+}

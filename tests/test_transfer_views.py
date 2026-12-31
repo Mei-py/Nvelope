@@ -53,6 +53,19 @@ def payment(owner, client):
 
 
 @pytest.mark.parametrize("route", ["transfer", "transfer_preview"])
+def test_transfer_form_rejects_hidden_funding_instructions(client, payment, route):
+    for field in (
+        "fee_envelope_id",
+        "source_envelope_id",
+        "destination_envelope_id",
+        "envelope_amount",
+    ):
+        response = client.post(reverse(route), payment | {field: "1"})
+        assert response.status_code == 422
+    assert not Transfer.objects.exists()
+
+
+@pytest.mark.parametrize("route", ["transfer", "transfer_preview"])
 def test_transfer_requires_authentication_and_csrf(client, owner, route):
     url = reverse(route)
     assert Client().post(url).url == f"{reverse('login')}?next={url}"
@@ -107,6 +120,10 @@ def test_preview_then_commit_transfer_once(client, owner, payment, with_fee):
     assert Decimal(preview["destination"]["current_balance"]) == 8000
     assert Decimal(preview["destination"]["projected_balance"]) == 18000
     assert Decimal(preview["total_debit"]) == debit
+    assert {row["name"]: Decimal(row["after"]) for row in preview["funding"]} == {
+        "Средства в бюджете": 53000 - (100 if with_fee else 0),
+        "Не распределено": 53000 - (100 if with_fee else 0),
+    }
     assert not Transfer.objects.exists()
     assert not owner.budget.submissions.exists()
 
@@ -134,7 +151,9 @@ def test_fee_overdraft_requires_confirmation_for_the_current_draft(client, payme
     confirmed = data | {"confirmation": warning.json()["confirmation"]}
     assert client.post(url, confirmed | {"fee": "1"}).status_code == 422
     assert not Transfer.objects.exists()
-    assert client.post(url, confirmed).status_code == 201
+    saved = client.post(url, confirmed)
+    assert saved.status_code == 201
+    assert saved.json()["reconcile_accounts"][0]["id"] == str(data["source_id"])
     assert Transfer.objects.get().outgoing.account.current_balance == Decimal("-0.01")
 
 

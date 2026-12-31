@@ -136,8 +136,8 @@ def test_overview_does_not_query_per_card(owner, django_assert_num_queries):
     for i in range(10):
         add(owner, i, f"Конверт {i}")
     budget = owner.budget
-    # Groups, balances, spending, archive count and the two free-funds aggregates.
-    with django_assert_num_queries(6):
+    # Groups, balances, spending, archive count and signed account balances.
+    with django_assert_num_queries(5):
         data = envelope_overview(budget)
         assert data.count == 10 and data.archive_count == 0
 

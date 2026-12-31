@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
 from django.db.models import F, Q
+from django.db.models.lookups import Exact
 
 from accounts.models import DIGEST_PATTERN, MAX_MONEY, AccountMovement, MovementType
 from accounts.validators import parse_money
@@ -24,8 +25,16 @@ class ExpenseLine(TimestampedModel):
         blank=True,
     )
     outside_budget = models.BooleanField(default=False)
+    deferred = models.BooleanField(default=False)
     envelope = models.ForeignKey(
         "envelopes.Envelope",
+        on_delete=models.PROTECT,
+        related_name="expense_lines",
+        null=True,
+        blank=True,
+    )
+    envelope_version = models.ForeignKey(
+        "envelopes.EnvelopeVersion",
         on_delete=models.PROTECT,
         related_name="expense_lines",
         null=True,
@@ -53,6 +62,14 @@ class ExpenseLine(TimestampedModel):
             models.UniqueConstraint(fields=["movement"], name="expense_one_line_per_movement"),
             models.CheckConstraint(
                 condition=Q(amount__gt=0, amount__lte=MAX_MONEY), name="expense_line_valid_amount"
+            ),
+            models.CheckConstraint(
+                condition=Q(envelope_version__isnull=True) | Q(envelope__isnull=False),
+                name="expense_version_needs_envelope",
+            ),
+            models.CheckConstraint(
+                condition=Q(deferred=False) | Q(envelope__isnull=False, outside_budget=False),
+                name="expense_deferral_needs_debit",
             ),
         ]
 
@@ -90,6 +107,10 @@ class ExpenseLine(TimestampedModel):
             from envelopes.models import Envelope
 
             envelopes = Envelope.objects.filter(budget_id=budget_id, pk=self.envelope_id)
+            if self.envelope_version_id:
+                envelopes = envelopes.filter(versions__pk=self.envelope_version_id)
+            elif self._state.adding:
+                raise ValidationError({"envelope_version": "Укажите версию конверта."})
             if self.subcategory_id:
                 envelopes = envelopes.filter(subcategories__pk=self.subcategory_id)
             if self.category_id or not envelopes.exists():
@@ -198,6 +219,9 @@ class SubmissionAction(models.TextChoices):
     EXPENSE = "expense", "Расход"
     TRANSFER = "transfer", "Перевод"
     RECONCILIATION = "reconciliation", "Сверка баланса"
+    ALLOCATION = "allocation", "Распределение"
+    OPENING_SAVINGS = "opening_savings", "Начальные накопления"
+    REALLOCATION = "reallocation", "Перераспределение"
 
 
 class Submission(models.Model):
@@ -229,3 +253,83 @@ class Submission(models.Model):
     def save(self, *args: Any, **kwargs: Any) -> None:
         self.full_clean(validate_unique=False, validate_constraints=False)
         super().save(*args, **kwargs)
+
+
+class RevisionAction(models.TextChoices):
+    CREATE = "create", "Создание"
+    EDIT = "edit", "Исправление"
+    DELETE = "delete", "Удаление"
+
+
+def _snapshot_present(field: str) -> Q:
+    # SQL NULL means absent. JSON null, arrays and scalars are not operation snapshots.
+    kind = models.Func(field, function="jsonb_typeof", output_field=models.CharField())
+    return Q(**{f"{field}__isnull": False}) & Q(Exact(kind, models.Value("object")))
+
+
+class TransactionRevision(models.Model):
+    """Private history independent of the lifetime of the live operation."""
+
+    Action = RevisionAction
+    budget = models.ForeignKey(
+        "budgets.Budget", on_delete=models.PROTECT, related_name="transaction_revisions"
+    )
+    budget_revision = models.PositiveBigIntegerField()
+    transaction_uuid = models.UUIDField()
+    operation_kind = models.CharField(max_length=32, choices=MovementType)
+    actor_id = models.PositiveBigIntegerField()
+    recorded_at = models.DateTimeField(auto_now_add=True)
+    action = models.CharField(max_length=16, choices=RevisionAction)
+    schema_version = models.PositiveSmallIntegerField(default=1)
+    before = models.JSONField(null=True, blank=True)
+    after = models.JSONField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["budget", "transaction_uuid", "budget_revision"],
+                name="revision_one_per_operation",
+            ),
+            models.CheckConstraint(
+                condition=Q(budget_revision__gt=0, actor_id__gt=0, schema_version__gt=0),
+                name="revision_positive_identifiers",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    operation_kind__in=[
+                        MovementType.OPENING,
+                        MovementType.INCOME,
+                        MovementType.EXPENSE,
+                        MovementType.TRANSFER_OUT,
+                        MovementType.ADJUSTMENT,
+                    ]
+                ),
+                name="revision_operation_root",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(action=RevisionAction.CREATE, before__isnull=True)
+                    & _snapshot_present("after")
+                )
+                | (
+                    Q(action=RevisionAction.EDIT)
+                    & _snapshot_present("before")
+                    & _snapshot_present("after")
+                )
+                | (
+                    Q(action=RevisionAction.DELETE, after__isnull=True)
+                    & _snapshot_present("before")
+                ),
+                name="revision_action_snapshots",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["recorded_at"],
+                condition=Q(action=RevisionAction.DELETE),
+                name="revision_deletion_time",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Transaction revision {self.pk}"

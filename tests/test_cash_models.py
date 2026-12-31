@@ -12,7 +12,7 @@ from django.db.models import ProtectedError
 from django.utils import timezone
 
 from access.services import create_user
-from accounts.models import AccountMovement
+from accounts.models import Account, AccountMovement
 from accounts.services import create_account, new_creation_key
 from categories.deletion import preview_category_delete
 from categories.models import ExpenseCategory, IncomeSource, SpendingType
@@ -272,25 +272,26 @@ def test_submission_constraints(account, changes):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_cash_migrations_preserve_the_opening_and_block_loss_of_posting_data(account):
+def test_cash_migrations_preserve_the_opening_and_block_loss_of_posting_data():
+    from migration_helpers import legacy_accounts
+
     executor = MigrationExecutor(connection)
     latest = executor.loader.graph.leaf_nodes()
     previous = [("accounts", "0001_initial")]
     tables = {"transactions_expenseline", "transactions_submission"}
-    original = account.movements.values().get()
     try:
         old_apps = executor.migrate(previous).apps
         assert tables.isdisjoint(connection.introspection.table_names())
-        old_movement = old_apps.get_model("accounts", "AccountMovement")
-        previous_row = old_movement.objects.values().get()
-        assert previous_row == {
-            field: value
-            for field, value in original.items()
-            if field not in {"effective_time", "income_source_id", "comment"}
-        }
+        _, (original,) = legacy_accounts(old_apps, (45000,))
+        previous_row = original.movements.values().get()
         MigrationExecutor(connection).migrate(latest)
         assert tables.issubset(connection.introspection.table_names())
-        assert account.movements.values().get() == original
+        account = Account.objects.get(pk=original.pk)
+        current = account.movements.values().get()
+        assert {field: current[field] for field in previous_row} == previous_row
+        assert current["transaction_uuid"]
+        assert current["effective_time"] is None and current["income_source_id"] is None
+        assert current["comment"] == ""
         debit = movement(account, "expense", -1)
         line = ExpenseLine.objects.create(
             movement=debit, category=category(account.budget), amount=1

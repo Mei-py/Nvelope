@@ -15,6 +15,7 @@ from django.db.models import F
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.views.decorators.debug import sensitive_variables
 
 from accounts.models import Account, AccountMovement, MovementType, Reconciliation
 from accounts.validators import parse_money
@@ -22,6 +23,8 @@ from budgets.models import Budget
 from budgets.selectors import get_budget
 
 from .models import SubmissionAction
+from .reconciliation_funding import ReconciliationPlan, normalize_releases, project_reconciliation
+from .revisions import record_revision
 from .services import (
     check_revision,
     finish_posting,
@@ -38,6 +41,12 @@ class ReconciliationPreview:
     recorded_balance: Decimal
     observed_balance: Decimal
     difference: Decimal
+    funding: list[dict]
+    review: dict | None
+    free_used: Decimal
+    free_after: Decimal
+    can_allocate: bool
+    overdraft: bool
 
 
 def _observed(value: Decimal | str | int) -> Decimal:
@@ -47,22 +56,44 @@ def _observed(value: Decimal | str | int) -> Decimal:
         raise ValidationError({"observed_balance": error}) from error
 
 
-def _project(account: Account, observed: Decimal, today: date) -> ReconciliationPreview:
+@sensitive_variables()
+def _project(
+    budget: Budget, account: Account, observed: Decimal, today: date, releases: dict[int, Decimal]
+) -> tuple[ReconciliationPreview, ReconciliationPlan]:
     # Two valid balances of opposite signs can exceed a single movement's range.
     try:
         delta = parse_money(observed - account.current_balance)
     except ValidationError as error:
         raise ValidationError({"observed_balance": "Разница слишком велика."}) from error
     balance = project_balance(account, today, today, delta)
-    return ReconciliationPreview(balance.current_balance, balance.projected_balance, delta)
+    plan = project_reconciliation(budget, delta=delta, selected=releases)
+    can_allocate = (
+        delta > 0
+        and plan.free_after > 0
+        and observed >= 0
+        and not budget.accounts.exclude(pk=account.pk).filter(current_balance__lt=0).exists()
+    )
+    return ReconciliationPreview(
+        balance.current_balance,
+        balance.projected_balance,
+        delta,
+        plan.rows,
+        plan.review,
+        plan.free_used,
+        plan.free_after,
+        can_allocate,
+        observed < 0 and delta < 0,
+    ), plan
 
 
+@sensitive_variables()
 def preview_reconciliation(
     user: User | AnonymousUser,
     *,
     account_id: int,
     observed_balance: Decimal | str | int,
     revision: int,
+    releases: dict[int, Decimal] | None = None,
 ) -> ReconciliationPreview:
     budget = get_budget(user)
     validate_reference_ids(account_id)
@@ -70,7 +101,9 @@ def preview_reconciliation(
     observed = _observed(observed_balance)
     try:
         account = get_object_or_404(budget.accounts, pk=account_id, archived_at__isnull=True)
-        preview = _project(account, observed, budget.local_date())
+        preview, _ = _project(
+            budget, account, observed, budget.local_date(), normalize_releases(releases)
+        )
     except (ValidationError, Http404):
         # A concurrent write can change the journal between the two reads.
         check_revision(get_budget(user), revision)
@@ -105,6 +138,7 @@ def _saved_check(
         raise ValidationError({"submission_key": "Сохранённая сверка недоступна."}) from None
 
 
+@sensitive_variables()
 @transaction.atomic(durable=True)
 def post_reconciliation(
     user: User | AnonymousUser,
@@ -114,7 +148,9 @@ def post_reconciliation(
     revision: int,
     submission_key: UUID,
     adjust: bool = False,
+    confirm_overdraft: bool = False,
     comment: str = "",
+    releases: dict[int, Decimal] | None = None,
 ) -> Reconciliation:
     validate_submission(user, submission_key, comment)
     validate_reference_ids(account_id)
@@ -126,6 +162,11 @@ def post_reconciliation(
     action = SubmissionAction.RECONCILIATION
     # Only user inputs identify the request. A retry may arrive on another day.
     data = [action, account_id, format(observed, ".2f"), adjust, comment]
+    if confirm_overdraft is True:
+        data.append("overdraft")
+    selected = normalize_releases(releases)
+    if selected:
+        data.append([(pk, format(value, ".2f")) for pk, value in sorted(selected.items())])
     digest = hashlib.sha256(json.dumps(data, separators=(",", ":")).encode()).hexdigest()
     budget = lock_budget(user)
     result_id = saved_result_id(budget, submission_key, action, digest)
@@ -137,10 +178,12 @@ def post_reconciliation(
         budget.accounts.select_for_update(), pk=account_id, archived_at__isnull=True
     )
     now = timezone.localtime(timezone.now(), ZoneInfo(budget.timezone))
-    preview = _project(account, observed, now.date())
+    preview, plan = _project(budget, account, observed, now.date(), selected)
     if adjust != bool(preview.difference):
         raise ValidationError({"adjust": "Проверьте разницу и подтвердите действие."})
 
+    if preview.overdraft and confirm_overdraft is not True:
+        raise ValidationError("Подтвердите отрицательный остаток на счёте.")
     adjustment = None
     if adjust:
         adjustment = AccountMovement.objects.create(
@@ -160,5 +203,8 @@ def post_reconciliation(
         observed_balance=preview.observed_balance,
         adjustment=adjustment,
     )
+    if adjustment:
+        plan.post(budget, adjustment)
+        record_revision(budget, adjustment)
     finish_posting(budget, submission_key, action, digest, check.pk)
     return check

@@ -10,7 +10,9 @@ from django.views.decorators.debug import sensitive_post_parameters, sensitive_v
 from django.views.decorators.http import require_http_methods, require_POST
 
 from budgets.selectors import get_budget
+from envelopes.funding import Position
 
+from .confirmations import FundingPreview
 from .forms import AccountEditForm, AccountFields
 from .models import Account
 from .selectors import AccountTotals, has_only_opening, lifecycle_action
@@ -32,6 +34,22 @@ def _edit_token(account: Account) -> str:
 
 def _totals(values: AccountTotals) -> dict[str, str]:
     return {"total": rub(values.total), "budget": rub(values.budget)}
+
+
+def funding_summary(preview: FundingPreview) -> dict:
+    def figures(state: Position) -> dict[str, str]:
+        return {
+            "cash": rub(state.cash),
+            "assigned": rub(state.assigned),
+            "free": rub(state.free),
+            "gap": rub(state.gap),
+        }
+
+    return {
+        "before": figures(preview.before),
+        "after": figures(preview.after),
+        "has_gap": preview.after.gap > 0,
+    }
 
 
 @sensitive_variables()
@@ -62,8 +80,7 @@ def _submit(request: HttpRequest, account: Account, *, validate_only: bool) -> J
     revision = account.budget.revision
     confirmation = request.POST.get("confirmation")
     needs_confirmation = any(
-        data[key] != getattr(account, key)
-        for key in ("include_in_total", "include_in_budget", "is_default")
+        data[key] != getattr(account, key) for key in ("include_in_total", "is_default")
     )
     try:
         if needs_confirmation and not confirmation:
@@ -75,6 +92,7 @@ def _submit(request: HttpRequest, account: Account, *, validate_only: bool) -> J
                     "confirmation": preview.token,
                     "before": _totals(preview.before),
                     "after": _totals(preview.after),
+                    "funding": funding_summary(preview.funding),
                     "default_before": previous.name,
                     "default_after": new_default,
                 },

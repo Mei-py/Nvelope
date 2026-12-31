@@ -128,13 +128,20 @@ def _events(
     ) & (
         Q(expense_lines__category__parent=None) | Q(expense_lines__category__parent__budget=budget)
     )
-    expense |= Q(
-        movement_type=MovementType.EXPENSE,
-        expense_lines__envelope__budget=budget,
-        expense_lines__amount=-F("amount"),
-    ) & (
-        Q(expense_lines__subcategory=None)
-        | Q(expense_lines__subcategory__envelope_id=F("expense_lines__envelope_id"))
+    expense |= (
+        Q(
+            movement_type=MovementType.EXPENSE,
+            expense_lines__envelope__budget=budget,
+            expense_lines__amount=-F("amount"),
+        )
+        & (
+            Q(expense_lines__subcategory=None)
+            | Q(expense_lines__subcategory__envelope_id=F("expense_lines__envelope_id"))
+        )
+        & (
+            Q(expense_lines__envelope_version=None)
+            | Q(expense_lines__envelope_version__envelope_id=F("expense_lines__envelope_id"))
+        )
     )
     income = Q(movement_type=MovementType.INCOME) & (
         Q(income_source=None) | Q(income_source__budget=budget)

@@ -5,53 +5,47 @@ import pytest
 from django.db import connection
 from django.db.migrations.exceptions import IrreversibleError
 from django.db.migrations.executor import MigrationExecutor
-
-from access.services import create_user
-from accounts.models import AccountMovement
-from accounts.services import create_account, new_creation_key
-from transactions.models import Submission, Transfer
-from transactions.services import post_income
+from migration_helpers import legacy_accounts
 
 
 @pytest.mark.django_db(transaction=True)
 def test_transfer_upgrade_preserves_cash_history_and_blocks_unsafe_reversal():
-    owner = create_user("transfer_upgrade_example")
-    sender, recipient = [
-        create_account(
-            owner,
-            name=name,
-            account_type="debit",
-            icon_id="finance-card",
-            color_id="01",
-            opening_amount=amount,
-            opening_date=date(2020, 1, 1),
-            creation_key=new_creation_key(),
-            revision=index,
-        )
-        for index, (name, amount) in enumerate([("Основной", 45000), ("Для покупок", 8000)])
-    ]
     stamp = {"effective_date": date(2024, 4, 10), "effective_time": time(14, 30)}
-    post_income(owner, account_id=sender.pk, amount=50, revision=2, submission_key=uuid4(), **stamp)
-    history = list(AccountMovement.objects.order_by("pk").values())
-    receipt = Submission.objects.values().get()
     latest = MigrationExecutor(connection).loader.graph.leaf_nodes()
     previous = [("accounts", "0002_cash_movements"), ("transactions", "0001_initial")]
     try:
-        MigrationExecutor(connection).migrate(previous)
+        old = MigrationExecutor(connection).migrate(previous).apps
+        budget, (sender, recipient) = legacy_accounts(old)
+        income = sender.movements.create(movement_type="income", amount=50, **stamp)
+        sender.current_balance += 50
+        sender.save(update_fields=["current_balance"])
+        old.get_model("transactions", "Submission").objects.create(
+            budget=budget, action="income", key=uuid4(), digest="a" * 64, result_id=income.pk
+        )
+        history = list(old.get_model("accounts", "AccountMovement").objects.order_by("pk").values())
+        receipt = old.get_model("transactions", "Submission").objects.values().get()
         assert "transactions_transfer" not in connection.introspection.table_names()
-        MigrationExecutor(connection).migrate(latest)
+        targets = [("accounts", "0003_transfer_movements"), ("transactions", "0002_transfers")]
+        apps = MigrationExecutor(connection).migrate(targets).apps
+        AccountMovement = apps.get_model("accounts", "AccountMovement")
+        Submission = apps.get_model("transactions", "Submission")
+        Transfer = apps.get_model("transactions", "Transfer")
         assert not Transfer.objects.exists()
         assert list(AccountMovement.objects.order_by("pk").values()) == history
         assert Submission.objects.values().get() == receipt
 
-        outgoing = sender.movements.create(movement_type="transfer_out", amount=-100, **stamp)
-        incoming = recipient.movements.create(movement_type="transfer_in", amount=100, **stamp)
+        outgoing = AccountMovement.objects.create(
+            account_id=sender.pk, movement_type="transfer_out", amount=-100, **stamp
+        )
+        incoming = AccountMovement.objects.create(
+            account_id=recipient.pk, movement_type="transfer_in", amount=100, **stamp
+        )
         transfer = Transfer.objects.create(outgoing=outgoing, incoming=incoming)
         with pytest.raises(IrreversibleError):
             MigrationExecutor(connection).migrate(previous)
         transfer.refresh_from_db()
         saved = Submission.objects.create(
-            budget=owner.budget,
+            budget_id=budget.pk,
             action="transfer",
             key=uuid4(),
             digest="a" * 64,

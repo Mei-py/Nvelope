@@ -16,7 +16,90 @@
     document.addEventListener("DOMContentLoaded", () => report(correction));
   }
 
+  function showCoverage(coverage) {
+    const section = find("[data-correction-coverage]");
+    if (!section) return;
+    section.hidden = !coverage;
+    if (!coverage) {
+      for (const radio of section.querySelectorAll("input")) radio.checked = false;
+      return;
+    }
+    const {needed, available, applied, choice} = coverage;
+    const canCover = !/^0(?:\.0+)?$/.test(available);
+    section.querySelector("[data-needed]").textContent = money.format(needed) + " ₽";
+    section.querySelector("[data-available]").textContent = money.format(available) + " ₽";
+    section.querySelector(".coverage-pick").hidden = !canCover;
+    find("form").elements.coverage.value = choice;
+    section.querySelector("[data-coverage-result]").textContent = choice === "free"
+      ? "Из свободных возьмём " + money.format(applied) + " ₽."
+      : canCover ? "Оставим дефицит в конверте." : "Покрыть сейчас нельзя. Дефицит можно закрыть позже.";
+  }
+
+  function showReceipt(plan) {
+    const section = find("[data-receipt-funding]");
+    if (!section) return;
+    section.hidden = !plan;
+    const items = find("[data-receipt-items]");
+    const extra = find("[data-receipt-protected]");
+    const protectedItems = find("[data-protected-items]");
+    const warning = find("[data-receipt-warning]");
+    warning.replaceChildren();
+    warning.hidden = true;
+    extra.open = false;
+    extra.hidden = true;
+    protectedItems.replaceChildren();
+    items.replaceChildren();
+    if (!plan) return;
+    const release = plan.mode === "release";
+    section.classList.toggle("funding-warning", release);
+    find("#receipt-instructions").textContent = release
+      ? "Нужно освободить из конвертов" : "Можно вернуть в конверты";
+    find("[data-receipt-limit]").textContent = money.format(plan.limit) + " ₽";
+    const template = find("[data-receipt-template]");
+    for (const item of plan.items) {
+      const field = template.content.cloneNode(true);
+      const label = field.querySelector("label");
+      const input = field.querySelector("input");
+      label.htmlFor = input.id = "receipt-envelope-" + item.id;
+      input.dataset.receiptId = item.id;
+      input.dataset.maximum = item.maximum;
+      if (!/^0(?:\.0+)?$/.test(item.amount)) input.value = item.amount.replace(".", ",");
+      label.textContent = item.name + (item.required ? " · обязательный" : item.reserve ? " · резервный" : "") +
+        " · до " + money.format(item.maximum) + " ₽";
+      if (release && (item.required || item.reserve)) {
+        extra.hidden = false;
+        protectedItems.append(field);
+        if (input.value) {
+          extra.open = true;
+          warning.hidden = false;
+          const message = document.createElement("div");
+          message.textContent = "В конверте «" + item.name + "» останется " +
+            money.format(item.after) + (item.required
+              ? " ₽. Проверь, хватит ли на обязательный платёж."
+              : " ₽. Проверь, достаточно ли этого резерва.");
+          warning.append(message);
+        }
+      } else items.append(field);
+    }
+    find("[data-receipt-restore]").hidden = release || plan.items.length !== 1;
+    find("[data-receipt-keep]").hidden = release;
+    find("[data-receipt-apply]").hidden = plan.ready;
+    const status = find("[data-receipt-status]");
+    if (!plan.ready) {
+      status.textContent = "Укажи, сколько взять из конвертов, и нажми «Пересчитать».";
+    } else if (release) {
+      status.textContent = "Проверь остатки перед подтверждением.";
+    } else if (plan.items.some(item => !/^0(?:\.0+)?$/.test(item.amount))) {
+      status.textContent = "Проверь суммы возврата перед подтверждением.";
+    } else {
+      status.textContent = "Сейчас возврат не выбран. Для частичного возврата укажи сумму.";
+    }
+  }
+
   function renderImpact(data, deleting) {
+    showCoverage(deleting ? null : data.coverage);
+    showReceipt(deleting ? null : data.receipt_funding);
+    find(".transfer-preview").hidden = false;
     find("[data-deleting]").hidden = !deleting;
     find("[data-impact]").textContent = deleting ? "После удаления" : "После изменения";
     const body = find("tbody");
@@ -65,12 +148,12 @@
     const submit = find("[type=submit]");
     const error = find("[role=alert]");
     const overdraft = form.elements.confirm_overdraft;
+    const receipt = find("[data-receipt-funding]");
     const original = title.textContent;
     let editing = !trigger.hasAttribute("data-home-operation");
     let confirmation;
 
-    function changeStage(deleting = false) {
-      const preview = Boolean(confirmation);
+    function changeStage(deleting = false, preview = false) {
       title.textContent = preview ? (deleting ? "Удалить операцию?" : "Подтвердите изменения")
         : editing ? title.dataset.editorTitle : original;
       editor.hidden = !editing || preview;
@@ -89,8 +172,11 @@
     }
 
     function back() {
-      if (!confirmation) return dismiss(dialog);
+      if (review.hidden) return dismiss(dialog);
       confirmation = null;
+      showCoverage(null);
+      showReceipt(null);
+      submit.disabled = false;
       overdraft.checked = false;
       changeStage();
     }
@@ -101,8 +187,22 @@
       error.focus();
     }
 
-    async function send(deleting) {
-      if (form.inert) return;
+    function invalidateReview() {
+      confirmation = null;
+      submit.disabled = true;
+      overdraft.checked = false;
+      find(".transfer-preview").hidden = true;
+    }
+
+    async function send(deleting, refresh = false) {
+      if (form.inert || (submit.disabled && !refresh)) return;
+      if (refresh) {
+        invalidateReview();
+        if (receipt) {
+          find("[data-receipt-apply]").hidden = false;
+          find("[data-receipt-status]").textContent = "Проверка…";
+        } else find("[data-coverage-result]").textContent = "Проверка…";
+      }
       if (confirmation && !find("[data-negative]").hidden && !overdraft.checked) {
         warn("Подтвердите отрицательный баланс.");
         overdraft.focus();
@@ -112,8 +212,17 @@
       const body = new FormData(form);
       // Deletion uses only saved values, even when the editor contains an invalid draft.
       if (deleting) {
+        body.delete("coverage");
         for (const field of editor.querySelectorAll("[name]")) body.delete(field.name);
       } else {
+        if (receipt && !receipt.hidden) {
+          const amounts = {};
+          for (const field of receipt.querySelectorAll("[data-receipt-id]")) {
+            const value = field.value.trim().replace(",", ".");
+            if (value && !/^0(?:\.0+)?$/.test(value)) amounts[field.dataset.receiptId] = value;
+          }
+          if (Object.keys(amounts).length) body.set("receipt_amounts", JSON.stringify(amounts));
+        }
         const clock = form.elements.effective_time;
         if (clock && clock.value === clock.defaultValue) body.set(clock.name, clock.dataset.original);
       }
@@ -142,16 +251,26 @@
         form.inert = false;
         form.removeAttribute("aria-busy");
         form.toggleAttribute("data-save", editing);
-        if (!error.hidden) error.focus();
+        if (!error.hidden) {
+          if (refresh) find(receipt ? "[data-receipt-status]" : "[data-coverage-result]").textContent = "";
+          error.focus();
+        }
       }
       if (!data.saved) {
         renderImpact(data, deleting);
         confirmation = data.confirmation;
-        changeStage(deleting);
+        submit.disabled = !confirmation || data.receipt_funding?.ready === false;
+        if (!refresh) changeStage(deleting, true);
+        else if (receipt) {
+          if (!find("[data-receipt-warning]").hidden) find("[data-receipt-warning]").focus();
+          else if (submit.disabled) receipt.querySelector("[data-receipt-items] input, summary")?.focus();
+          else find("[data-impact]").focus();
+        } else find("input[name=coverage]:checked")?.focus();
         return;
       }
       dialog.close();
-      const correction = {deleted: deleting, reconcile: data.reconcile};
+      offerBalanceCheck(data.reconcile_accounts, Boolean(home));
+      const correction = {deleted: deleting, reconcile: data.reconcile && !data.reconcile_accounts?.length};
       if (home) {
         history.replaceState({...history.state, correction}, "");
         location.reload();
@@ -167,12 +286,38 @@
     });
     cancel.addEventListener("click", back);
     remove.addEventListener("click", () => send(true));
+    find("[data-correction-coverage]")?.addEventListener("change", () => send(false, true));
+    if (receipt) {
+      receipt.addEventListener("input", () => {
+        invalidateReview();
+        find("[data-receipt-warning]").hidden = true;
+        error.hidden = true;
+        find("[data-receipt-apply]").hidden = false;
+        find("[data-receipt-status]").textContent = "Пересчитай остатки перед подтверждением.";
+      });
+      receipt.addEventListener("keydown", event => {
+        if (event.key === "Enter" && event.target.matches("input")) {
+          event.preventDefault();
+          send(false, true);
+        }
+      });
+      find("[data-receipt-apply]").addEventListener("click", () => send(false, true));
+      find("[data-receipt-keep]").addEventListener("click", () => {
+        for (const input of receipt.querySelectorAll("input")) input.value = "";
+        send(false, true);
+      });
+      find("[data-receipt-restore]").addEventListener("click", () => {
+        const input = receipt.querySelector("input");
+        input.value = input.dataset.maximum;
+        send(false, true);
+      });
+    }
     form.addEventListener("submit", event => {
       event.preventDefault();
       send(confirmation && !find("[data-deleting]").hidden);
     });
     const interceptCancel = event => {
-      if (!confirmation || form.inert) return;
+      if (review.hidden || form.inert) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       back();

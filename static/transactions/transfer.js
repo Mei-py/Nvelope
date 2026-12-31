@@ -16,6 +16,7 @@
   setupAccountPicker(source);
   setupAccountPicker(destination);
   const swap = find("[data-swap]");
+  const funding = find("[data-transfer-funding]");
   const { panel, showSettings } = setupMovementSettings(form);
   const submit = find("[type=submit]");
   const retry = find("[data-retry]");
@@ -27,6 +28,7 @@
     .map(input => [input.value, input.closest(".swatch")]));
   let draft;
   let reviewing = false;
+  let incomeChanged = false;
   let timer;
   let generation = 0;
   let confirmation;
@@ -102,6 +104,7 @@
     const end = accountRow(destination, find("[data-destination]"));
     day.min = start > end ? start : end;
     money(find("[data-total]"), null);
+    funding.replaceChildren();
     for (const option of destination.options) {
       option.disabled = !option.value || option.value === source.value;
     }
@@ -116,6 +119,19 @@
       money(find("[data-" + role + "] [data-projected]"), data[role].projected_balance);
     }
     money(find("[data-total]"), data.total_debit);
+    funding.replaceChildren();
+    for (const balance of data.funding || []) {
+      const row = funding.insertRow();
+      const name = document.createElement("th");
+      name.scope = "row";
+      name.textContent = balance.name;
+      row.append(name);
+      for (const phase of ["before", "after"]) {
+        const cell = row.insertCell();
+        cell.dataset[phase] = "";
+        money(cell, balance[phase]);
+      }
+    }
   }
 
   function feedback(errors = {}) {
@@ -228,7 +244,7 @@
     }, 180);
   }
 
-  async function load(sourceId, preserve = false) {
+  async function load(sourceId, preserve = false, afterIncome = false) {
     clear();
     lock(true);
     let data;
@@ -237,12 +253,13 @@
       if (code !== 200) throw new Error();
       data = response;
     } catch {
-      return retryAction("Не удалось загрузить счета. Проверьте соединение.", () => load(sourceId, preserve));
+      return retryAction("Не удалось загрузить счета. Проверьте соединение.", () => load(sourceId, preserve, afterIncome));
     }
     if (preserve) {
       populate(data, source.value, destination.value);
       lock(false);
       changed();
+      if (afterIncome && source.value && destination.value) return amount.focus();
       return report("Счёт недоступен. Проверьте обновлённый список.");
     }
     form.reset();
@@ -268,6 +285,7 @@
       return retryAction("Не удалось подтвердить сохранение. Повторите отправку.", () => save(body));
     }
     if (code === 201) {
+      if (!reviewing) offerBalanceCheck(data.reconcile_accounts, !document.getElementById("history-form"));
       if (reviewing || document.getElementById("history-form")) {
         lock(false);
         document.dispatchEvent(new CustomEvent("movement-saved", {detail: "transfer"}));
@@ -287,7 +305,7 @@
       confirmation = data.confirmation;
       showPreview(data);
       const notice = warning.querySelector("p");
-      notice.textContent = "После перевода на счёте отправителя будет " +
+      notice.textContent = "После перевода на счёте «" + source.selectedOptions[0].text + "» будет " +
         find("[data-source] [data-projected]").textContent +
         ". Подтвердите, что перевод уже выполнен.";
       warning.hidden = false;
@@ -299,6 +317,7 @@
 
   function openTransfer(sourceId, fromReview = false) {
     reviewing = fromReview;
+    incomeChanged = false;
     feeDraft = "";
     showSettings(false);
     form.reset();
@@ -318,7 +337,36 @@
     if (dialog.open) return event.stopImmediatePropagation();
     clear();
     draft = null;
+    if (incomeChanged && !reviewing && document.getElementById("reconciliation-dialog")) location.reload();
   }, {capture: true});
+  find("[data-create=income]").addEventListener("click", async () => {
+    if (!confirmation) return;
+    lock(true);
+    try {
+      const [code, data] = await request(document.getElementById("income-form").action);
+      if (code !== 200) throw new Error();
+      lock(false);
+      if (data.revision !== draft.revision) return load(null, true);
+      clear();
+      document.dispatchEvent(new CustomEvent("income:missing", {detail: {
+        draft: data, revision: data.revision, accountId: source.value, date: day.value,
+        done() {
+          incomeChanged = true;
+          load(null, true, true);
+        },
+      }}));
+      document.getElementById("income-dialog").addEventListener("close", () => {
+        if (form.getAttribute("aria-busy") !== "true") {
+          changed();
+          amount.focus();
+        }
+      }, {once: true});
+    } catch {
+      lock(false);
+      changed();
+      report("Не удалось открыть доход. Проверьте соединение и повторите сохранение перевода.");
+    }
+  });
   form.addEventListener("input", event => {
     if (event.target === hasFee) {
       if (!hasFee.checked) feeDraft = fee.value;

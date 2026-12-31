@@ -19,7 +19,7 @@ def budget_transaction(
         with transaction.atomic(durable=True):
             try:
                 budget = Budget.objects.select_for_update(of=("self",)).get(
-                    owner_id=user.pk, owner__is_active=True
+                    owner_id=user.pk, owner__is_active=True, free_funds_started_at__isnull=False
                 )
             except Budget.DoesNotExist:
                 raise PermissionDenied from None

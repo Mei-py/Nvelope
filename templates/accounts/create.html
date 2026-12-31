@@ -21,6 +21,7 @@
           {% include "shared/field.html" with field=form.opening_date %}
           {% if inline %}<p class="account-hint" id="opening-hint" aria-live="polite"></p>{% endif %}
         </div>
+        {% include "accounts/funding.html" with creating=True only %}
         <div class="current-account" data-edit-only>
           <p>Текущий баланс</p>
           <div class="opening-fields">
@@ -52,7 +53,6 @@
                   <span data-name></span>
                   <span class="preview-badges">
                     <span class="tag" data-default hidden>По умолчанию</span>
-                    <span class="tag out" data-excluded hidden>Вне бюджета</span>
                   </span>
                 </h4>
                 <p data-description></p>
@@ -86,8 +86,6 @@
           </div>
           {% include "shared/field.html" with field=form.comment %}
           <label class="choice">{{ form.include_in_total.label }} {{ form.include_in_total }}</label>
-          <label class="choice">{{ form.include_in_budget.label }} {{ form.include_in_budget }}</label>
-          <p class="account-hint" data-create-only data-savings-hint hidden>Для накопительных счетов по умолчанию выключено.</p>
           <div class="account-default">
             <label class="choice"><span>{{ form.is_default.label }}</span> {{ form.is_default }}</label>
             {% if form.is_default.field.disabled %}

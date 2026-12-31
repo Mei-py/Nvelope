@@ -90,7 +90,7 @@ I can approve a draft, correct input errors briefly and schedule a new doctor vi
 
 When I record income, I can review suggested amounts for required payments. I choose which amounts to confirm. I can divide the remainder manually or leave it unallocated.
 
-I see a prompt for an eligible receipt of 1,000 RUB or more and can allocate smaller receipts manually. I can include previously unallocated money, autofill required payments, override suggestions and see projected balances, required shortfalls, estimated savings capacity and today's available amount before confirming. Funding above a suggestion leaves my plan intact.
+I see a prompt for a receipt of 1,000 RUB or more on any account and can allocate smaller receipts manually. I can include previously unallocated money, autofill required payments, override suggestions and see projected balances, required shortfalls, estimated savings capacity and today's available amount before confirming. Funding above a suggestion leaves my plan intact.
 
 I can preserve my manually entered amounts when filling required payments, clear entries or reset the draft, and see the totals while scrolling. In version 1.0 I can set the threshold, autofill other groups and return to a saved draft with refreshed balances. I can correct an amount exceeding available funds and review the total for each group before confirming.
 
@@ -108,7 +108,7 @@ I can select an existing source when I enter its name during income entry. I can
 
 I can save income without a source. If I create a source while entering income, I return to my draft with the new source selected and all other entries intact. If I cancel the income entry, the saved source stays in Settings. If my search finds no source, I can use the search text as the new source name and edit it before saving.
 
-I can choose a frequent or recently created source, create one with a name, icon and color or record income under “Без источника”. I see how the receipt affects the account and unallocated funds. I can plan a future payout, confirm a planned receipt with the actual amount or record an independent receipt. I see why income on an excluded account is unavailable for ordinary allocation.
+I can choose a frequent or recently created source, create one with a name, icon and color or record income under “Без источника”. I see how the receipt affects the account and unallocated funds. I can plan a future payout, confirm a planned receipt with the actual amount or record an independent receipt. My interest on a savings account counts as income and I can assign it like any other receipt.
 
 I can start from savings with no income schedule or plan a monthly amount for freelance work. I can enter individual payments or one daily total. If I forget a payment, I can record it tomorrow with yesterday's date. Days without entries require no action.
 
@@ -118,7 +118,7 @@ If a purchase would take my account below zero, I can switch accounts, add missi
 
 When I open a new income or expense form directly, I see the current date and time. If I change the date, the time stays as shown until I change it myself. I can choose a time later today for either transaction. My balance changes as soon as I save, and the time I chose appears in my history.
 
-Before I create envelopes, I can select a category and spend unallocated money. If it falls short, I choose envelopes for the difference. When spending from an empty envelope, I can confirm coverage from unallocated money. When bills exhaust today's funds, I see zero available and any payment gap separately. After archiving my last account I can still plan and read history. I can restore or create an account to record transactions.
+I can create my first envelope while recording a purchase. When spending from an existing empty envelope, I can confirm coverage from unallocated money. When bills exhaust today's funds, I see zero available and any payment gap separately. After archiving my last account I can still plan and read history. I can restore or create an account to record transactions.
 
 I see my newest categories until frequent categories fill four desktop shortcuts or five phone shortcuts. On desktop I see “Все” at the end of the same row. I see the paying account beside the amount. I can open “Все” to search without moving the form or its buttons. If I choose another category, I see it in the last slot for this entry, even when I resize the window. The selected tile has a mint outline and tint. I can keep a manually selected envelope when changing categories and schedule future payments. I can type the amount immediately, pick a frequent category or search by name, and save with a parent category. I see the funding source. When I start from an envelope, its linked categories appear first. I can open “Доп. настройки” to change the date or time and add a comment. I can compare balances and today's allowance side by side before saving. For consecutive expenses I can keep the account and date and enter fresh purchase details. When I save and add another expense, the next purchase uses the current time for today or the previous purchase time for a past date. I can edit the time in either case.
 
@@ -128,9 +128,13 @@ If I have no account, I can create my first one while entering an expense. When 
 
 I can record one expense and split it across categories. For each line I can accept a suggested envelope, select another or use unallocated funds. I can enter line amounts first, fund the same category from different envelopes and check the calculated total against my receipt. The total and save controls stay visible as I scroll through the items. I see linked rows for each line in Transactions and one account debit. I can edit or remove the selected line, check the revised total and balances, or choose to delete the whole purchase in the same dialog. I can return to simple entry after a warning and keep the total and first funding choice. If an envelope goes negative, I immediately see the amount needed and options to cover it. I see one projected balance for each envelope even if several lines use it.
 
-I can cover the gap from several sources or defer it and keep entering transactions. Before finalizing the affected month, I must cover the outstanding deficit. If I use reserved bill money, I see the shortfall until I restore it.
+I see how much is missing before saving a new purchase. I can move money between envelopes beforehand or record a purchase and cover it later (D389, D407). If I spend 1,500 RUB from an empty Groceries envelope with no free funds, I can confirm a balance of −1,500. My account and spending reflect the purchase immediately. I can settle the deficit at the next distribution without recording the purchase again. If I use reserved bill money, I see the bill shortfall until I restore it.
 
-I can see the expense amount, original envelope balance and amount requiring coverage. I can enter amounts from several funding sources myself or ask for an editable proposal. I can cover part of the deficit now and return later from the warning or envelope details. When one expense causes several deficits, I can review the coverage for each in one dialog.
+Before saving a 1,500 RUB purchase, I see how much will remain in Groceries. With 500 there now, I see −1,000 if I defer coverage, −800 if I add 200, and zero if I add 1,000. The payment account stays selected. I still get a separate warning if that account would go below zero (D404, D414).
+
+I change Health from Everyday to Reserve on June 7. On June 10 I enter a 1,500 RUB pharmacy purchase dated June 5. I see one June 5 expense under Reserve. Other Health purchases I already recorded before the change keep their Everyday classification (D408).
+
+I can see the expense amount, original envelope balance and amount requiring coverage. When several funding sources are available, I can enter amounts myself or ask for an editable proposal. When one expense causes several shortfalls, I can review the coverage for each in one dialog.
 
 I can expand additional funding sources and inspect warnings where applicable. If I close the coverage modal while entering an expense, I return to my expense form with my previous entries.
 
@@ -138,7 +142,7 @@ I can expand additional funding sources and inspect warnings where applicable. I
 
 I can see the day's allowance, spending so far and the remaining amount. If I exceed the allowance, I see the excess and the updated outlook for the rest of the period.
 
-If I overspend an envelope excluded from the allowance, the uncovered expense reduces the available amount until I fund it from other excluded funds. Confirming a required payment already protected in my allowance does not deduct its funding gap twice. Forecasts use completed recorded days and explain when there is insufficient data.
+My everyday and discretionary envelopes and unallocated money support my [daily allowance](BUSINESS_LOGIC.md#daily-allowance). Rent, Vacation and my Health reserve stay out of it. I can set aside money for an unexpected doctor visit without entering a target or deadline. A clinic payment covered by Health leaves today's allowance unchanged. Confirming a required payment already protected in my allowance does not deduct its funding gap twice. Forecasts use completed recorded days and explain when there is insufficient data.
 
 I can choose whether my funds should last until month end or payday. I can enter a single payday, add an optional advance and select which payments affect my allowance. When I change jobs, I can schedule new dates without changing prior receipts.
 
@@ -164,11 +168,9 @@ I can see how much I added, how much I used and how much I actually saved toward
 
 I can optionally link several savings envelopes to one physical savings account. I can compare the total balances assigned to their goals with the actual balance of that account and review any difference. Setting the link itself leaves the account and envelope balances intact.
 
-I can move savings previously assigned to several goals into a savings account excluded from the budget. I still see the saved amounts in my goals and the physical balances in their respective accounts, without an additional contribution or change to my daily spending allowance.
+I can keep Vacation savings on a card or move them to a savings account. My goal balance, contributions and daily allowance stay the same. With 30,000 RUB on deposit and 20,000 in Vacation as my only assignment, 10,000 is still free. I choose whether to set that money aside.
 
-I can choose whether a transfer out of my budget moves money already assigned to savings or other funds. I can move the saved money back to an eligible debit account without losing its goal assignments. When I create an excluded savings account that already holds money, I can assign some or all of it directly to savings goals without making it available for everyday spending.
-
-I can record savings accumulated before starting the budget as opening goal balances. I can record interest paid into an excluded account as income and spend directly from an assigned savings envelope or explicitly from my unassigned outside-budget funds, with a required expense category. My existing savings assignments remain intact when enabling account inclusion, and I can review which funds stay assigned when disabling it. Type edits preserve my inclusion settings.
+I can record savings accumulated before starting the budget as opening goal balances. Interest is income. I can pay directly from my chosen savings envelope using any account with the same purchase coverage rules.
 
 ## Access and privacy
 
@@ -222,23 +224,37 @@ I can change the chart period while keeping the same history month and vice vers
 
 I can see how much entered and left the account each day, including transfers. I see today’s balance by default and can request the balance on a specific date.
 
-I can choose debit, cash, savings or “Другой”, then select an icon, color and inclusion settings. I can open any account with zero or a positive amount. A negative amount blocks creation. I can correct the opening amount or date before any other movement on the account and review the new totals before confirming. My opening funds appear in eligible totals without increasing monthly income. If my bank shows a different balance, I can save a separate adjustment or enter missing expenses, income or transfers one at a time. When balances differ, I see that an adjustment changes my balance without counting as income or spending. In future Analytics I can review adjustments on a separate row (D341). For a missing transaction the account is preselected and I enter each amount myself. After each save I return to the updated difference without retyping the observed balance. If I cancel the review, my saved transactions remain, the draft adjustment is discarded and the last check date stays unchanged.
+I can choose debit, cash, savings or “Другой”, then select an icon, color and headline display setting. I can open any account with zero or a positive amount. A negative amount blocks creation. I can correct the opening amount or date before any other movement on the account and review the new totals before confirming. My opening funds enter my budget without increasing monthly income. If my bank shows a different balance, I can save a separate adjustment or enter missing expenses, income or transfers one at a time. When balances differ, I see that an adjustment changes my balance without counting as income or spending. In future Analytics I can review adjustments on a separate row (D341). For a missing transaction the account is preselected and I enter each amount myself. After each save I return to the updated difference without retyping the observed balance. If I cancel the review, my saved transactions remain, the draft adjustment is discarded and the last check date stays unchanged.
 
-I can see the effect of my name, type, color, icon and settings in a live card preview, enter the observed opening date and reuse a bank name previously entered. My new savings account starts outside the budget. I can make another account the default, open a positive budget-eligible account and distribute its opening money now or later, and use a separate reconciliation action when editing its displayed balance.
+I can see the effect of my name, type, color, icon and settings in a live card preview, enter the observed opening date and reuse a bank name previously entered. My savings account is part of my budget from the start. I can make another account the default, open a funded account and distribute its opening money now or later, and use a separate reconciliation action when editing its displayed balance.
 
-I can explicitly include a savings account in the budget if I choose, with or without a savings envelope link. I see feedback below a duplicate name and can create the account only with valid required entries and an opening date that is today or earlier. When active accounts exist, a default account is available for new expense entry and I can change it. My account names keep their capitalization. Changing case or adding extra spaces cannot create a duplicate active account.
+When I add a deposit, I can see how the opening affects my budget and unallocated money. I can hide the deposit from the headline and still use its funds. Archiving or restoring a zero-balance account leaves my budget and envelopes unchanged (D399).
+
+With 10,000 RUB on my card and 30,000 in Vacation, I correct the opening of a second account from 40,000 to 15,000 before any later movement. I see the 5,000 shortfall before confirming. Vacation keeps its 30,000. I can record purchases while the warning remains, but new allocations pause until I cover the shortfall (D410).
+
+I can hide an account from the displayed total without changing my budget or daily allowance. I see feedback below a duplicate name and can create the account only with valid required entries and an opening date that is today or earlier. When active accounts exist, a default account is available for new expense entry and I can change it. My account names keep their capitalization. Changing case or adding extra spaces cannot create a duplicate active account.
 
 My first account becomes the default automatically. I see the default first in its group and the other accounts in each group from newest to oldest. If I deselect or archive it while another active account exists, I choose the replacement.
 
-I can see the headline balance and the amount available to the budget, create an account, start a transfer and reconcile balances from Accounts. I see cards grouped by type with counts and balances. In 1.0 I can reorder accounts within a group and switch between cards and a table. My view choice persists across visits. I see the account name, icon, optional bank, type, balance and default-account or budget-excluded marker when applicable. I can temporarily hide balances on the overview.
+I can see the headline balance and the total in my budget, create an account, start a transfer and reconcile balances from Accounts. I see cards grouped by type with counts and balances. In 1.0 I can reorder accounts within a group and switch between cards and a table. My view choice persists across visits. I see the account name, icon, optional bank, type, balance and a default-account marker when applicable. I can temporarily hide balances on the overview.
 
-I can confirm matching balances without retyping them, see when I last checked each account and investigate discrepancies without losing my observations. In 0.2.0 I can review the difference and comment before saving an adjustment. From 0.3.0 I can also preview the allocation impact and select funding sources for shortfalls. Version 1.0 lets me review and save several checks together.
+After the upgrade I can still look up earlier account balances, income, spending, transfers and envelope entries. I can see how much was free from the time my budget switched to all accounts. I can tell when an earlier amount is unavailable and when I actually had zero free (D403).
+
+At my next sign-in I can go straight to my usual screen. I see any active balance warnings and can decide later how to assign the newly available money (D412).
+
+I can confirm matching balances without retyping them, see when I last checked each account and investigate discrepancies without losing my observations. In 0.2.0 I can review the difference and comment before saving an adjustment. In 0.3.0, if my balance falls by 500 RUB with only 200 free, I choose the remaining 300 from my envelopes before saving. I see one [adjustment](BUSINESS_LOGIC.md#voluntary-reconciliation) and no additional spending. Version 1.0 lets me review and save several checks together.
+
+If any account would go below zero today or its overdraft would grow, I see the account and projected amount even when my overall balance is positive. I can add missing income or confirm the overdraft if the operation is otherwise valid. After saving I can check the negative balance against my bank. Income on another account does not prompt me again. Once all overdrafts clear I can allocate available funds again (D404).
+
+When distribution is paused, Baksik tells me why in the Envelopes summary. I can open the overdrawn account directly. If my total cash falls short of my assignments, I see how much is missing and can check my accounts (D413).
 
 When I select an account card, Transactions opens with that account selected. The pencil opens account settings and the eye toggles balance visibility. I can search its movements and change the period. I can review the balance trend in Analytics or request a balance for a specific date. Selected overdrafts reduce my displayed total. If a transaction predates opening, I can review the opening date first.
 
 The first visit opens cards. On a laptop I see fixed debit, savings and cash columns once I have an active account. Empty types show a zero count and disappear on phones. I can collapse a nonempty group while browsing, and all groups expand when I return. I can find the archive link with its count, and one visibility control hides every monetary amount on the page, including the group and overview totals.
 
 ## US-09 · Move money between accounts
+
+I have 50,000 RUB on my card and have already assigned 20,000 to Vacation. I move 20,000 to my deposit. I now have 30,000 on the card and 20,000 on deposit. Vacation still holds 20,000 and I still have 30,000 free. I do not have to explain this transfer or fund Vacation again (D399).
 
 I can start a transfer from Home, Accounts or Transactions without leaving the page I am using (D307). If I have fewer than two active accounts, I can see the transfer button but cannot open the dialog (D308).
 
@@ -248,15 +264,15 @@ The transfer starts with the current date and time. I can change the date to a p
 
 I see a disabled zero fee when I start a transfer. I can enable the fee, enter its amount and check the total debit. Switching it off excludes the fee. A transfer fee has no category (D311). I see one history entry with the fee below the transfer amount. Only the fee counts toward total spending (D312). Editing or deleting the transfer updates both accounts together.
 
-My transfer form preselects the default account or the account whose details I opened. I can swap sender and recipient, view their balances and projected amounts, enter the actual date and time and add a comment. When transferring across the budget boundary, I see the appropriate purpose choices. If a real transfer overdrew my account, I can record it after acknowledging the warning.
+My transfer form preselects the default account or the account whose details I opened. I can swap sender and recipient, view their balances and projected amounts, enter the actual date and time and add a comment. If a real transfer overdrew my account, I can record it after acknowledging the warning. When I move 20,000 RUB from my card to savings, I see the same budget and free funds. With a 100 RUB fee paid from free money, both decrease by 100. Removing the transfer restores the previous balances.
 
-From 0.3.0, I can choose a funding source for the fee independently of categories. I explicitly choose the purpose of a transfer when it changes budget treatment. If I transfer 10,000 RUB composed of 6,000 RUB in already assigned savings and 4,000 RUB in other funds, I can record both portions within one transfer.
-
-I can transfer money between eligible accounts even if all funds are allocated. When I move more than my free funds outside the budget, I see the shortfall and can still save without selecting an envelope. My envelopes stay unchanged. I can correct an overdraft by transfer while new allocations are paused. I can explicitly take money from any envelope, including required payments, and optionally put it into another envelope such as Vacation. The account transfer posts only once.
+From 0.3.0, I can choose a funding source for the fee independently of categories. I can transfer money between my accounts even when everything is assigned. I can correct an overdraft by transfer while new allocations are paused. Only an explicit envelope instruction changes an assignment. The account transfer posts once.
 
 ## US-10 · Retire an account
 
 I can delete a mistaken account with only an opening balance. Before I confirm, I see the amount I would lose from my records. Any later movement or confirmed reconciliation limits me to archiving. I can transfer a positive balance or settle an overdraft before archiving. I replace scheduled references individually. Version 1.0 adds bulk replacement and a transfer within the archive flow. I see recently archived accounts first and can inspect their transactions in read-only mode. I land on the month of the last visible transaction or the archive month if there are none. I can confirm restoration from the archive, choosing a new name only on conflict. The account returns at zero with its settings and applicable default status.
+
+If deleting a mistaken account would leave 10,000 RUB on my accounts against 30,000 in Vacation, I see the 20,000 shortfall before confirming. I can cancel or delete the account and keep Vacation unchanged. I see zero free and a warning until I resolve the gap. I cannot make new allocations while the gap remains (D406).
 
 ## US-11 · Confirm a planned payment
 
@@ -302,13 +318,25 @@ I can browse the current month, switch months or select dates. I can search by p
 
 ## US-18 · Correct a transaction
 
+When I correct a 1,500 RUB purchase to 1,200 RUB, I see one purchase and 1,200 RUB in spending. If I delete it, the purchase leaves my totals immediately. The app keeps the full history for 30 more days, then removes it if the purchase remains deleted (D400–D401). In version 1.0 I can review earlier values and [recover a deleted transaction](#us-13--refunds-and-deletion-recovery-version-10).
+
+I spend 1,500 RUB from empty Groceries and later move 1,500 from Vacation to cover it. When I correct the expense to 1,000, I see 500 in Groceries. The paying account balance rises by 500. The transfer from Vacation stays intact and I see a single 1,000 expense (D409).
+
+I correct a fully funded 500 RUB purchase to 700. If I have 100 RUB free, I can put it toward the difference and see −100 in Groceries. I can also keep the free money and see −200 in Groceries. I can review the new balances before confirming either choice (D407).
+
+If an old purchase was labelled Groceries without using its envelope, correcting 1,500 RUB to 1,200 returns 300 to my account and increases my free funds by 300 when there is no shortfall. Switching the paying account also leaves my envelopes alone. If I then delete the purchase, the last paying account gets 1,200 back once (D402).
+
+I can see how much of a receipt will cover an existing budget shortfall and how much will become available to distribute. If I change only the receiving account, my free money and envelope balances stay the same.
+
+When I reduce my salary from 50,000 RUB to 40,000, I can use 6,000 free and release 4,000 from Vacation. If I change the same salary back to 50,000, I can put 4,000 back in Vacation or keep all 10,000 free. If I correct it to 42,000 first and return 2,000, the next increase to 50,000 offers only the remaining 2,000. I still see one salary payment (D405).
+
 When correcting a split expense, I see the line count and can change the category in a dropdown. I see a warning only when I select another paying account. I can compare the old and new line amounts, purchase totals and balances in one table. I can confirm deletion of one line or the entire purchase in one dialog showing both amounts. Neither option is preselected. A single remaining line appears as an ordinary expense. I see a brief success message after an edit or deletion. In the MVP I record a missed item separately. I see the saved amounts and can check the projected balances before deleting. Canceling returns me to my unsaved edits. For an ordinary expense I see the confirmation immediately.
 
 I can change a balance adjustment amount or comment or delete the adjustment. I can see when a change affects a prior reconciliation and start another check. I must explicitly accept a new or increased overdraft even when reducing or moving income. The receipt deletion checks still apply. To correct a transaction type I delete the old entry and record a new one.
 
 I can select a purchase, receipt or transfer in the list and correct it in the same form I used to create it. I can cancel edits or confirm deletion of a duplicate when the financial rules allow it.
 
-I can delete a duplicate receipt on a budget-eligible account when both the account and my unallocated funds cover it. On an excluded account I can delete it when that account's free funds cover it. If deletion is blocked, I can correct the amount and choose affected savings when necessary. I can correct the receiving account and review how the change affects my budget.
+I can delete a duplicate receipt when both the receiving account and my unallocated funds cover it. If deletion is blocked, I can correct the amount. Changing the receiving account alone leaves my assignments and free funds unchanged.
 
 I can edit both transfer accounts, amount, fee, date, time and comment and see the resulting balances. Deleting a transfer reverses its fee and restores the funding source. I can still read archived account history and must restore the account before correcting its transactions.
 
@@ -352,13 +380,13 @@ I can move 1,500 RUB from Entertainment to Groceries before shopping. My bank ba
 
 ### First purchase (D390)
 
-With 100,000 RUB free, I can enter a 1,500 RUB purchase and create Groceries within the draft. I see 1,500 RUB coming from free funds. After saving, the new envelope has zero remaining, spending is 1,500 RUB and free funds are 98,500 RUB. I can optionally select a subcategory in the proposed unified editor.
+With 100,000 RUB free, I can enter a 1,500 RUB purchase and create Groceries within the draft. I see 1,500 RUB coming from free funds. After saving, the new envelope has zero remaining, spending is 1,500 RUB and free funds are 98,500 RUB. I can optionally select a category inside Groceries.
 
 ## Envelope purposes (D391–D394)
 
 - I can identify active subcategories on a card and compare their spending in the existing details dialog.
 - I can select an envelope or child in one search or create an envelope with the purchase. Cancelling leaves no draft records.
-- I can review a shortfall before posting and recover the original funding split when deleting a purchase.
+- I can review a shortfall before posting and recover the original funding split when deleting a purchase. I must cover the full amount of a new purchase on any account before saving.
 - I can find old purchases by the reviewed correspondence while retaining their original labels.
 - I can add the first or another subcategory directly from envelope details and manage it later in the editor.
 - I can add a child to the selected envelope while entering a purchase. Cancelling the purchase discards the child draft.

@@ -55,7 +55,6 @@ def _draft(request: HttpRequest, *, transfer: bool = False) -> dict[str, object]
                 "balance": account.current_balance,
                 "opening_date": account.opening_date,
                 "is_default": account.is_default,
-                "include_in_budget": account.include_in_budget,
                 "icon_id": account.icon_id,
                 "color_id": account.color_id,
             }
@@ -176,14 +175,24 @@ def _submit(request: HttpRequest, form: ExpenseForm | IncomeForm) -> JsonRespons
     try:
         if isinstance(form, ExpenseForm):
             # Try posting first so retries recover committed expenses before revision checks.
-            movement = post_expense(request.user, confirmation=confirmation, **form.cleaned_data)
+            movement = post_expense(
+                request.user,
+                confirmation=confirmation,
+                retry_only=form.cleaned_data["category_id"] is not None,
+                **form.cleaned_data,
+            )
         else:
             movement = post_income(request.user, **form.cleaned_data)
     except ValidationError as error:
         if "confirmation" in getattr(error, "error_dict", {}) and not confirmation:
             return _preview(request, form, confirm=True)
         return _errors(request, form, error)
-    return JsonResponse({"id": str(movement.pk), "draft": _draft(request)}, status=201)
+    data = {"id": str(movement.pk), "draft": _draft(request)}
+    if confirmation and movement.account.current_balance < 0:
+        data["reconcile_accounts"] = [
+            {"id": str(movement.account_id), "name": movement.account.name}
+        ]
+    return JsonResponse(data, status=201)
 
 
 @never_cache
@@ -238,9 +247,7 @@ def income_preview(request: HttpRequest) -> JsonResponse:
         preview = preview_income(request.user, **form.cleaned_data)
     except ValidationError as error:
         return _errors(request, form, error)
-    return JsonResponse(
-        {"current_balance": preview.current_balance, "projected_balance": preview.projected_balance}
-    )
+    return JsonResponse(asdict(preview))
 
 
 @sensitive_variables()
@@ -259,7 +266,11 @@ def _transfer_response(request: HttpRequest, *, save: bool) -> JsonResponse:
             if confirmation or "confirmation" not in getattr(error, "error_dict", {}):
                 return _errors(request, form, error)
         else:
-            return JsonResponse({"id": str(result.pk)}, status=201)
+            saved = {"id": str(result.pk)}
+            if confirmation and result.outgoing.account.current_balance < 0:
+                source = result.outgoing.account
+                saved["reconcile_accounts"] = [{"id": str(source.pk), "name": source.name}]
+            return JsonResponse(saved, status=201)
 
     try:
         preview = preview_transfer(request.user, **values)
@@ -269,6 +280,7 @@ def _transfer_response(request: HttpRequest, *, save: bool) -> JsonResponse:
         "source": asdict(preview.source),
         "destination": asdict(preview.destination),
         "total_debit": preview.total_debit,
+        "funding": preview.funding,
     }
     if save:
         return JsonResponse({**data, "confirmation": preview.confirmation}, status=409)

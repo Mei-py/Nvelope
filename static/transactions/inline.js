@@ -1,4 +1,47 @@
+function offerBalanceCheck(accounts, reload = false) {
+  if (!accounts?.length) return;
+  if (reload) {
+    // Keep only identifiers until the destination page reads fresh balances.
+    history.replaceState({...history.state, checkIds: accounts.map(item => item.id)}, "");
+    return;
+  }
+  const offer = document.querySelector("[data-overdraft-offer]");
+  const template = offer.querySelector("template");
+  offer.replaceChildren(template);
+  for (const {id, name} of accounts) {
+    const row = template.content.firstElementChild.cloneNode(true);
+    row.querySelector("span").textContent = "На счёте «" + name + "» отрицательный остаток.";
+    const link = row.querySelector("a");
+    link.setAttribute("href", link.getAttribute("href") + "-" + id);
+    const dismiss = () => {
+      row.remove();
+      offer.hidden = !offer.querySelector("a");
+    };
+    if (document.getElementById("reconciliation-dialog")) {
+      link.addEventListener("click", event => {
+        event.preventDefault();
+        dismiss();
+        document.dispatchEvent(new CustomEvent("reconcile-account", {detail: {accountId: id}}));
+      });
+    }
+    row.querySelector("button").addEventListener("click", dismiss);
+    offer.append(row);
+  }
+  offer.hidden = false;
+  offer.scrollIntoView({block: "nearest"});
+}
+
 (() => {
+  if (history.state?.checkIds) {
+    const {checkIds, ...state} = history.state;
+    history.replaceState(state, "");
+    const offer = document.querySelector("[data-overdraft-offer]");
+    fetch(offer.dataset.reviewUrl, {cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15000)})
+      .then(response => response.json())
+      .then(({accounts}) => offerBalanceCheck(accounts.filter(item =>
+        checkIds.includes(item.id) && item.balance.startsWith("-"))))
+      .catch(() => { /* An optional suggestion must never retry the posted movement. */ });
+  }
   const month = document.querySelector("form.month");
   let changed = false;
   if (month) {
@@ -25,7 +68,7 @@
       movement = detail;
     });
     // Keep a pending expense or a repeat-entry draft open until the user finishes.
-    const entries = document.querySelectorAll("#expense-dialog, #income-dialog");
+    const entries = document.querySelectorAll("#expense-dialog, #income-dialog, #transfer-dialog");
     for (const entry of entries) {
       entry.addEventListener("close", () => {
         if (!changed || Array.from(entries).some(dialog => dialog.open)) return;

@@ -1,6 +1,8 @@
 import os
+from datetime import date, time
 from decimal import Decimal
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 from django.urls import reverse
@@ -8,8 +10,10 @@ from playwright.sync_api import expect, sync_playwright
 
 from access.models import UserPreferences
 from access.services import create_user
+from accounts.services import create_account, new_creation_key
 from envelopes import funding
 from envelopes.services import EnvelopeDraft, create_envelope
+from transactions.services import post_expense, preview_expense
 
 pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True)]
 CARD = "[data-envelope-card]"
@@ -208,6 +212,79 @@ def test_overview_matches_home_in_empty_and_populated_budgets(
         if width in reference:
             assert shared_styles(page) == reference[width]
             capture(page, theme, "filled" if filled else "empty")
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("overdraft", [False, True])
+def test_allocation_warning_beside_baksik_clears_after_income(
+    request, owner, allocate, live_server, theme, overdraft
+):
+    UserPreferences.objects.update_or_create(user=owner, defaults={"theme": theme})
+    populate(owner)
+    budget = owner.budget
+    for kind, name, amount in (("debit", "Карта", 10000), ("savings", "Накопительный", 40000)):
+        budget.refresh_from_db()
+        create_account(
+            owner,
+            revision=budget.revision,
+            name=name,
+            account_type=kind,
+            icon_id="finance-card",
+            color_id="18",
+            opening_amount=amount,
+            opening_date=date(2020, 1, 1),
+            creation_key=new_creation_key(),
+        )
+    allocate(budget.envelopes.get(name="Отпуск"), 30000)
+    budget.refresh_from_db()
+    account = budget.accounts.get(account_type="debit" if overdraft else "savings")
+    purchase = dict(
+        account_id=account.pk,
+        envelope_id=budget.envelopes.get(name="Продукты").pk,
+        amount=15000 if overdraft else 25000,
+        defer_coverage=True,
+        effective_date=budget.local_date(),
+        effective_time=time(10),
+        submission_key=uuid4(),
+        revision=budget.revision,
+    )
+    confirmation = preview_expense(owner, **purchase).confirmation
+    assert bool(confirmation) is overdraft
+    post_expense(owner, **purchase, confirmation=confirmation)
+
+    page, url = request.getfixturevalue("overview_page")
+    page.goto(url)
+    warning = page.locator(".envelope-summary .summary-balance[data-allocation-warning]")
+    expect(page.locator("[data-allocation-warning]")).to_have_count(1)
+    expect(warning.locator("img")).to_be_visible()
+    link = warning.get_by_role("link")
+    if overdraft:
+        expect(warning).to_contain_text("На счёте «Карта» -5 000 ₽")
+        expect(warning).not_to_contain_text("не хватает")
+        expect(link).to_have_attribute("href", f"{reverse('transactions')}?account={account.pk}")
+    else:
+        expect(warning.locator("h2")).to_have_text("Не хватает 5 000 ₽")
+        expect(warning).to_contain_text("В конвертах 30 000 ₽, на счетах 25 000 ₽")
+        expect(link).to_have_attribute("href", reverse("accounts"))
+    for width in (1440, 667, 390, 320):
+        resize(page, width)
+        link.focus()
+        expect(link).to_be_focused()
+        assert warning.evaluate("""el => {
+            const image = el.querySelector('img').getBoundingClientRect();
+            return [...el.querySelectorAll('h2, p, a')].every(node =>
+                node.getBoundingClientRect().right <= image.left + 1);
+        }""")
+    page.goto(live_server.url + reverse("transactions"))
+    page.locator("[data-open-income]").click()
+    dialog = page.locator("#income-dialog")
+    dialog.locator("[name=account_id]").select_option(str(account.pk))
+    dialog.locator("[name=amount]").fill("5000")
+    dialog.locator("[type=submit]").click()
+    expect(dialog).to_be_hidden()
+    page.goto(url)
+    expect(page.locator("[data-allocation-warning]")).to_have_count(0)
+    expect(page.locator(".summary-balance img")).to_be_visible()
 
 
 def open_panel(page, panel):

@@ -1,15 +1,14 @@
-from datetime import date
 from decimal import Decimal
 
 import pytest
 from django.contrib.auth import SESSION_KEY
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
+from migration_helpers import legacy_accounts
 
 from access.models import UserPreferences
 from access.services import create_user
 from accounts.models import Account
-from accounts.services import create_account, new_creation_key
 from budgets.models import Budget
 
 
@@ -25,20 +24,10 @@ def test_catalogue_schema_upgrade_preserves_existing_accounts_and_personal_data(
         owner = create_user("catalogue_upgrade_example", password="Pine-River-194!")
         client.force_login(owner)
         UserPreferences.objects.create(user=owner, theme="dark")
-        account = create_account(
-            owner,
-            name="Кошелёк",
-            account_type="cash",
-            icon_id="finance-wallet",
-            color_id="01",
-            opening_amount="123,45",
-            opening_date=date(2020, 1, 1),
-            creation_key=new_creation_key(),
-            revision=owner.budget.revision,
-        )
         # Removing the catalogues also removes the new income source FK.
         old_apps = executor.migrate(empty).apps
         assert tables.isdisjoint(connection.introspection.table_names())
+        _, (account,) = legacy_accounts(old_apps, (Decimal("123.45"),), budget_id=owner.budget.pk)
         AccountMovement = old_apps.get_model("accounts", "AccountMovement")
         budget_before = Budget.objects.values().get(owner=owner)
         account_before = Account.objects.values().get(pk=account.pk)

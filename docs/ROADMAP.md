@@ -19,7 +19,7 @@ Keep the Q972 identifiers for the nine MVP page placements.
 - 01 Sign-in — [waving Baksik](design/sign-in-baksik-v1.png), provisional
 - 02 Home — [Baks with a piggy bank](../static/transactions/18-savings.png), approved for [initial Home](UI_UX.md#initial-home-in-020)
 - 03 Accounts — [Baksik with a wallet](../static/accounts/11-wallet.png), replacing the [original bank card scene](design/accounts-baksik-v1.png)
-- 04 Envelopes — [calculator](design/envelopes-baksik-v1.png), approved concept, artwork reference only. Use the combined total and sidebar in the [layout rules](UI_UX.md#envelopes)
+- 04 Envelopes — [Baksik with a calculator and two envelopes](../static/envelopes/baksik-calculator.png). Use the combined total and sidebar in the [layout rules](UI_UX.md#envelopes)
 - 05 Income distribution — [three envelopes](design/allocation-baksik-v1.png), approved preview
 - 06 Transactions — [Baksik with a receipt](../static/transactions/21-receipt.png), approved for the [history summary](UI_UX.md#history) in 0.2.0 (D330)
 - 07 Planning — [calendar and pencil](design/planning-baksik-v1.png), approved preview
