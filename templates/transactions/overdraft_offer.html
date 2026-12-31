@@ -1,0 +1,10 @@
+<aside class="overdraft-offer" data-overdraft-offer hidden aria-label="Сверка после операции"
+       data-review-url="{% url 'reconciliation' %}" aria-live="polite">
+  <template>
+    <div class="transaction-actions">
+      <span></span>
+      <a class="btn" href="{% url 'accounts' %}#reconcile">Сверить баланс</a>
+      <button type="button" class="btn btn-secondary">Позже</button>
+    </div>
+  </template>
+</aside>

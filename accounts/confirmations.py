@@ -8,9 +8,26 @@ from django.core.signing import Signer
 from django.utils.crypto import constant_time_compare
 
 from budgets.models import Budget
+from envelopes.funding import Position, position
 
 from .models import Account
 from .selectors import AccountTotals
+
+
+@dataclass(frozen=True)
+class FundingPreview:
+    before: Position
+    after: Position
+
+
+def preview_funding(budget: Budget, cash_delta: Decimal) -> FundingPreview:
+    """Project cash and unallocated funds only. Check individual overdrafts separately."""
+    before = position(budget)
+    # A read-only preview can span a concurrent commit between the two journals.
+    if not Budget.objects.filter(pk=budget.pk, revision=budget.revision).exists():
+        raise ValidationError({"revision": "Бюджет изменился. Обновите данные."})
+    after = Position(before.cash + cash_delta, before.assigned, before.overdraft)
+    return FundingPreview(before, after)
 
 
 @dataclass(frozen=True)
@@ -22,6 +39,7 @@ class AccountPreview:
     old_date: date | None
     new_date: date | None
     token: str
+    funding: FundingPreview
 
     def verify(self, confirmation: str | None) -> None:
         if not (
@@ -45,6 +63,7 @@ def build_preview(
     old_date: date | None = None,
     new_date: date | None = None,
 ) -> AccountPreview:
+    funding = preview_funding(budget, after.budget - before.budget)
     # Send only the signature. Rebuild the entire message under lock on confirmation.
     message = json.dumps(
         [
@@ -63,11 +82,16 @@ def build_preview(
             before.budget,
             after.total,
             after.budget,
+            funding.before.cash,
+            funding.before.assigned,
+            funding.after.cash,
+            funding.after.free,
+            funding.after.gap,
         ],
         default=str,
         sort_keys=True,
     )
     token = Signer(salt="accounts.preview").signature(message)
     return AccountPreview(
-        before, after, old_amount, account.current_balance, old_date, new_date, token
+        before, after, old_amount, account.current_balance, old_date, new_date, token, funding
     )

@@ -9,17 +9,21 @@ function expenseDisplay() {
     target.style.cssText = colors.get(entry.color_id)?.style.cssText || "";
   }
 
-  function money(element, value) {
+  function formatMoney(value) {
     // Decimal strings from Django. All projections are calculated on the server.
     const [whole, fraction] = value?.split(".") || [];
     const cents = fraction && fraction !== "00" ? "," + fraction : "";
-    element.textContent = whole
+    return whole
       ? whole.replace("-", "−").replace(/\B(?=(\d{3})+(?!\d))/g, " ") + cents + " ₽"
       : "—";
-    element.classList.toggle("negative", whole?.startsWith("-") || false);
   }
 
-  return { money, setIcon };
+  function money(element, value) {
+    element.textContent = formatMoney(value);
+    element.classList.toggle("negative", value?.startsWith("-") || false);
+  }
+
+  return { money, formatMoney, setIcon };
 }
 
 function setupMovementSettings(form) {
@@ -67,7 +71,7 @@ function setupMovementForm(type) {
   const status = find("[role=status]");
   const warning = find(".expense-warning");
   const retry = find("[data-retry]");
-  const { money, setIcon } = expenseDisplay();
+  const { money, formatMoney, setIcon } = expenseDisplay();
   const createChoice = find("[data-create=source]");
   // Keep the empty-catalogue action in flow while search is open.
   const createResult = createChoice?.cloneNode(true);
@@ -75,7 +79,7 @@ function setupMovementForm(type) {
     createResult.hidden = false;
     picker.append(createResult);
   }
-  const purpose = income ? null : setupExpenseEnvelope(form, { money, setIcon, changed, refresh });
+  const purpose = income ? null : setupExpenseEnvelope(form, { money, formatMoney, setIcon, changed, refresh });
   const unavailableSource = find("[data-source-unavailable]");
   let missing;
   let reviewAccount;
@@ -85,17 +89,21 @@ function setupMovementForm(type) {
   let generation = 0;
   let confirmation;
   let again;
+  const pendingChecks = new Set();
 
   function renderAccount() {
     const entry = draft.accounts.find(item => item.id === account.value);
     const icon = find(".expense-account .expense-icon");
     icon.hidden = !entry;
     if (entry) setIcon(icon, entry);
-    if (income) find(".income-excluded").hidden = entry?.include_in_budget !== false;
     day.min = entry?.opening_date || "";
     money(find(".expense-account strong"), entry?.balance);
-    money(find("[data-current]"), entry?.balance);
-    money(find("[data-projected]"), amount.value ? null : entry?.balance);
+    if (income) {
+      money(find("[data-current]"), entry?.balance);
+      money(find("[data-projected]"), amount.value ? null : entry?.balance);
+      find("[data-income-free]").hidden = true;
+      find("[data-income-gap]").hidden = true;
+    }
   }
 
   function choiceButton(item) {
@@ -285,9 +293,20 @@ function setupMovementForm(type) {
   }
 
   function showProjection(data) {
-    money(find("[data-current]"), data.current_balance);
-    money(find("[data-projected]"), data.projected_balance);
-    purpose?.project(data.funding);
+    if (income) {
+      money(find("[data-current]"), data.current_balance);
+      money(find("[data-projected]"), data.projected_balance);
+      for (const key of ["free", "gap"]) {
+        const before = data[key + "_before"];
+        const after = data[key + "_after"];
+        find("[data-income-" + key + "]").hidden = !after ||
+          (key === "gap" && [before, after].every(value => /^0(?:\.0+)?$/.test(value)));
+        money(find("[data-" + key + "-before]"), before);
+        money(find("[data-" + key + "-after]"), after);
+      }
+    } else {
+      purpose.project(data.funding);
+    }
   }
 
   function stale(data) {
@@ -379,6 +398,9 @@ function setupMovementForm(type) {
     }
     lock(false);
     if (code === 201) {
+      if (!reviewAccount) {
+        for (const item of data.reconcile_accounts || []) pendingChecks.add(item.id);
+      }
       document.dispatchEvent(new CustomEvent("movement-saved", {detail: type}));
       if (again) start(data.draft, true);
       else {
@@ -400,7 +422,8 @@ function setupMovementForm(type) {
       showProjection(data);
       warning.hidden = false;
       const notice = warning.querySelector("p");
-      notice.textContent = "После покупки на счёте будет " + find("[data-projected]").textContent +
+      notice.textContent = "После покупки на счёте «" + account.selectedOptions[0].text + "» будет " +
+        formatMoney(data.projected_balance) +
         ". Подтвердите расход с отрицательным остатком.";
       warning.scrollIntoView({ block: "nearest" });
       notice.focus({ preventScroll: true });
@@ -426,6 +449,12 @@ function setupMovementForm(type) {
     refresh();
   });
   dialog.addEventListener("close", () => {
+    // Let repeat entry finish before offering a check, including when its last draft is discarded.
+    if (pendingChecks.size) {
+      offerBalanceCheck(draft.accounts.filter(item => pendingChecks.has(item.id)),
+        Boolean(document.querySelector("form.month")));
+      pendingChecks.clear();
+    }
     if (income) picker.hidePopover();
     purpose?.reset();
     reviewAccount = null;

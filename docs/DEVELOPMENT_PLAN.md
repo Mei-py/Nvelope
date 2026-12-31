@@ -161,33 +161,61 @@ Branch `feat/0.3.0-envelope-links`. Review the [category picker](UI_UX.md#envelo
 
 ### 3. Available funds and existing cash operations
 
-Branch `feat/0.3.0-funding-balances`. Review the proposed assignment journal, upgrade path, and changes to account, receipt, transfer, reconciliation and correction previews. Cover all existing ways to change eligible cash before allowing allocations.
+Branch `feat/0.3.0-funding-balances` starts from `256aab6`. The owner approved R.8 and [PR #19](https://github.com/Mei-py/Nvelope/pull/19) was squash-merged. Stage 3.4 design is complete (D415). Stage 3.5 includes the two revised interface states (D416). The breakdown of 3.6–3.8 remains a proposal.
 
-The owner accepted stage 3.1 and the [stage 3.2 account previews](design/envelopes-030/funding.html). The [stage 3.3 cash operation previews](design/envelopes-030/cash.html) were approved (D388). Review the [proposed assignment journal](DATABASE.md#block-3-funding-journal-proposal) before implementation. D387 resolves the transfer warning.
+**Accepted inputs.** Keep the negative-account rule from 3.1 and separate overdraft confirmation. The [account previews](design/envelopes-030/funding.html) from 3.2 and [cash operation previews](design/envelopes-030/cash.html) from 3.3 remain references for unchanged states. D399 supersedes the account switch and boundary transfer states, including the D387 warning. Use the [approved changes](UI_UX.md#stage-34-preview-review) for the affected states.
 
-**Approved sequence.** 3.1 Resolve the two open financial questions below. 3.2 Review available funds and account previews. 3.3 Review cash operation previews. Reuse existing forms and check both themes on desktop and phone. 3.4 Review storage and migration. 3.5 Implement balances and verification. 3.6 Integrate accounts and income. 3.7 Integrate transfers and reconciliation. 3.8 Verify the upgrade, independently review the block and prepare its PR.
+**Delivered in R.2–R.8.** Envelopes own optional categories. The [minimum journal](DATABASE.md#r4r6-transition-contract) supports current balances, free funds, standalone allocation records, purchase-linked additions and spending. The overview, monthly history, purchase coverage, corrections, historical search, receipt deletion checks and balance verifier already use these records. Keep tested cash movements and assignments intact.
 
-1. Establish available funds from [eligible account balances](BUSINESS_LOGIC.md#accounts-and-reconciliation), independently of Home visibility. Show allocated and unallocated totals in Envelopes. Verify existing openings, backdated events, archived accounts, excluded accounts and overdrafts. Keep the original movements and identifiers. Extend read-only balance verification to assignments.
-2. Recheck opening corrections, account deletion, budget inclusion changes, income creation, reduction, account change and deletion. Check both the receiving balance and unallocated funds before deleting an eligible receipt. Preserve existing independent allocations.
-3. Handle transfers across the budget boundary, fees without a category (D311), reversals and [reconciliation](BUSINESS_LOGIC.md#voluntary-reconciliation) with “После корректировки” (D317). Show which funds cover a decrease. Require full coverage for a reconciliation shortfall.
+**Stage 3.4 account scope accepted (D399).** All owned accounts contribute to one [personal budget](DATABASE.md#one-personal-budget-for-all-accounts). Remove “Использовать средства в бюджете”. Preserve the independent display preference. Plain transfers change no assignments. The [daily allowance](BUSINESS_LOGIC.md#daily-allowance) follows envelope purposes in 0.6.0. D411 records the schema decision.
 
-**Check.** A reconciliation decrease of 500 RUB with 200 RUB unallocated requires the owner to supply the other 300 RUB from envelopes. A transfer between eligible accounts preserves assignments. Its fee counts once. Use controlled fixtures for funded states and repeat through the UI after block 5.
+**Stage 3.4 correction model and retention accepted (D400–D401).** Store [full before and after snapshots](DATABASE.md#transaction-revision-history) in the same PostgreSQL transaction as the change. Keep the history while the operation exists and for 30 days after deletion. Version 1.0 adds viewing and recovery.
+
+**Historical purchase corrections accepted (D402).** Keep old classification-only purchases separate from funded purchases through every edit. Recalculate cash and free funds without creating envelope movements. Test a change of paying account as well as an amount correction and deletion. See [the worked example](BUSINESS_LOGIC.md#historical-purchases-after-the-transition).
+
+**Free-funds history accepted (D403).** Start [free-funds history](BUSINESS_LOGIC.md#start-of-free-funds-history) when the upgraded budget switches to all owned accounts. Preserve earlier account balances, operations and recorded envelope entries. Leave earlier free funds unavailable.
+
+**Overdraft warning accepted (D404).** Show the [affected account and projected balance](UI_UX.md#transaction-entry), offer missing income and require explicit confirmation of the overdraft. Offer optional reconciliation after posting. Keep the allocation restriction until the last ordinary overdraft clears. An unrelated receipt triggers no new prompt.
+
+**Optional restoration after income corrections accepted (D405).** When the same receipt increases, offer to [restore earlier releases](BUSINESS_LOGIC.md#increasing-a-corrected-receipt). Preserve the releases and record confirmed top-ups separately. Track partial returns without counting income twice.
+
+**Account deletion with a shortfall accepted (D406).** Keep D324 restrictions and [show the gap](BUSINESS_LOGIC.md#closing-an-account-or-correcting-a-setup-error) before confirmation. Allow deletion while preserving assignments. Show zero free, keep the shortfall visible and suspend new allocations until it clears.
+
+**Deferred purchase coverage accepted (D407).** Preserve immediate funding. Allow the owner to [record the expense now](BUSINESS_LOGIC.md#purchases-during-a-shortfall) and cover a negative envelope later. Derive free money and the budget gap from positive assignments. Update purchase previews, corrections, distribution and verification before marking the flow delivered.
+
+**Backdated purchase classification accepted (D408).** Use the [current envelope type at first save](BUSINESS_LOGIC.md#backdated-purchase-classification) and the actual purchase date for reporting. Preserve existing classifications. See the [version reference](ENVELOPE_DESIGN.md#version-history) in D411.
+
+**Correction after separate coverage accepted (D409).** A [smaller expense](BUSINESS_LOGIC.md#reducing-a-purchase-after-separate-coverage) leaves the difference in the original purchase envelope. Preserve the later coverage. Keep the existing correction rules for immediate linked top-ups.
+
+**Opening correction accepted (D410).** Apply D406 to an [eligible opening reduction](BUSINESS_LOGIC.md#opening-balance-corrections). Preserve assignments, show the shortfall and pause new allocations. Keep purchases available. D242 governs correction eligibility and D324 governs deletion.
+
+**Financial structure accepted (D411).** Keep the [15 existing financial tables and add one revision table](DATABASE.md#stage-34-table-map). Use the [source links](DATABASE.md#shared-journal-source-links) and [purchase example](DATABASE.md#worked-example-from-opening-to-deletion) as implementation references. Structure approval does not authorize a change to the working database (D394).
+
+**Upgrade and recovery accepted (D412).** Follow the [migration sequence](DATABASE.md#migration-sequence) and compare the [before and after figures](DATABASE.md#upgrade-example) during verification. The owner is the sole user through the personal MVP. Skip the first-sign-in upgrade message. Rehearse on isolated PostgreSQL in 3.5. D394 still applies to the working database.
+
+**Checks covered by prior decisions.** Verify partial coverage and the remaining deficit (D101–D102, D407, D409), the [initial savings and upgrade examples](BUSINESS_LOGIC.md#existing-savings-at-setup-or-upgrade) (D50, D150, D399, D406, D410) and the [negative total before any assignment](BUSINESS_LOGIC.md#block-3-funding-calculation-proposal) (D386, D404, D406–D407). Retain these cases in the implementation tests.
+
+| Stage | Work and acceptance |
+| --- | --- |
+| 3.4 | **Design approved (D415).** Financial rules (D399–D410), schema (D411), upgrade and recovery (D412) and [revised previews](UI_UX.md#stage-34-preview-review) (D413–D414) are agreed. No open owner decisions for this stage. No working database changes. |
+| 3.5 | **Implemented and [verified locally](TESTING.md#stage-35-implementation).** The journal records atomic revisions and supports scheduled expiry (D400–D401). The calculation includes all accounts, enforces allocation restrictions, distinguishes the budget gap from overdrafts and allows deferred coverage. The warning beside Baksik and selected envelope comparison are included (D413–D414, D416). The working database and its scheduler are unchanged. |
+| 3.6a | **Implemented and [verified locally](TESTING.md#stage-36a-account-previews).** Creation, opening corrections, archive, restoration and deletion show the projected budget. D406 and D410 confirmations preserve assignments. Headline visibility stays independent. The D413 warning reflects the remaining shortfall. |
+| 3.6b | **Implemented and [verified locally](TESTING.md#stage-36b-income-previews).** Preview additions, reductions, moves between accounts and deletions. Preserve independent allocations. Use free funds first on a reduction. Confirm selected releases and offer eligible partial or full restoration on a later increase (D405). |
+| 3.7a | **Implemented and verified locally.** [Transfers and fees](TESTING.md#stage-37a-transfers). Test transfers between all account types, including savings and returns. Preserve free funds on plain transfers. Count fees once. Test edits, cancellation and deletion in the existing dialogs. |
+| 3.7b | **Implemented and verified locally.** [Reconciliation](TESTING.md#stage-37b-reconciliation). Require full coverage for a decrease. Test a 500 RUB decrease with 200 free and 300 explicitly released. Verify one cash adjustment and no duplicate expense. Recheck corrections and history across all operation types. |
+| 3.8 | **[Local checks and independent reviews complete](TESTING.md#stage-38-block-review). Owner accepted the block including the D417 placement.** Verified both themes, desktop and phone layouts, keyboard use and short windows. Reviewed financial behavior, ownership and migration safety. Review PR checks before merge. Repeat the full Linux checks before pushing if the code changes. |
+
+Use controlled allocations until block 5 provides general distribution. Repeat relevant scenarios through the UI then. Keep general envelope-to-envelope reallocation in block 6.
 
 ### 4. Single expenses and deficit coverage
 
-Branch `feat/0.3.0-envelope-spending`. Connect the existing expense flow before enabling general distribution so owners can spend assigned money as soon as they allocate it.
-
-1. Review entry from Home, Transactions and envelope details. Use the originating envelope or category default, preserve manual overrides and support unallocated funds. Apply the [first-envelope and funding limits](BUSINESS_LOGIC.md#expense-details-and-tags). Add the fee funding selector independently of categories.
-2. Preview the paying account and funding balances separately. Offer [full, partial or deferred coverage](UI_UX.md#overspending-and-month-end-review) from several sources. Let the owner edit the [priority-based proposal](BUSINESS_LOGIC.md#envelopes-and-commitments). Keep cash overdraft confirmation distinct. Preserve a draft on dismissal. Reopen an outstanding deficit from its warning or envelope details. Block archive and type changes while a deficit remains.
-3. Save the expense and confirmed coverage together. Update cards, movement history and the Transactions envelope filter. Extend edits and deletions to reverse linked effects, preserve independent reallocations and respect archived references (D140).
-
-**Check.** Spend 3,000 RUB from an envelope holding 1,000 RUB. Cover 1,500 RUB and leave a visible 500 RUB deficit. Cover the rest later. Verify one expense and one debit. See [coverage scenarios](TESTING.md#envelope-deficit-coverage).
+Branch `feat/0.3.0-envelope-spending`. Reassess remaining scope after block 3. Keep the existing single expense and single debit invariant. Stage 3.5 covers the selected envelope comparison (D414), explicit deferral and linked free-funds coverage (D407). Review settlement through distribution, multi-envelope funding and fee selection separately.
 
 ### 5. Distribution of received funds
 
 Branch `feat/0.3.0-allocation`. Review the [receipt prompt, distribution page and confirmation](UI_UX.md#funding-suggestions).
 
-1. Enable “Распределить” on Home and Envelopes, and “Создать и пополнить” with the new envelope selected. Offer distribution after an eligible positive opening and for each eligible receipt of at least 1,000 RUB. Include previously unallocated funds. Deferral keeps the receipt. Canceling initial funding keeps the envelope at zero.
+1. Enable “Распределить” on Home and Envelopes, and “Создать и пополнить” with the new envelope selected. Offer distribution after a positive opening and for each receipt of at least 1,000 RUB. Include previously unallocated funds. Deferral keeps the receipt. Canceling initial funding keeps the envelope at zero.
 2. Build grouped editable amounts, suggested top-ups, required-payment fill by due date, explicit zeros, clear and reset actions, a pinned remainder and projected balances. Respect [funding rules](BUSINESS_LOGIC.md#suggested-envelope-funding) and the input decision below. Keep the draft only until confirmation or departure.
 3. Block over-allocation. Review totals by group and revalidate under lock. Record assignments in envelope histories. Recheck blocks 3 and 4 with real allocations. Verify manual warning navigation, with deficits taking priority over unallocated funds.
 
@@ -216,8 +244,6 @@ Branch `feat/0.3.0-split-purchases`. Review [split entry](UI_UX.md#split-purchas
 
 | When | Open question for the owner |
 | --- | --- |
-| Before storage design | Preserve negative balances on upgrade. Allocation is blocked until ordinary overdrafts are cleared. Confirm the accounting representation of a negative aggregate before the first envelope exists. |
-| Stage 3.4 | Define how to reconcile and clear an uncovered outbound transfer while preserving assignments and nonnegative free funds (D387). |
 | Before block 5 | What supplies the outstanding amounts and due dates for required-payment fill (D123) before monthly planning and recurring schedules ship? Review a minimal dated payment input versus connecting autofill when those records exist. Keep manual allocation available without a plan. |
 | Before block 7 | When two lines use one envelope, how much of their shared deficit coverage should be reversed on deleting just one line? Agree on a worked example before storing the relationship (D44, D131). |
 
@@ -236,7 +262,7 @@ Branch `feat/0.3.0-split-purchases`. Review [split entry](UI_UX.md#split-purchas
 ## 0.5.0 · Savings and reserves
 
 1. Build goals, the emergency fund, deposits, releases and internal movements. Check progress with and without a monthly plan.
-2. Connect budget-excluded savings accounts, transfers and reconciliation. Verify that moving assigned savings between accounts preserves the goal and a purchase counts once.
+2. Connect savings envelopes to transfer and reconciliation history under D399. Verify that moving assigned savings between accounts preserves the goal and a purchase counts once.
 
 ## 0.6.0 · Allowance and scheduled activity
 
@@ -270,7 +296,7 @@ Branch `feat/0.3.0-split-purchases`. Review [split entry](UI_UX.md#split-purchas
 
 ### Stage 3.4 scope review
 
-The owner approved the transition in D391–D394. Work on `refactor/0.3.0-envelope-categories` before resuming the rest of block 3.
+The owner accepted R.1–R.8 (D391–D398). PR #19 completed this transition. Block 3 resumed with the [stage 3.4 design review](#3-available-funds-and-existing-cash-operations), completed in D415.
 
 1. R.1 — unify envelope and expense purposes.
 2. R.2 — approve card counts, child editing and spending details.

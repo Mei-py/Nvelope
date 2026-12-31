@@ -36,6 +36,38 @@
 #reconciliation-actions:not([hidden]) { display: flex; gap: var(--action-gap); margin-top: var(--action-gap); }
 #reconciliation-actions button { flex: 1; padding-inline: 4px; }
 .reconciliation input.expense-comment { margin-top: var(--form-gap); }
+.reconciliation .expense-funding { margin-top: var(--form-gap); grid-template-columns: minmax(0, 1fr); }
+.reconciliation .funding-row:first-child {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: var(--card-gap);
+}
+.reconciliation .funding-row:has([data-reconciliation-needed]):not(.covered),
+.reconciliation .funding-row:not(.covered) [data-reconciliation-needed],
+.reconciliation [data-release-protected] :is(p, small) { color: var(--warning); }
+.reconciliation [data-reconciliation-pick] {
+  color: var(--primary);
+  border-color: currentColor;
+  background: transparent;
+  font-size: inherit;
+}
+.reconciliation :is([data-release-items], [data-release-extra]):not(:empty) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--form-gap);
+}
+.reconciliation :is([data-release-protected], [data-reconciliation-totals]) summary {
+  min-height: var(--control-height);
+  padding-block: var(--form-gap);
+  color: var(--primary);
+  cursor: pointer;
+}
+.reconciliation [data-release-protected] p { margin-bottom: var(--form-gap); }
+.reconciliation [data-reconciliation-totals] .funding-row {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.reconciliation [data-reconciliation-totals] b { white-space: normal; }
+.reconciliation [data-release-status]:empty { display: none; }
 .reconciliation [type=submit] svg { stroke-width: 3; }
 @media (max-width: 620px) {
   .reconciliation strong, .reconciliation .expense-pair .expense-field { font-size: 23px; }

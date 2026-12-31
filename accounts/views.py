@@ -19,6 +19,8 @@ from categories.forms import IncomeSourceForm
 from envelopes.forms import EnvelopeForm
 from envelopes.selectors import preview_card
 
+from .confirmations import preview_funding
+from .edit_views import funding_summary
 from .forms import AccountCreateForm
 from .models import AccountType
 from .selectors import account_overview, archived_account_count, bank_suggestions
@@ -92,7 +94,15 @@ def validate_account_create(request: HttpRequest) -> JsonResponse:
         budget=budget,
         first=not budget.accounts.filter(archived_at__isnull=True).exists(),
     )
-    return JsonResponse({"errors": form.errors.get_json_data()})
+    result = {"errors": form.errors.get_json_data()}
+    if "opening_amount" in form.cleaned_data:
+        try:
+            result["funding"] = funding_summary(
+                preview_funding(budget, form.cleaned_data["opening_amount"])
+            )
+        except ValidationError as error:
+            return JsonResponse({"error": error.messages[0]}, status=409)
+    return JsonResponse(result)
 
 
 @never_cache
@@ -128,6 +138,16 @@ def account_create(request: HttpRequest) -> JsonResponse:
     if not form.is_valid():
         return JsonResponse({"errors": form.errors.get_json_data()}, status=422)
     data = form.cleaned_data
+    # A pre-activation signed request can only recover its existing account.
+    # Preserve the old form shape for the default confirmation and creation digest.
+    if revision < budget.free_funds_start_revision:
+        if not budget.accounts.filter(creation_key=key).exists():
+            return JsonResponse({"error": "Бюджет изменился. Обновите данные."}, status=409)
+        data["include_in_budget"] = request.POST.get("include_in_budget", "") not in (
+            "",
+            "false",
+            "0",
+        )
     if first:
         # The disabled switch displays a derived default, never a request to replace one.
         data["is_default"] = False

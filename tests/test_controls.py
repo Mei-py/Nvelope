@@ -66,7 +66,7 @@ def controls_html(theme):
             {% include "shared/field.html" with field=form.invalid %}
           </section>
           <section>
-            <label class="choice"><input type="checkbox" checked>Включить в бюджет</label>
+            <label class="choice"><input type="checkbox" checked>Основной счёт</label>
             <label class="choice"><input type="radio" name="type" checked>Доход</label>
             <label class="choice"><input type="radio" name="type">Расход</label>
             <label class="choice"><input type="checkbox" role="switch">Напоминания</label>
@@ -104,7 +104,7 @@ def test_shared_controls(live_server, request):
                 expect(page.get_by_label("Сумма")).to_have_css("text-align", "right")
                 expect(page.get_by_text("₽", exact=True)).to_be_visible()
                 expect(page.get_by_label("Сумма")).not_to_have_attribute("aria-invalid", "true")
-                account = page.get_by_label("Счёт")
+                account = page.get_by_label("Счёт", exact=True)
                 if page.evaluate(
                     "CSS.supports('appearance: base-select') && CSS.supports('anchor-scope: --account-field')"
                 ):
@@ -115,7 +115,7 @@ def test_shared_controls(live_server, request):
                     assert first["y"] >= box["y"] + box["height"]
                     account.press("Escape")
                 account.select_option("cash")
-                expect(page.get_by_label("Счёт")).to_have_value("cash")
+                expect(account).to_have_value("cash")
                 expect(page.get_by_label("Дата")).to_have_value("2026-04-15")
                 page.get_by_role("searchbox").fill("Кино")
                 error = page.get_by_label("Комментарий")

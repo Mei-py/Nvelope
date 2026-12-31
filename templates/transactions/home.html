@@ -24,6 +24,7 @@
           </button>
         {% endif %}
         <img src="{% static 'transactions/18-savings.png' %}" width="500" height="500" alt="Бакс с копилкой">
+        {% include "transactions/overdraft_offer.html" %}
       </div>
       <div class="home-actions summary-actions">
         {% include "transactions/quick_actions.html" %}

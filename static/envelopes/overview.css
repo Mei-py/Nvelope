@@ -7,12 +7,32 @@
   white-space: nowrap;
 }
 
-/* Retain the shared Home panels and size the calculator illustration to its artwork. */
-.envelope-summary .summary-balance img { height: 118%; bottom: -3%; }
+/* Allow the flying envelope more room when there is no message beside Baksik. */
+.envelope-summary .summary-balance img { height: 100%; bottom: 0; object-position: center; }
+.envelope-summary .summary-balance img:only-child {
+  inset-inline: auto 2%;
+  width: 60%;
+  height: 118%;
+  bottom: -3%;
+  object-position: center bottom;
+}
 .envelope-summary .summary-balance p { font-size: clamp(1rem, 3cqw, 1.25rem); max-width: 28ch; }
+.envelope-summary [data-allocation-warning] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--field-gap);
+}
+.envelope-summary [data-allocation-warning] h2 { font-size: clamp(1rem, 3.8cqw, var(--card-title-size)); }
+.envelope-summary [data-allocation-warning] p { font-size: clamp(.875rem, 2.85cqw, 1.125rem); }
+.envelope-summary [data-allocation-warning] a:not(.btn) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--field-gap);
+  min-height: var(--control-height);
+  color: var(--banner-text);
+}
 .envelope-summary .summary-actions { grid-template-columns: 1.09fr .92fr 1.18fr; }
 @container (max-width: 565px) {
-  .envelope-summary .summary-balance img { height: 112%; }
+  .envelope-summary .summary-balance img:only-child { height: 112%; }
 }
 @container (max-width: 500px) {
   .envelope-summary .summary-actions { grid-template-columns: .885fr 1.115fr; }
@@ -25,9 +45,12 @@
 }
 @container (max-width: 345px) {
   .envelope-summary .summary-balance img { inset-inline: 58% 0; width: 42%; }
+  .envelope-summary [data-allocation-warning] { padding-right: 39%; }
+  .envelope-summary [data-allocation-warning] img { inset-inline: 62% 0; width: 38%; }
+  .envelope-summary [data-allocation-warning] a { font-size: .875rem; }
 }
 @media (min-width: 481px) and (max-width: 860px) {
-  .envelope-summary .summary-balance img { height: 109%; }
+  .envelope-summary .summary-balance img:only-child { height: 109%; }
 }
 
 /* The sidebar and the compact picker use the same list of groups. */

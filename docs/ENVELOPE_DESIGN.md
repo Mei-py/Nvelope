@@ -81,7 +81,13 @@ Use a partial unique index on `(budget_id, favorite_slot) WHERE favorite_slot IS
 
 Append the first version on creation. Append one more when any of `name`, `envelope_type`, `target_amount` or `deadline` changes. Store all four values together using the current table's types and checks. Editing just appearance, description, star or archive status leaves history untouched. Keep previous versions immutable while the envelope exists.
 
-Follow the [prospective type-change rules](BUSINESS_LOGIC.md#envelope-creation-and-editing). Old transactions display the current name and retain their original classification. Propose that later funding records reference the applicable version. **Open for block 3** — decide which version applies to backdated entries, especially on a date with several changes and no entry time.
+**Backdated purchases accepted (D408).** Follow the [classification rule](BUSINESS_LOGIC.md#backdated-purchase-classification). A newly recorded purchase uses the current type of the selected envelope. Existing purchases retain their recorded classification and display the current name (D90, D93).
+
+Multiple changes on the purchase date need no special handling. If Health changed twice on June 5 and is a Reserve when the purchase is entered on June 10, all June 5 purchase times give the same Reserve classification for that new entry. The [entry form](../transactions/forms.py) keeps its date and time behavior (D281).
+
+**Storage design (D411).** Under the budget lock, bind the [expense line](DATABASE.md#purchase-relationships) to the current version of the chosen envelope. The expense and its linked top-up share that reference. Recheck stale drafts. The selected version can postdate the purchase. Preserve the creation dates of the envelope and goal. Do not look up a version by the purchase timestamp.
+
+**Correction proposal.** Preserve the saved classification through changes to amount, date, time, paying account or comment while the envelope stays the same. If the owner selects another envelope, capture its current version when saving the change. Preserve the special treatment of older classification-only purchases.
 
 ## Save protocol
 

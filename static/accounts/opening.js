@@ -53,6 +53,7 @@
   }
 
   function showAmounts(root, data) {
+    showAccountFunding(root, data.funding);
     put(root, "old-date", dateLabel(data.old_date));
     put(root, "new-date", dateLabel(data.new_date));
     put(root, "old-amount", data.old_amount);
@@ -85,7 +86,9 @@
     proposal = null;
     submit.disabled = true;
     if (dialog.open) {
-      for (const key of ["new-date", "new-amount", "after-total", "after-budget"]) {
+      dialog.querySelector("[data-gap-row]").hidden = true;
+      dialog.querySelector("[data-gap-warning]").hidden = true;
+      for (const key of ["new-date", "new-amount", "after-total", "after-budget", "after-assigned", "after-free", "after-gap"]) {
         put(dialog, key, "—");
       }
     }
@@ -185,7 +188,7 @@
         showAmounts(root, {
           old_date: data.opening_date, new_date: data.opening_date,
           old_amount: data.balance, new_amount: data.balance,
-          before: data.before, after: data.before,
+          before: data.before, after: data.before, funding: data.funding,
         });
       }
       errors({});

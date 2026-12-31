@@ -66,9 +66,25 @@ Before every server update, create a fresh database backup and identify the prev
 
 ## Envelope transition (0.3.0)
 
-Obtain approval for the working database separately from the rehearsal. Pause writes, record the current application revision and create a fresh full PostgreSQL backup outside the repository. Confirm it restores into an isolated database. Keep the application offline until verification finishes.
+D411 and D412 approve the financial structure and the [stage 3.4 upgrade plan](DATABASE.md#migration-sequence). Rehearse on isolated PostgreSQL in stage 3.5. Keep the rehearsal database separate from the working database. Do not copy rehearsal data back.
 
-1. Apply schema migrations and check for pending migrations.
-2. Follow the [per-budget rehearsal](TESTING.md#r4r6-rehearsal). Compare each inventory with the approved matches. Stop on changed or conflicting mappings. Apply each reviewed digest only to its own budget. A repeated run must report complete mappings.
-3. Compare original account, movement and expense data. Only the new columns may differ. Run `python manage.py verify_balances`. Check history, card counts and settings before reopening writes.
-4. If any step fails, keep writes paused. Restore the full backup into a clean database and use the matching prior application revision. Validate balances before switching back. Do not rely on reverse migrations. Reversal can stop after partially rolling back the migration graph, and reversing transactions 0005 is blocked for excluded purchases.
+For a separately authorized working upgrade (D394), pause writes, record the application revision and create a fresh full PostgreSQL backup outside the repository. Confirm restoration into a clean isolated database. Capture the source balances and inventory. Keep application access closed until verification finishes. The [development startup command](../Dockerfile) starts the server immediately after migrations, before category checks or activation.
+
+1. Apply only pending schema migrations and confirm that none remain. An upgrade from 0.2.0 passes through the PR #19 migration graph. A migrated installation keeps its existing tables.
+2. Follow the [per-budget rehearsal](TESTING.md#r4r6-rehearsal). Compare each inventory with the approved matches. Stop on changed, incomplete or conflicting mappings. Apply each reviewed digest only to its own budget. A repeat run must report complete mappings or an empty catalogue.
+3. Compare original financial rows with the baseline and check projected changes per budget. Run `python manage.py activate_funding --budget ID` to validate the catalogue and journals. After checking the comparison, use `python manage.py activate_funding --budget ID --apply REVISION` with that exact revision. An intervening write requires review again. Repeating activation preserves its timestamp. Existing budgets stay inaccessible to application readers and writers until activated. New budgets start at creation. Run `python manage.py verify_balances` and check history, account and envelope totals, search and settings before reopening writes.
+4. On failure before reopening, keep writes paused. Restore the verified backup into a clean database with the matching previous application revision. Validate financial rows and balances before switching back. Do not rely on reverse migrations. Reversal can stop partway through the graph and transactions 0005 blocks reversal for excluded purchases.
+
+If a fault appears after writes resume, pause writes and preserve the latest data first. Account for all changes since the backup before any restore. A direct replacement from the pre-upgrade backup would discard new operations.
+
+## Transaction revision expiry
+
+The [D401 cleanup command](../transactions/management/commands/purge_transaction_revisions.py) removes entire revision chains 30 days after deletion in batches of up to 500 transactions under each budget lock. It preserves live operations, submission keys and independent assignments. Run `python manage.py purge_transaction_revisions` in the application environment after restoring a backup and before serving traffic. The command reports a count, and repeated runs are safe.
+
+For a Linux host using Compose, the following user crontab entry checks once per hour. Set the directory to the deployment checkout. Install the schedule only when deploying the upgraded schema. Keep scheduler errors in restricted logs and monitor the exit status.
+
+```cron
+17 * * * * cd /srv/nvelope && docker compose exec -T web python manage.py purge_transaction_revisions
+```
+
+The scheduler runs outside Django. Starting a development server does not install a cron job. The recovery feature planned for 1.0 must enforce the deletion deadline even between cleanup runs.

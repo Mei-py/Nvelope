@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from budgets.models import Budget
 from budgets.selectors import get_budget
+from transactions.revisions import record_revision, snapshot
 
 from .confirmations import AccountPreview, build_preview
 from .models import Account, AccountMovement, MovementType
@@ -146,7 +147,9 @@ def delete_account(
         )
         preview.verify(confirmation)
         assert opening is not None
+        before = snapshot(budget, opening)
         opening.delete()
+        record_revision(budget, opening, before)
         account.delete()
         _finish_removal(budget, replacement)
 

@@ -19,6 +19,7 @@ from budgets.models import Budget
 from budgets.selectors import get_budget
 
 from .models import SubmissionAction, Transfer
+from .revisions import record_revision
 from .services import (
     BalancePreview,
     check_revision,
@@ -30,6 +31,7 @@ from .services import (
     saved_result_id,
     validate_posting,
 )
+from .transfer_funding import Instruction, TransferPlan, make_instruction, project_transfer
 
 
 @dataclass(frozen=True)
@@ -38,6 +40,7 @@ class TransferPreview:
     destination: BalancePreview
     total_debit: Decimal
     confirmation: str | None
+    funding: list[dict]
 
 
 @dataclass(frozen=True)
@@ -51,6 +54,7 @@ class _Draft:
     comment: str
     key: UUID
     revision: int
+    instruction: Instruction
 
     def digest(self) -> str:
         # A retry after another write must match even when the revision has changed.
@@ -64,6 +68,16 @@ class _Draft:
             self.clock.isoformat(),
             self.comment,
         ]
+        if self.instruction != Instruction():
+            value = self.instruction.envelope_amount
+            data.extend(
+                [
+                    self.instruction.fee_envelope_id,
+                    self.instruction.source_envelope_id,
+                    self.instruction.destination_envelope_id,
+                    format(value, ".2f") if value is not None else None,
+                ]
+            )
         return hashlib.sha256(json.dumps(data, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -78,28 +92,42 @@ def _draft(
     revision: int,
     fee: Decimal | str | int | None,
     comment: str,
+    fee_envelope_id: int | None,
+    source_envelope_id: int | None,
+    destination_envelope_id: int | None,
+    envelope_amount: Decimal | str | int | None,
 ) -> _Draft:
     validate_posting(
         user, submission_key, effective_date, effective_time, comment, source_id, destination_id
     )
     if source_id == destination_id:
         raise ValidationError({"destination_id": "Выберите другой счёт для зачисления."})
+    principal = positive_amount(amount)
+    charge = positive_amount(fee, "fee") if fee is not None else None
     return _Draft(
         source_id,
         destination_id,
-        positive_amount(amount),
-        positive_amount(fee, "fee") if fee is not None else None,
+        principal,
+        charge,
         effective_date,
         effective_time,
         comment,
         submission_key,
         revision,
+        make_instruction(
+            amount=principal,
+            fee=charge,
+            fee_envelope_id=fee_envelope_id,
+            source_envelope_id=source_envelope_id,
+            destination_envelope_id=destination_envelope_id,
+            envelope_amount=envelope_amount,
+        ),
     )
 
 
 def _project(
     budget: Budget, draft: _Draft, *, lock: bool
-) -> tuple[Account, Account, TransferPreview]:
+) -> tuple[Account, Account, TransferPreview, TransferPlan]:
     check_revision(budget, draft.revision)
     accounts = budget.accounts.filter(
         pk__in=(draft.source_id, draft.destination_id), archived_at__isnull=True
@@ -114,8 +142,9 @@ def _project(
     total = draft.amount + (draft.fee or Decimal(0))
     debit = project_balance(source, draft.day, today, -total, "source_id")
     credit = project_balance(destination, draft.day, today, draft.amount, "destination_id")
+    plan = project_transfer(budget, fee=draft.fee, instruction=draft.instruction)
     token = None
-    if debit.projected_balance < 0:
+    if debit.projected_balance < 0 or plan.requires_confirmation:
         data = [
             budget.owner_id,
             budget.pk,
@@ -125,9 +154,10 @@ def _project(
             draft.digest(),
             format(debit.current_balance, ".2f"),
             format(credit.current_balance, ".2f"),
+            plan.rows,
         ]
         token = Signer(salt="transactions.transfer.overdraft").signature(json.dumps(data))
-    return source, destination, TransferPreview(debit, credit, total, token)
+    return source, destination, TransferPreview(debit, credit, total, token, plan.rows), plan
 
 
 def preview_transfer(
@@ -142,6 +172,10 @@ def preview_transfer(
     revision: int,
     fee: Decimal | str | int | None = None,
     comment: str = "",
+    fee_envelope_id: int | None = None,
+    source_envelope_id: int | None = None,
+    destination_envelope_id: int | None = None,
+    envelope_amount: Decimal | str | int | None = None,
 ) -> TransferPreview:
     draft = _draft(
         user,
@@ -154,10 +188,14 @@ def preview_transfer(
         revision,
         fee,
         comment,
+        fee_envelope_id,
+        source_envelope_id,
+        destination_envelope_id,
+        envelope_amount,
     )
     budget = get_budget(user)
     try:
-        _, _, preview = _project(budget, draft, lock=False)
+        _, _, preview, _ = _project(budget, draft, lock=False)
     except (ValidationError, Http404):
         # A concurrent write can make the journal newer than the balances just read.
         check_revision(get_budget(user), revision)
@@ -180,6 +218,10 @@ def post_transfer(
     fee: Decimal | str | int | None = None,
     comment: str = "",
     confirmation: str | None = None,
+    fee_envelope_id: int | None = None,
+    source_envelope_id: int | None = None,
+    destination_envelope_id: int | None = None,
+    envelope_amount: Decimal | str | int | None = None,
 ) -> Transfer:
     draft = _draft(
         user,
@@ -192,6 +234,10 @@ def post_transfer(
         revision,
         fee,
         comment,
+        fee_envelope_id,
+        source_envelope_id,
+        destination_envelope_id,
+        envelope_amount,
     )
     budget = lock_budget(user)
     digest = draft.digest()
@@ -207,7 +253,7 @@ def post_transfer(
         except Transfer.DoesNotExist:
             raise ValidationError({"submission_key": "Сохранённая операция недоступна."}) from None
 
-    source, destination, preview = _project(budget, draft, lock=True)
+    source, destination, preview, plan = _project(budget, draft, lock=True)
     require_confirmation(
         preview.confirmation, confirmation, "Проверьте остаток и подтвердите перевод."
     )
@@ -235,5 +281,7 @@ def post_transfer(
     destination.current_balance = preview.destination.projected_balance
     for account in (source, destination):
         account.save(update_fields=["current_balance", "updated_at"])
+    plan.post(budget, transfer)
+    record_revision(budget, transfer.outgoing)
     finish_posting(budget, draft.key, SubmissionAction.TRANSFER, digest, transfer.pk)
     return transfer

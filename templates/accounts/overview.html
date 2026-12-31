@@ -4,12 +4,12 @@
 {% block styles %}
   {% include "transactions/entry_assets.html" with from_accounts=True %}
   <link rel="stylesheet" href="{% static 'accounts/opening.css' %}?v=ui-020-2">
-  <link rel="stylesheet" href="{% static 'transactions/reconciliation.css' %}?v=ui-020-2">
+  <link rel="stylesheet" href="{% static 'transactions/reconciliation.css' %}?v=funding-030-2">
   <link rel="stylesheet" href="{% static 'accounts/lifecycle.css' %}?v=ui-020-2">
-  <script defer src="{% static 'accounts/lifecycle.js' %}?v=ui-020-2"></script>
+  <script defer src="{% static 'accounts/lifecycle.js' %}?v=ui-036-1"></script>
   <script defer src="{% static 'accounts/overview.js' %}"></script>
-  <script defer src="{% static 'accounts/opening.js' %}"></script>
-  <script defer src="{% static 'transactions/reconciliation.js' %}?v=account-picker"></script>
+  <script defer src="{% static 'accounts/opening.js' %}?v=ui-036-1"></script>
+  <script defer src="{% static 'transactions/reconciliation.js' %}?v=ui-038-1"></script>
 {% endblock %}
 
 {% block heading_actions %}
@@ -41,6 +41,7 @@
           <b style="--digits: {{ total|length }}">{{ total }}</b>
         </div>
         <img class="art" src="{% static 'accounts/11-wallet.png' %}" alt="">
+        {% include "transactions/overdraft_offer.html" %}
       </div>
       <div class="summary-actions account-actions">
         <button type="button" class="btn btn-quick create-account{% if not groups %} btn-secondary{% endif %}" data-open-dialog="create-account" disabled>
@@ -109,7 +110,6 @@
                 <a class="account-history" href="{% url 'transactions' %}?account={{ account.pk }}"
                    aria-label="Операции по счёту «{{ account.name }}»">{{ account.name }}</a>
                 {% if account.is_default %}<span class="tag">По умолчанию</span>{% endif %}
-                {% if not account.include_in_budget %}<span class="tag out">Вне бюджета</span>{% endif %}
               </h4>
               <p>{% if account.bank_name %}{{ account.bank_name }} · {% endif %}{{ account.get_account_type_display }}</p>
             </div>

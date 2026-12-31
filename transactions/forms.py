@@ -1,4 +1,18 @@
+from collections.abc import Mapping
+
 from django import forms
+
+from .receipt_funding import parse_choices
+
+
+def validate_transfer_fields(data: Mapping) -> None:
+    if data.keys() & {
+        "fee_envelope_id",
+        "source_envelope_id",
+        "destination_envelope_id",
+        "envelope_amount",
+    }:
+        raise forms.ValidationError("Указания для конвертов в этой форме недоступны.")
 
 
 class PostingForm(forms.Form):
@@ -21,6 +35,11 @@ class TransferForm(PostingForm):
     fee = forms.CharField(required=False, max_length=32, empty_value=None)
     confirmation = forms.CharField(required=False, max_length=128, empty_value=None)
 
+    def clean(self) -> dict:
+        data = super().clean()
+        validate_transfer_fields(self.data)
+        return data
+
     def clean_fee(self) -> str | None:
         if not self.cleaned_data["has_fee"]:
             return None
@@ -35,6 +54,12 @@ class ExpensePreviewForm(MovementForm):
     new_envelope = forms.JSONField(required=False)
     new_subcategory = forms.JSONField(required=False)
     use_free = forms.TypedChoiceField(
+        choices=[("1", "Да"), ("0", "Нет")],
+        coerce=lambda v: v == "1",
+        required=False,
+        empty_value=False,
+    )
+    defer_coverage = forms.TypedChoiceField(
         choices=[("1", "Да"), ("0", "Нет")],
         coerce=lambda v: v == "1",
         required=False,
@@ -63,6 +88,8 @@ class ExpensePreviewForm(MovementForm):
 
 
 class ExpenseForm(ExpensePreviewForm):
+    # Only for replaying a successful submission made before envelope entry.
+    category_id = forms.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
     confirmation = forms.CharField(required=False, max_length=128, empty_value=None)
 
 
@@ -71,12 +98,25 @@ class IncomeForm(MovementForm):
 
 
 class ReconciliationPreviewForm(forms.Form):
+    releases = forms.CharField(max_length=65536, required=False)
+
+    def clean_releases(self) -> dict:
+        if hasattr(self.data, "getlist") and len(self.data.getlist("releases")) > 1:
+            raise forms.ValidationError("Проверьте выбранные конверты и суммы.")
+        return parse_choices(self.cleaned_data["releases"])
+
     account_id = forms.IntegerField(min_value=1, max_value=2**63 - 1)
     revision = forms.IntegerField(min_value=0, max_value=2**63 - 1)
     observed_balance = forms.CharField(max_length=32)
 
 
 class ReconciliationForm(ReconciliationPreviewForm):
+    confirm_overdraft = forms.TypedChoiceField(
+        choices=(("1", "Подтверждаю отрицательный остаток"),),
+        required=False,
+        coerce=lambda value: value == "1",
+        empty_value=False,
+    )
     submission_key = forms.UUIDField()
     # Only an explicit adjustment action may change the balance.
     adjust = forms.TypedChoiceField(

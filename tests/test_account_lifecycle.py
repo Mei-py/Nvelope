@@ -72,7 +72,7 @@ def archive(user, row, **fields):
 
 
 def test_last_account_round_trip_preserves_settings_and_history(owner):
-    row = add(owner, include_in_budget=False, comment="Отпуск")
+    row = add(owner, include_in_total=False, comment="Отпуск")
     original = Account.objects.values().get()
     before = snapshot(AccountMovement)
     archive(owner, row)
@@ -214,16 +214,18 @@ def test_delete_token_cannot_authorize_archive_or_survive_an_edit(owner):
 @pytest.mark.parametrize("amount", ["0.01", "-0.01"])
 def test_nonzero_balance_must_be_settled(owner, amount):
     row = add(owner)
+    add(owner, "Запасной", amount=1)
     post_reconciliation(
         owner,
         account_id=row.pk,
-        revision=1,
+        revision=revision(owner),
+        confirm_overdraft=amount.startswith("-"),
         observed_balance=amount,
         adjust=True,
         submission_key=uuid4(),
     )
     with pytest.raises(ValidationError) as error:
-        preview_account_archive(owner, row.pk, revision=2)
+        preview_account_archive(owner, row.pk, revision=revision(owner))
     assert "current_balance" in error.value.message_dict
 
 

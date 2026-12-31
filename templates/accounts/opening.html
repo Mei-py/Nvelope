@@ -35,17 +35,7 @@
           </div>
         </div>
       </div>
-      <table class="opening-comparison account-comparison">
-        <thead>
-          <tr><th scope="col">Что изменится</th><th scope="col">Было</th><th scope="col">Станет</th></tr>
-        </thead>
-        <tbody>
-          <tr><th scope="row">Дата начального остатка</th><td data-old-date></td><td data-new-date></td></tr>
-          <tr><th scope="row">Начальный остаток</th><td data-old-amount></td><td data-new-amount></td></tr>
-          <tr><th scope="row">Всего на счетах</th><td data-before-total></td><td data-after-total></td></tr>
-          <tr><th scope="row">Средства в бюджете</th><td data-before-budget></td><td data-after-budget></td></tr>
-        </tbody>
-      </table>
+      {% include "accounts/opening_funding.html" only %}
       <div class="opening-notice">
         <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7h.01"/></svg>
         <p>Изменится только первая запись по счёту. Новая операция не появится. Разница не считается доходом или расходом.</p>
@@ -78,17 +68,7 @@
           <strong data-opening-balance></strong>
         </div>
       </div>
-      <table class="opening-comparison account-comparison">
-        <thead>
-          <tr><th scope="col">Что изменится</th><th scope="col">Было</th><th scope="col">Станет</th></tr>
-        </thead>
-        <tbody>
-          <tr><th scope="row">Дата начального остатка</th><td data-old-date></td><td data-new-date></td></tr>
-          <tr><th scope="row">Начальный остаток</th><td data-old-amount></td><td data-new-amount></td></tr>
-          <tr><th scope="row">Всего на счетах</th><td data-before-total></td><td data-after-total></td></tr>
-          <tr><th scope="row">Средства в бюджете</th><td data-before-budget></td><td data-after-budget></td></tr>
-        </tbody>
-      </table>
+      {% include "accounts/opening_funding.html" only %}
       <p class="opening-hint">Разница не считается доходом или расходом.</p>
     </div>
     <div class="modal-footer confirm-actions">

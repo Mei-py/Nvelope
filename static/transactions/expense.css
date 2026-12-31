@@ -20,8 +20,8 @@
 .movement-settings { grid-template-columns: 184px 136px 1fr; min-height: 0; align-content: start; }
 .movement-settings :is(.expense-comment, .errorlist) { grid-column: 1 / -1; }
 .expense label { font-size: .875rem; font-weight: 700; line-height: 1.5; }
-.expense input { appearance: none; }
-.expense :is(input, select) {
+.expense input:where(:not([type=radio])) { appearance: none; }
+.expense :is(input, select):where(:not([type=radio])) {
   color: inherit;
   font: 650 16px/1.35 var(--font-ui);
   min-height: 0;
@@ -266,23 +266,15 @@
   background: color-mix(in srgb, var(--warning) 6%, var(--surface));
   border-color: color-mix(in srgb, var(--warning) 45%, var(--surface));
 }
-.funding-row, .expense-funding [data-use-free] {
+.funding-row, .coverage-pick {
   display: flex;
   align-items: center;
-  gap: var(--action-gap);
+  flex-wrap: wrap;
+  gap: 0 var(--form-gap);
 }
-.funding-row { flex-wrap: wrap; justify-content: space-between; }
+.funding-row { justify-content: space-between; }
 .funding-row b { color: var(--primary); font-weight: 800; }
 .funding-warning .funding-row b { color: var(--warning); }
-.expense-funding [data-use-free] { min-height: var(--control-height); cursor: pointer; }
-.expense-funding input[type=checkbox] {
-  appearance: auto;
-  width: 20px;
-  height: 20px;
-  flex: none;
-  accent-color: var(--primary);
-  margin: 0;
-}
 .expense-account .expense-field { padding-left: 10px; position: relative; }
 .expense-account .expense-icon { width: 30px; height: 30px; border-radius: 9px; }
 .expense-account select { font-weight: 750; cursor: pointer; text-overflow: ellipsis; }
@@ -310,8 +302,10 @@
 .expense-balances span { font-size: 13px; font-weight: 650; color: var(--muted); }
 .expense-balances strong { font-size: 19px; letter-spacing: -.025em; }
 .expense-balances [data-projected] { font-weight: 800; font-size: 21px; }
+#expense-form .expense-preview h3 { overflow-wrap: anywhere; }
+#expense-form .expense-balances [data-projected]:not(.negative) { color: var(--primary); }
 .expense-balances svg { margin-top: 17px; width: 22px; height: 22px; color: var(--primary); }
-.expense-warning p { width: 100%; }
+.expense-warning p { width: 100%; overflow-wrap: anywhere; }
 .expense-warning button { flex: auto; }
 .expense .negative, .expense [role=alert] { color: var(--expense); }
 .expense-warning [role=alert] { color: var(--warning); }

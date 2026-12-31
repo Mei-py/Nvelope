@@ -1,6 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
+from uuid import uuid4
 
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxLengthValidator, RegexValidator
@@ -133,6 +134,8 @@ class Account(TimestampedModel):
 
 class AccountMovement(TimestampedModel):
     account = models.ForeignKey(Account, on_delete=models.PROTECT, related_name="movements")
+    # A transfer’s outgoing movement identifies the whole operation across corrections.
+    transaction_uuid = models.UUIDField(default=uuid4, unique=True, editable=False)
     movement_type = models.CharField(max_length=32, choices=MovementType)
     amount = models.DecimalField(max_digits=12, decimal_places=2)
     effective_date = models.DateField()

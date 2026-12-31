@@ -6,6 +6,7 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 from playwright.sync_api import expect, sync_playwright
+from test_transfer_funding import account, assign
 
 from access.models import UserPreferences
 from access.services import create_user
@@ -78,6 +79,53 @@ def open_transfer(page, source):
     expect(fee).to_be_disabled()
     expect(fee).to_have_attribute("placeholder", "0")
     return dialog
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [320, 1366])
+def test_transfer_funding_preview_and_cancellation(owner, visit, allocate, theme, width):
+    source = account(owner, "Карта", 50000)
+    destination = account(owner, "Вклад", 0, "savings")
+    assign(owner, allocate, "Отпуск", "savings", 20000)
+    UserPreferences.objects.update_or_create(user=owner, defaults={"theme": theme})
+    with visit("transactions") as page:
+        page.set_viewport_size({"width": width, "height": 620})
+        dialog = open_transfer(page, source)
+        dialog.locator("[name=amount]").fill("20000")
+        rows = dialog.locator("[data-transfer-funding] tr")
+        free = rows.filter(has_text="Не распределено")
+        expect(free.locator("[data-after]")).to_have_text("30 000 ₽")
+        dialog.locator("[name=has_fee]").check()
+        dialog.locator("[name=fee]").fill("100")
+        expect(free.locator("[data-after]")).to_have_text("29 900 ₽")
+        expect(free.locator("[data-before]")).to_have_text("30 000 ₽")
+        page.evaluate("document.fonts.ready")
+        assert dialog.locator(".modal-body").evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        dialog.locator("[type=submit]").click()
+        row = page.locator("[data-row][data-kind=transfer]")
+        expect(row).to_contain_text("Комиссия")
+        row.click()
+        editor = page.locator("#operation-detail")
+        editor.locator("[name=fee]").fill("50")
+        editor.get_by_role("button", name="Сохранить", exact=True).click()
+        impact = editor.locator("tbody tr").filter(has_text="Не распределено")
+        expect(impact.locator("td").last).to_have_text("29 950 ₽")
+        page.keyboard.press("Escape")
+        expect(editor.locator("[name=fee]")).to_have_value("50")
+        editor.locator("[data-delete]").click()
+        expect(impact.locator("td").last).to_have_text("30 000 ₽")
+        expect(impact.locator("td").first).to_have_text("29 900 ₽")
+        editor.locator("[data-cancel-edit]").press("Enter")
+        expect(editor.locator("[data-delete]")).to_be_visible()
+        editor.locator("[data-delete]").click()
+        expect(impact.locator("td").last).to_have_text("30 000 ₽")
+        editor.locator("[type=submit]").click()
+        expect(editor).to_be_hidden()
+        expect(row).to_have_count(0)
+    assert not Transfer.objects.exists()
+    source.refresh_from_db()
+    destination.refresh_from_db()
+    assert (source.current_balance, destination.current_balance) == (50000, 0)
 
 
 @pytest.mark.parametrize("mobile", [False, True])
@@ -335,7 +383,45 @@ def test_operations_cancel_then_confirm_overdraft(owner, visit):
         dialog.locator("[data-confirm]").click()
         expect(page.locator(".toast [role=status]")).to_have_text("Перевод сохранён")
         expect(page.locator("[data-row][data-kind=transfer]")).to_contain_text("Комиссия")
+        offer = page.locator(".summary-balance [data-overdraft-offer]")
+        expect(offer).to_be_visible()
+        page.evaluate("document.fonts.ready")
+        assert offer.evaluate("el => el.scrollWidth <= el.clientWidth && !el.matches('.card')")
+        offer.get_by_role("button", name="Позже").click()
+        expect(offer).to_be_hidden()
     assert Transfer.objects.get().outgoing.account.current_balance == -100
+
+
+def test_missing_income_restores_swapped_transfer_with_fee(owner, visit):
+    destination, source = accounts(owner)
+    with visit("index", mobile=True) as page:
+        dialog = open_transfer(page, destination)
+        dialog.locator("[data-swap]").click()
+        dialog.locator("[name=amount]").fill("8000")
+        dialog.locator("[name=has_fee]").check()
+        dialog.locator("[name=fee]").fill("100")
+        dialog.locator("[type=submit]").click()
+        dialog.get_by_role("button", name="Добавить доход").click()
+        income = page.locator("#income-dialog")
+        expect(income.locator("[name=account_id]")).to_have_value(str(source.pk))
+        income.locator("[name=amount]").fill("150")
+        income.locator("[name=effective_time]").fill("10:30")
+        income.locator("[type=submit]").click()
+        expect(income).to_be_hidden()
+        expect(dialog).to_be_visible()
+        expect(dialog.locator("[name=source_id]")).to_have_value(str(source.pk))
+        expect(dialog.locator("[name=destination_id]")).to_have_value(str(destination.pk))
+        expect(dialog.locator("[name=fee]")).to_have_value("100")
+        expect(dialog.locator("[data-source] [data-projected]")).to_have_text("50 ₽")
+        expect(dialog.locator("[data-confirm]")).to_be_hidden()
+        dialog.locator("[type=submit]").click()
+        expect(page.locator(".toast [role=status]")).to_have_text("Перевод сохранён")
+        expect(page.locator("[data-overdraft-offer]")).to_be_hidden()
+    transfer = Transfer.objects.get()
+    assert transfer.outgoing.account.current_balance == 50
+    assert transfer.incoming.account.current_balance == 53000
+    assert transfer.fee.amount == -100
+    assert source.movements.get(movement_type="income").amount == 150
 
 
 def test_home_transfer_preserves_month_and_shows_fee_once(owner, visit):
@@ -428,7 +514,7 @@ def test_small_phone_keyboard_and_fee_errors(owner, visit):
         expect(row.locator("[data-current]")).to_have_text("98 000 ₽")
         projected = row.locator("[data-projected]")
         expect(projected).to_have_text("108 000,25 ₽")
-        expect(dialog.get_by_role("columnheader", name="Счёт")).to_be_visible()
+        expect(dialog.get_by_role("columnheader", name="Итоги")).to_be_visible()
         assert dialog.locator(".transfer-preview table").evaluate(
             """table => {
                 const headers = [...table.tHead.rows[0].cells];

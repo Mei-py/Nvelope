@@ -37,8 +37,7 @@ def account_totals(accounts: Iterable[Account]) -> AccountTotals:
             continue
         if account.include_in_total:
             total += account.current_balance
-        if account.include_in_budget:
-            eligible += account.current_balance
+        eligible += account.current_balance
     return AccountTotals(total, eligible)
 
 

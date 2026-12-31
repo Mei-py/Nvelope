@@ -1,3 +1,4 @@
+import json
 from datetime import date, time
 from decimal import Decimal
 from uuid import uuid4
@@ -10,12 +11,16 @@ from django.db.migrations.exceptions import IrreversibleError
 from django.db.migrations.executor import MigrationExecutor
 from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
+from test_standalone_funding import envelope
 
 from access.services import create_user
 from accounts.lifecycle import archive_account, preview_account_archive
 from accounts.models import AccountMovement
 from accounts.services import create_account, new_creation_key
 from categories.models import SpendingType
+from envelopes.funding import balance, position
+from envelopes.models import FundingEvent
 from transactions.history import transaction_history
 from transactions.models import ExpenseLine, Transfer
 from transactions.reconciliation import post_reconciliation
@@ -112,6 +117,7 @@ def apply_change(client, row, data, *, overdraft=False, reconcile=None):
     assert response.status_code == 200, response.content
     assert response.json()["saved"]
     assert response.json()["revision"] == data["revision"] + 1
+    assert bool(response.json().get("reconcile_accounts")) is overdraft
     return confirmed
 
 
@@ -208,11 +214,17 @@ def test_transfer_replaces_both_accounts_and_optional_fee_atomically(client, own
     outgoing = transfer.outgoing
     data = edit(owner, payer, 400, destination_id=recipient.pk, fee=fee or "")
     result = preview(client, outgoing, data)
-    assert {item["id"]: Decimal(item["after"]) for item in result["balances"]} == {
+    assert {item["id"]: Decimal(item["after"]) for item in result["balances"] if "id" in item} == {
         source.pk: 1000,
         target.pk: 1000,
         payer.pk: 600 - fee,
         recipient.pk: 1400,
+    }
+    assert {
+        item["name"]: Decimal(item["after"]) for item in result["balances"] if "id" not in item
+    } == {
+        "Средства в бюджете": 4000 - fee,
+        "Не распределено": 4000 - fee,
     }
     assert balances(owner) == [800 - (old_fee or 0), 1200, 1000, 1000]
     apply_change(client, outgoing, data)
@@ -243,6 +255,62 @@ def test_uncovered_income_cannot_be_deleted_and_negative_edit_needs_consent(clie
     data = edit(owner, other if move else card, 500 if move else 300)
     apply_change(client, income, data, overdraft=True)
     assert balances(owner) == ([-450, 500] if move else [-150, 0])
+
+
+def test_adjustment_replaces_only_its_own_release(client, owner, allocate):
+    card = account(owner)
+    env = owner.budget.envelopes.get(pk=envelope(owner, "Продукты"))
+    allocate(env, 800)
+    check = post_reconciliation(
+        owner,
+        account_id=card.pk,
+        observed_balance=500,
+        revision=revision(owner),
+        submission_key=uuid4(),
+        adjust=True,
+        releases={env.pk: Decimal("300")},
+    )
+    row = check.adjustment
+    event = FundingEvent.objects.get(movement=row)
+    data = dict(action="edit", revision=revision(owner), amount="-500", comment="Сверка")
+    apply_change(client, row, data)
+    assert FundingEvent.objects.get(movement=row).pk == event.pk
+    change = data | dict(revision=revision(owner), amount="-400")
+    pending = preview(client, row, change)
+    assert not pending["receipt_funding"]["ready"]
+    assert (
+        client.post(url(row), change | {"confirmation": pending["confirmation"]}).status_code == 400
+    )
+    assert balance(env) == 500
+    apply_change(client, row, change | {"receipt_amounts": json.dumps({env.pk: "200"})})
+    assert balance(env) == 600
+    assert position(owner.budget).free == 0
+    assert FundingEvent.objects.filter(movement=row).count() == 1
+    assert "mismatches=0" in call_command("verify_balances")
+    apply_change(client, row, delete(owner))
+    assert balance(env) == 800
+    assert position(owner.budget).free == 200
+    assert not FundingEvent.objects.filter(movement_id=row.pk).exists()
+    check.refresh_from_db()
+    assert check.voided_at and check.adjustment_id is None
+
+
+def test_positive_adjustment_requires_available_money_to_undo(client, owner, allocate):
+    card = account(owner)
+    row = post_reconciliation(
+        owner,
+        account_id=card.pk,
+        observed_balance=1500,
+        revision=revision(owner),
+        submission_key=uuid4(),
+        adjust=True,
+    ).adjustment
+    env = owner.budget.envelopes.get(pk=envelope(owner, "Резерв"))
+    allocate(env, 1400)
+    apply_change(client, row, dict(action="edit", revision=revision(owner), amount="450"))
+    assert client.post(url(row), delete(owner)).status_code == 400
+    assert balance(env) == 1400
+    assert position(owner.budget).free == 50
 
 
 def test_adjustment_changes_keep_original_review_and_do_not_affect_income(client, owner):
@@ -470,7 +538,62 @@ def test_mapping_requires_current_report_and_preserves_history(owner):
         call_command("map_expense_categories", budget=other.budget.pk)
 
 
-def test_correction_uses_current_eligibility(client, owner):
+def test_correcting_a_separately_covered_purchase_restores_its_envelope(client, owner, allocate):
+    from envelopes import funding
+    from envelopes.models import FundingEvent
+    from envelopes.services import EnvelopeDraft, create_envelope
+
+    card = account(owner, opening=10000)
+    budget = owner.budget
+    vacation, groceries = [
+        create_envelope(
+            owner,
+            revision=revision(owner),
+            draft=EnvelopeDraft(name=name, envelope_type=kind, icon_id="food-cart", color_id="17"),
+        )
+        for name, kind in [("Отпуск", "reserve"), ("Продукты", "everyday")]
+    ]
+    # D406 leaves a previous assignment intact after cash drops to 10,000.
+    allocate(vacation, 30000, day=DAY)
+    expense = post_expense(
+        owner,
+        account_id=card.pk,
+        envelope_id=groceries.pk,
+        defer_coverage=True,
+        **entry(owner, 1500),
+    )
+    assert funding.position(budget).gap == 21500
+    assert funding.balance(groceries) == -1500
+    with transaction.atomic():
+        budget.revision = revision(owner) + 1
+        budget.save(update_fields=["revision"])
+        coverage = FundingEvent.objects.create(
+            budget=budget,
+            kind=FundingEvent.Kind.REALLOCATION,
+            budget_revision=budget.revision,
+            effective_date=DAY,
+            effective_time=time(13),
+        )
+        coverage.entries.create(envelope=vacation, amount=-1500)
+        coverage.entries.create(envelope=groceries, amount=1500)
+    assert funding.balance(groceries) == 0
+    assert funding.position(budget).gap == 20000
+    assert balances(owner) == [8500]
+    apply_change(client, expense, edit(owner, card, 1000))
+    assert balances(owner) == [9000]
+    assert funding.balance(groceries) == 500
+    assert funding.balance(vacation) == 28500
+    assert dict(coverage.entries.values_list("envelope_id", "amount")) == {
+        vacation.pk: -1500,
+        groceries.pk: 1500,
+    }
+    assert funding.position(budget).gap == 20000
+    assert funding.free_funds(budget) == 0
+    assert card.movements.count() == 2
+    assert transaction_history(owner, DAY, DAY).totals.spending == 1000
+
+
+def test_deleting_funded_purchase_ignores_legacy_account_flag(client, owner):
     from envelopes.funding import free_funds
     from envelopes.services import EnvelopeDraft, create_envelope
 
@@ -486,9 +609,14 @@ def test_correction_uses_current_eligibility(client, owner):
         owner, account_id=card.pk, envelope_id=env.pk, use_free=True, **entry(owner, 100)
     )
     type(card).objects.filter(pk=card.pk).update(include_in_budget=False)
-    assert len(preview(client, expense, delete(owner))["balances"]) == 1
+    change = preview(client, expense, delete(owner))
+    assert {item["name"]: Decimal(item["after"]) for item in change["balances"]} == {
+        card.name: 1000,
+        "Свободно": 1000,
+    }
     apply_change(client, expense, delete(owner))
-    assert free_funds(owner.budget) == 0
+    assert free_funds(owner.budget) == 1000
+    assert not env.entries.exists()
 
 
 def test_income_edit_protects_allocations(client, owner, allocate):
@@ -504,31 +632,69 @@ def test_income_edit_protects_allocations(client, owner, allocate):
         ),
     )
     allocate(env, 900, day=DAY)
-    assert client.post(url(income), edit(owner, card, "899.99")).status_code == 400
+    data = edit(owner, card, "899.99")
+    response = client.post(url(income), data)
+    assert response.status_code == 200
+    result = response.json()
+    assert result["receipt_funding"]["limit"] == "0.01"
+    assert result["receipt_funding"]["ready"] is False
+    assert (
+        client.post(
+            url(income), data | {"confirmation": result["confirmation"] or "invalid"}
+        ).status_code
+        == 400
+    )
+    assert balances(owner) == [1000]
     apply_change(client, income, edit(owner, card, 900))
 
 
-def test_rollback_preserves_excluded_purchase(owner):
-    from envelopes.services import EnvelopeDraft, create_envelope
+def test_rollback_and_edit_preserve_excluded_purchase(client, owner):
+    from migration_helpers import legacy_accounts
 
-    card = account(owner)
-    card.include_in_budget = False
-    card.save(update_fields=["include_in_budget"])
-    env = create_envelope(
-        owner,
-        revision=revision(owner),
-        draft=EnvelopeDraft(
-            name="Продукты", envelope_type="everyday", icon_id="food-cart", color_id="17"
-        ),
-    )
-    expense = post_expense(owner, account_id=card.pk, envelope_id=env.pk, **entry(owner, 100))
+    from envelopes.funding import free_funds
+
     executor = MigrationExecutor(connection)
+    latest = executor.loader.graph.leaf_nodes()
     try:
-        with pytest.raises(IrreversibleError, match="eligibility snapshots"):
-            executor.migrate([("transactions", "0003_reconciliation")])
+        apps = executor.migrate([("transactions", "0005_expenseline_outside_budget")]).apps
+        budget, (card,) = legacy_accounts(apps, (1000,), budget_id=owner.budget.pk)
+        card.include_in_budget = False
+        card.current_balance = 900
+        card.save(update_fields=["include_in_budget", "current_balance"])
+        budget.revision = 3
+        budget.save(update_fields=["revision"])
+        env = apps.get_model("envelopes", "Envelope").objects.create(
+            budget=budget,
+            name="Продукты",
+            envelope_type="everyday",
+            icon_id="food-cart",
+            color_id="17",
+        )
+        apps.get_model("envelopes", "EnvelopeVersion").objects.create(
+            envelope=env,
+            created_at=timezone.now(),
+            effective_date=DAY,
+            budget_revision=2,
+            name=env.name,
+            envelope_type=env.envelope_type,
+        )
+        purchase = card.movements.create(
+            movement_type="expense", amount=-100, effective_date=DAY, effective_time=time(10)
+        )
+        apps.get_model("transactions", "ExpenseLine").objects.create(
+            movement=purchase, envelope=env, amount=100, outside_budget=True
+        )
+        with pytest.raises(IrreversibleError, match="eligibility snapshots"), transaction.atomic():
+            MigrationExecutor(connection).migrate([("transactions", "0003_reconciliation")])
     finally:
-        MigrationExecutor(connection).migrate(executor.loader.graph.leaf_nodes())
+        MigrationExecutor(connection).migrate(latest)
+    expense = AccountMovement.objects.get(pk=purchase.pk)
+    assert expense.expense_lines.get().outside_budget
+    assert free_funds(owner.budget) == 900
+    apply_change(client, expense, edit(owner, card, 75))
     line = expense.expense_lines.get()
-    assert line.outside_budget
+    assert line.outside_budget and line.envelope_id == env.pk and line.amount == 75
     assert not line.funding_events.exists()
+    assert balances(owner) == [925]
+    assert free_funds(owner.budget) == 925
     call_command("verify_balances")

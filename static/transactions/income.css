@@ -1,3 +1,9 @@
 .income .expense-amount .expense-field { color: var(--income); }
-.income .income-excluded { color: var(--muted); }
 .income [data-without-source] { width: 100%; }
+.income .funding-row {
+  width: 100%;
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
+.income .funding-row[hidden] { display: none; }
+.income [data-income-gap] b { color: var(--warning); }

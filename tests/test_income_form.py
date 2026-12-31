@@ -98,6 +98,9 @@ def test_preview_then_save_without_source_and_retry(client, account, receipt):
     preview = client.post(reverse("income_preview"), receipt).json()
     assert preview["current_balance"] == "15000.00"
     assert preview["projected_balance"] == "65000.55"
+    assert preview["free_before"] == "15000.00"
+    assert preview["free_after"] == "65000.55"
+    assert preview["gap_before"] == preview["gap_after"] == "0.00"
     assert account.movements.count() == 1 and not account.budget.submissions.exists()
     url = reverse("income")
     saved = client.post(url, receipt)
@@ -204,6 +207,28 @@ def select_style(dialog):
 
 
 @pytest.mark.browser
+def test_income_preview_covers_gap_before_adding_free_cash(open_income, account, allocate):
+    from test_standalone_funding import envelope
+
+    user = account.budget.owner
+    vacation = envelope(user, "Отпуск", "savings")
+    allocate(account.budget.envelopes.get(pk=vacation), 20000)
+    with open_income(mobile=True) as (page, dialog):
+        amount = dialog.locator("[name=amount]")
+        amount.fill("2000")
+        expect(dialog.locator("[data-gap-before]")).to_have_text("5 000 ₽")
+        expect(dialog.locator("[data-gap-after]")).to_have_text("3 000 ₽")
+        amount.fill("7000")
+        expect(dialog.locator("[data-free-after]")).to_have_text("2 000 ₽")
+        expect(dialog.locator("[data-gap-after]")).to_have_text("0 ₽")
+        page.evaluate("document.fonts.ready")
+        assert dialog.locator(".modal-body").evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        amount.fill("")
+        expect(dialog.locator("[data-income-free]")).to_be_hidden()
+        expect(dialog.locator("[data-income-gap]")).to_be_hidden()
+
+
+@pytest.mark.browser
 def test_income_settings_keep_fields_still_without_transient_scroll(open_income, account):
     with open_income() as (page, dialog):
         page.set_viewport_size({"width": 1366, "height": 960})
@@ -298,7 +323,7 @@ def test_mobile_optional_source_and_lost_response(open_income, account):
     for i in range(7):
         source(account, f"Выплата {i}")
     with open_income(mobile=True) as (page, dialog):
-        expect(dialog.locator(".income-excluded")).to_be_visible()
+        expect(dialog.locator(".income-excluded")).to_have_count(0)
         shortcuts = dialog.locator(".expense-tiles button")
         expect(shortcuts).to_have_count(3)
         amount = dialog.locator(".expense-amount .expense-field").bounding_box()

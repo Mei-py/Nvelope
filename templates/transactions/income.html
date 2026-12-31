@@ -14,7 +14,6 @@
       <button type="button" class="btn btn-secondary" data-create="account" hidden>Создать первый счёт</button>
       <a class="btn btn-secondary" href="{% url 'account_archive' %}" target="_blank" rel="noopener"
          data-restore-account hidden>Восстановить счёт ↗</a>
-      <p class="income-excluded" hidden>Доход будет учтён в статистике, но не будет доступен для распределения по конвертам.</p>
       {% include "transactions/movement_settings.html" with kind="income" date_label="Дата дохода" time_label="Время дохода" only %}
       <div class="expense-preview" aria-live="polite">
         <h3>После поступления</h3>
@@ -22,6 +21,14 @@
           <div><span>Сейчас</span><strong data-current>—</strong></div>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
           <div><span>Будет</span><strong data-projected>—</strong></div>
+        </div>
+        <div class="funding-row" data-income-free hidden>
+          <span>Не распределено</span>
+          <b><span data-free-before></span> → <span data-free-after></span></b>
+        </div>
+        <div class="funding-row" data-income-gap hidden>
+          <span>Не хватает в бюджете</span>
+          <b><span data-gap-before></span> → <span data-gap-after></span></b>
         </div>
       </div>
       <p id="income-error" role="alert" tabindex="-1" hidden></p>

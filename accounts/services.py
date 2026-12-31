@@ -16,6 +16,7 @@ from django.utils import timezone
 from budgets.models import Budget
 from budgets.selectors import get_budget
 from shared.names import normalize_name, normalized_name
+from transactions.revisions import record_revision, snapshot
 
 from .confirmations import AccountPreview, build_preview
 from .models import Account, AccountMovement, AccountType, MovementType
@@ -39,7 +40,7 @@ def new_creation_key() -> UUID:
 def _lock_budget(user: User | AnonymousUser) -> Budget:
     try:
         return Budget.objects.select_for_update(of=("self",)).get(
-            owner_id=user.pk, owner__is_active=True
+            owner_id=user.pk, owner__is_active=True, free_funds_started_at__isnull=False
         )
     except Budget.DoesNotExist:
         raise PermissionDenied from None
@@ -151,9 +152,10 @@ def _creation_digest(account: Account, amount: Decimal, day: date) -> str:
 
 
 def _post_opening(account: Account, amount: Decimal, day: date) -> None:
-    AccountMovement.objects.create(
+    opening = AccountMovement.objects.create(
         account=account, movement_type=MovementType.OPENING, amount=amount, effective_date=day
     )
+    record_revision(account.budget, opening)
     account.current_balance = amount
     account.save(update_fields=["current_balance", "updated_at"])
 
@@ -180,6 +182,8 @@ def _create_locked(account: Account, amount: Decimal, day: date, revision: int) 
     elif not active.exists():
         account.is_default = True
 
+    # Preserve the original digest for retries. The legacy column has no effect on funding.
+    account.include_in_budget = True
     account.save(force_insert=True)
     _post_opening(account, amount, day)
     _finish_change(budget)
@@ -222,6 +226,7 @@ def create_account(
     if include_in_total is None:
         include_in_total = True
     if include_in_budget is None:
+        # Match pre-upgrade creation keys. _create_locked always enables new accounts.
         include_in_budget = account_type != AccountType.SAVINGS
     for field, flag in {
         "include_in_total": include_in_total,
@@ -251,7 +256,7 @@ def create_account(
 
 
 _TEXT_FIELDS = {"name", "bank_name", "comment", "account_type", "icon_id", "color_id"}
-_INCLUSION = {"include_in_total", "include_in_budget"}
+_INCLUSION = {"include_in_total"}
 
 
 def _active_accounts(
@@ -409,7 +414,6 @@ def _prepare_opening(
         proposal={
             "movement": opening.pk,
             "total": account.include_in_total,
-            "budget": account.include_in_budget,
         },
         old_date=opening.effective_date,
         new_date=opening_date,
@@ -450,9 +454,11 @@ def correct_opening(
         )
         preview.verify(confirmation)
         if opening.amount != account.current_balance or opening.effective_date != opening_date:
+            before = snapshot(budget, opening)
             opening.amount = account.current_balance
             opening.effective_date = opening_date
             opening.save(update_fields=["amount", "effective_date", "updated_at"])
+            record_revision(budget, opening, before)
             account.save(update_fields=["current_balance", "updated_at"])
             _finish_change(budget)
         return account

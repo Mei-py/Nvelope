@@ -60,13 +60,14 @@ def test_signed_totals_are_scoped_to_the_current_owner(client):
     debt = add(owner, "debit", "Овердрафт", 0, include_in_total=False)
     # Simulate a later overdraft. Opening balances cannot be negative.
     Account.objects.filter(pk=debt.pk).update(current_balance="-20.05")
-    add(owner, "debit", "Резерв", "10.50", include_in_budget=False)
+    reserve = add(owner, "debit", "Резерв", "10.50")
+    Account.objects.filter(pk=reserve.pk).update(include_in_budget=False)
 
     client.force_login(owner)
     response = client.get(reverse("accounts"), {"budget_id": other.budget.pk})
     text = page_text(response.content.decode())
     assert "Всего на счетах 110,60 ₽" in text
-    assert "Средства в бюджете 80,05 ₽" in text
+    assert "Средства в бюджете 90,55 ₽" in text
     assert "Дебетовые 3 90,55 ₽" in text
     assert "-20,05 ₽" in text
     assert "Чужая карта" not in text
@@ -88,11 +89,11 @@ def test_page_groups_active_cards_and_escapes_user_text(client):
     assert "Банк &lt;i&gt;Тест&lt;/i&gt;" in html
     text = page_text(html)
     assert "Всего на счетах 205 000 ₽" in text
-    assert "Средства в бюджете 165 000 ₽" in text
+    assert "Средства в бюджете 205 000 ₽" in text
     assert "Дебетовые 2 53 000,50 ₽" in text
     assert "45 000,50 ₽" in text
     assert "По умолчанию" in text
-    assert "Вне бюджета" in text
+    assert "Вне бюджета" not in text
     assert "Архив (1)" in text
     assert "Старый счёт" not in text
     assert "Создать первый счёт" not in text

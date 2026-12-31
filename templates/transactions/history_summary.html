@@ -20,6 +20,7 @@
         <h2>Разница</h2>
         <strong data-difference style="--digits: {{ history.totals.difference|rub|length|add:1 }}"{% if history.totals.difference < 0 %} class="history-negative"{% endif %}>{% if history.totals.difference > 0 %}+{% endif %}{{ history.totals.difference|rub }}</strong>
       </div>
+      {% include "transactions/overdraft_offer.html" %}
     </div>
     <div class="summary-actions">
       {% include "transactions/quick_actions.html" %}

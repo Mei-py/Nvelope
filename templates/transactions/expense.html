@@ -38,27 +38,32 @@
         </div>
       </section>
       <section class="expense-funding" data-funding aria-live="polite" hidden>
-        <div class="funding-row" data-available><span></span><b></b></div>
-        <div class="funding-row" data-needed><span></span><b></b></div>
-        <label data-use-free hidden>
-          <input type="checkbox" name="use_free" value="1">
-          <span>Взять <b data-free-amount></b> из свободных</span>
-        </label>
-        <small data-funding-hint></small>
+        <div class="funding-row" data-needed><span></span><b data-free-amount></b></div>
+        <small data-available>Свободно <span></span></small>
+        <div class="coverage-pick" role="radiogroup" aria-label="Когда покрыть нехватку" hidden>
+          <label class="choice">
+            <input type="radio" name="coverage" value="now" data-use-free>
+            Покрыть сейчас
+          </label>
+          <label class="choice">
+            <input type="radio" name="coverage" value="later" data-defer-coverage>
+            Записать и покрыть позже
+          </label>
+        </div>
+        <small data-funding-hint hidden></small>
         <a class="btn btn-secondary" data-review-funds href="{% url 'envelopes' %}" target="_blank" rel="noopener" hidden>К конвертам ↗</a>
       </section>
       <button type="button" class="btn btn-secondary" data-create="account" hidden>Создать первый счёт</button>
       <a class="btn btn-secondary" href="{% url 'account_archive' %}" target="_blank" rel="noopener"
          data-restore-account hidden>Восстановить счёт ↗</a>
       {% include "transactions/movement_settings.html" with kind="expense" date_label="Дата расхода" time_label="Время расхода" only %}
-      <div class="expense-preview" aria-live="polite">
+      <div class="expense-preview" aria-live="polite" hidden>
         <h3>После покупки</h3>
         <div class="expense-balances">
           <div><span>Сейчас</span><strong data-current>—</strong></div>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
           <div><span>Будет</span><strong data-projected>—</strong></div>
         </div>
-        <div class="expense-funding funding-row" data-envelope-after hidden><span></span><b></b></div>
       </div>
       <p id="expense-error" role="alert" tabindex="-1" hidden></p>
       <div class="expense-warning" hidden>

@@ -56,6 +56,14 @@ def test_server_keys_are_independent_uuid4():
     assert first.version == second.version == 4
 
 
+def test_savings_retry_preserves_original_digest_default(owner):
+    data = proposal(account_type="savings")
+    row = create_account(owner, **data, include_in_budget=False)
+    assert create_account(owner, **data).pk == row.pk
+    assert row.include_in_budget and row.movements.count() == 1
+    assert_budget(owner, 1, 1)
+
+
 @pytest.mark.parametrize("kind", ["cash", "debit", "other", "savings"])
 @pytest.mark.parametrize("amount", ["0", "0.01", "9999999999.99"])
 def test_first_account_posts_exact_opening(owner, kind, amount):
@@ -68,10 +76,19 @@ def test_first_account_posts_exact_opening(owner, kind, amount):
     assert (row.icon_id, row.color_id) == ("home-house", "01")
     assert row.bank_name == row.comment == ""
     assert row.is_default and row.include_in_total
-    assert row.include_in_budget == (kind != "savings")
+    assert row.include_in_budget
     assert row.current_balance == Decimal(amount)
     assert row.movements.get().effective_date == data["opening_date"]
     assert row.creation_key == data["creation_key"]
+    assert_budget(owner, 1, 1)
+
+
+def test_legacy_request_cannot_exclude_savings_from_budget(owner):
+    data = proposal(account_type="savings", include_in_budget=False, include_in_total=False)
+    account = create_account(owner, **data)
+    account.refresh_from_db()
+    assert account.include_in_budget and not account.include_in_total
+    assert create_account(owner, **data) == account
     assert_budget(owner, 1, 1)
 
 
@@ -83,7 +100,6 @@ def test_explicit_settings_and_default_replacement(owner):
             name="Моя Елка",
             revision=1,
             account_type="savings",
-            include_in_budget=True,
             include_in_total=False,
             bank_name="  Банк   Пример ",
             comment="Один\nДва",

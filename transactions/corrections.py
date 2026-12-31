@@ -23,6 +23,9 @@ from envelopes import funding
 from envelopes.models import EnvelopeSubcategory
 
 from .history import _events
+from .receipt_funding import project_receipt
+from .reconciliation_funding import project_reconciliation
+from .revisions import record_revision, snapshot
 from .services import (
     check_revision,
     lock_budget,
@@ -31,6 +34,7 @@ from .services import (
     require_confirmation,
     validate_reference_ids,
 )
+from .transfer_funding import Instruction, make_instruction, project_transfer, read_instruction
 
 
 @dataclass(frozen=True)
@@ -151,8 +155,6 @@ def _edit(budget: Budget, old: Entry, data: dict) -> Entry:
             else:
                 envelope = get_object_or_404(budget.envelopes, pk=pk, archived_at=None).pk
                 child = None
-        if account != old.account_id:
-            outside = not get_object_or_404(budget.accounts, pk=account).include_in_budget
     elif old.kind == "expense":
         category = data["category_id"]
         if not category:
@@ -196,10 +198,8 @@ def _edit(budget: Budget, old: Entry, data: dict) -> Entry:
 def _check_deletion(budget: Budget, account: Account, amount: Decimal) -> None:
     if account.current_balance < amount:
         raise ValidationError("На счёте недостаточно средств для удаления дохода.")
-    if account.include_in_budget:
-        available = funding.free_funds(budget)
-        if available < amount:
-            raise ValidationError("В бюджете недостаточно средств для удаления дохода.")
+    if funding.free_funds(budget) < amount:
+        raise ValidationError("В бюджете недостаточно средств для удаления дохода.")
 
 
 def _recheck(budget: Budget, old: Entry, new: Entry | None, posted_at: datetime) -> bool:
@@ -220,6 +220,25 @@ def _recheck(budget: Budget, old: Entry, new: Entry | None, posted_at: datetime)
         ).exists():
             return True
     return False
+
+
+def _transfer_projection(budget: Budget, movement: AccountMovement, new: Entry | None):
+    transfer = movement.outgoing_transfer
+    original = read_instruction(budget, transfer)
+    instruction = Instruction()
+    if new:
+        # A change of accounts alone never selects or releases envelope money.
+        instruction = make_instruction(
+            amount=new.amount,
+            fee=new.fee,
+            fee_envelope_id=original.fee_envelope_id if new.fee else None,
+            source_envelope_id=original.source_envelope_id,
+            destination_envelope_id=original.destination_envelope_id,
+            envelope_amount=original.envelope_amount,
+        )
+    return project_transfer(
+        budget, fee=new.fee if new else None, instruction=instruction, old_transfer=transfer
+    )
 
 
 def _write_transfer(movement: AccountMovement, entry: Entry) -> None:
@@ -246,15 +265,31 @@ def _write_transfer(movement: AccountMovement, entry: Entry) -> None:
         old_fee.delete()
 
 
+@dataclass(frozen=True)
+class Coverage:
+    addition: Decimal
+    deferred: bool
+    review: dict | None = None
+
+
 def _coverage(
     budget: Budget,
     movement: AccountMovement,
     old: Entry,
     new: Entry | None,
     balances: list[dict],
-    eligible_delta: Decimal,
-) -> Decimal:
+    cash_delta: Decimal,
+    choice: str,
+) -> Coverage:
     line = movement.expense_lines.get()
+    debits = line.funding_events.filter(kind="expense")
+    if (line.outside_budget and line.funding_events.exists()) or (
+        not line.outside_budget
+        and not debits.filter(
+            entries__amount=-line.amount, entries__envelope_id=line.envelope_id
+        ).exists()
+    ):
+        raise ValidationError("Проверьте журнал конверта.")
     if (
         line.funding_events.exclude(budget=budget).exists()
         or line.funding_events.filter(~Q(entries__envelope_id=line.envelope_id)).exists()
@@ -268,28 +303,48 @@ def _coverage(
     )["total"]
     used = old.amount - added if not old.outside_budget else funding.ZERO
     amounts = funding.balances(budget)
-    needed = spent = funding.ZERO
+    state = funding.position(budget, amounts)
+    addition = spent = shortage = funding.ZERO
+    deferred = False
+    review = None
+    if (
+        not old.outside_budget
+        and (not new or old.envelope_id != new.envelope_id or old.amount != new.amount)
+        and line.envelope.archived_at
+    ):
+        raise ValidationError("Сначала восстановите конверт из архива.")
     if new and not new.outside_budget:
         current = amounts.get(new.envelope_id, funding.ZERO)
-        if old.envelope_id == new.envelope_id and not old.outside_budget:
-            # Later independent allocations must survive edits to the original purchase.
+        eligible = state.free
+        if old.envelope_id == new.envelope_id:
+            # Reduce only the original linked top-up. Never consume a later settlement.
             delta = new.amount - old.amount
-            needed = (
-                max(funding.ZERO, added + delta)
-                if delta <= 0
-                else added + max(funding.ZERO, delta - current)
-            )
+            addition = max(funding.ZERO, added + min(funding.ZERO, delta))
+            shortage = max(funding.ZERO, delta - max(funding.ZERO, current))
+            deferred = line.deferred and addition < new.amount
         else:
-            needed = max(funding.ZERO, new.amount - current)
-        spent = new.amount - needed
-    free = funding.residual(budget)
-    projected_free = free + eligible_delta - used + spent
-    if (needed > added or (needed and new and old.envelope_id != new.envelope_id)) and (
-        needed - added > free
-        or projected_free < 0
-        or budget.accounts.filter(current_balance__lt=0).exists()
-    ):
-        raise ValidationError("Сначала полностью покройте расход и погасите отрицательные остатки.")
+            # Reverse the original legs before offering the replacement funding.
+            restored = amounts.copy()
+            restored[old.envelope_id] = restored.get(old.envelope_id, funding.ZERO) + used
+            eligible = funding.Position(state.cash + old.amount, funding.assigned(restored)).free
+            shortage = max(funding.ZERO, new.amount - max(funding.ZERO, current))
+        if shortage:
+            available = funding.ZERO if state.blocked else min(shortage, eligible)
+            selected = choice or ("free" if available == shortage else "later")
+            if selected == "free" and not available:
+                raise ValidationError("Нет свободных средств для покрытия.")
+            applied = available if selected == "free" else funding.ZERO
+            review = dict(
+                needed=str(shortage),
+                available=str(available),
+                applied=str(applied),
+                choice=selected,
+            )
+            addition += applied
+            deferred |= applied < shortage
+        spent = new.amount - addition
+    if choice and review is None:
+        raise ValidationError("Проверьте покрытие расхода.")
     ids = {old.envelope_id}
     if new:
         ids.add(new.envelope_id)
@@ -306,15 +361,15 @@ def _coverage(
             balances.append(
                 dict(name=f"Конверт «{env.name}»", before=str(before), after=str(after))
             )
-    if projected_free != free:
-        balances.append(
-            dict(
-                name="Свободно",
-                before=str(max(funding.ZERO, free)),
-                after=str(max(funding.ZERO, projected_free)),
-            )
-        )
-    return needed
+            amounts[env.pk] = parse_money(after)
+    projected = funding.Position(state.cash + cash_delta, funding.assigned(amounts))
+    for label, previous, result in (
+        ("Свободно", state.free, projected.free),
+        ("Не хватает в бюджете", state.gap, projected.gap),
+    ):
+        if previous != result:
+            balances.append(dict(name=label, before=str(previous), after=str(result)))
+    return Coverage(addition, deferred, review)
 
 
 def _write(
@@ -322,7 +377,7 @@ def _write(
     old: Entry,
     new: Entry | None,
     budget: Budget,
-    addition: Decimal | None,
+    coverage: Coverage | None,
 ) -> None:
     rewrite = old.envelope_id and (
         not new
@@ -356,6 +411,10 @@ def _write(
     movement.save()
     if new.kind == "expense":
         line = movement.expense_lines.get()
+        if line.envelope_id != new.envelope_id:
+            line.envelope_version = funding.current_version(budget, new.envelope_id)
+        if coverage is not None:
+            line.deferred = coverage.deferred
         line.amount = new.amount
         line.category_id = new.category_id
         line.envelope_id = new.envelope_id
@@ -363,7 +422,7 @@ def _write(
         line.outside_budget = new.outside_budget
         line.save()
         if rewrite and not new.outside_budget:
-            funding.record_purchase(budget, line, addition)
+            funding.record_purchase(budget, line, coverage.addition)
     elif new.kind == "transfer":
         _write_transfer(movement, new)
 
@@ -390,12 +449,13 @@ def _prepare(budget: Budget, movement_id: int, data: dict, *, save: bool) -> dic
     if not new and old.kind == "income":
         _check_deletion(budget, accounts[old.account_id], old.amount)
     balances = []
-    overdraft = False
+    overdrawn = []
     for account_id, account in accounts.items():
         delta = after.get(account_id, 0) - before.get(account_id, 0)
         day = new.day if new and account_id in after else old.day
         balance = project_balance(account, day, today, delta)
-        overdraft |= balance.projected_balance < 0 and delta < 0
+        if balance.projected_balance < 0 and delta < 0:
+            overdrawn.append({"id": str(account_id), "name": account.name})
         balances.append(
             {
                 "id": account_id,
@@ -405,21 +465,35 @@ def _prepare(budget: Budget, movement_id: int, data: dict, *, save: bool) -> dic
             }
         )
         account.current_balance = balance.projected_balance
-    eligible_delta = sum(
-        (after.get(pk, 0) - before.get(pk, 0) for pk, a in accounts.items() if a.include_in_budget),
-        funding.ZERO,
+    cash_delta = sum(after.values(), funding.ZERO) - sum(before.values(), funding.ZERO)
+    transfer_plan = None
+    if old.kind == "transfer":
+        transfer_plan = _transfer_projection(budget, movement, new)
+        balances.extend(transfer_plan.rows)
+    receipt = None
+    adjustment = None
+    amounts = data.get("receipt_amounts", {})
+    if old.kind == "income":
+        receipt = project_receipt(
+            budget, movement, cash_delta, accounts, amounts, balances, deleting=new is None
+        )
+    elif old.kind == "adjustment" and (not new or new.amount != old.amount):
+        adjustment = project_reconciliation(
+            budget,
+            delta=new.amount if new else funding.ZERO,
+            selected=amounts,
+            old_movement=movement,
+        )
+        balances.extend(adjustment.rows)
+    elif amounts:
+        raise ValidationError("Для этого изменения нельзя выбрать конверты.")
+    selection = adjustment.review if adjustment else receipt.review if receipt else None
+    coverage = (
+        _coverage(budget, movement, old, new, balances, cash_delta, data.get("coverage", ""))
+        if old.envelope_id
+        else None
     )
-    if (
-        old.kind == "income"
-        and new
-        and eligible_delta < 0
-        and -eligible_delta > funding.free_funds(budget)
-        and any(funding.balances(budget).values())
-    ):
-        raise ValidationError("Сначала освободите распределённые средства.")
-    addition = (
-        _coverage(budget, movement, old, new, balances, eligible_delta) if old.envelope_id else None
-    )
+    review = coverage.review if coverage else None
     reconcile = _recheck(budget, old, new, movement.created_at)
     months = []
     if new and old.day.replace(day=1) != new.day.replace(day=1):
@@ -445,6 +519,9 @@ def _prepare(budget: Budget, movement_id: int, data: dict, *, save: bool) -> dic
                 asdict(old),
                 asdict(new) if new else None,
                 balances,
+                review,
+                asdict(receipt) if receipt else None,
+                adjustment.review if adjustment else None,
                 reconcile,
             ],
             default=str,
@@ -453,21 +530,44 @@ def _prepare(budget: Budget, movement_id: int, data: dict, *, save: bool) -> dic
     if not save:
         return dict(
             confirmation=signature,
+            coverage=review,
+            receipt_funding=selection,
             balances=balances,
-            overdraft=overdraft,
+            overdraft=bool(overdrawn),
             reconcile=reconcile,
             months=months,
         )
     require_confirmation(signature, data["confirmation"], "Проверьте изменения ещё раз.")
-    if overdraft and data["confirm_overdraft"] != "1":
+    if adjustment and selection and not selection["ready"]:
+        raise ValidationError("Полностью покройте разницу из конвертов.")
+    if overdrawn and data["confirm_overdraft"] != "1":
         raise ValidationError("Подтвердите отрицательный остаток.")
-    _write(movement, old, new, budget, addition)
+    if new == old:
+        return dict(saved=True, revision=budget.revision, reconcile=False)
+    original = snapshot(budget, movement)
+    effects = receipt.post(budget, movement) if receipt else None
+    replace_funding = transfer_plan and (
+        not new or (old.fee, old.day, old.clock) != (new.fee, new.day, new.clock)
+    )
+    if replace_funding:
+        transfer_plan.clear()
+    if adjustment:
+        adjustment.clear()
+    _write(movement, old, new, budget, coverage)
+    if adjustment and new:
+        adjustment.post(budget, movement)
+    if replace_funding and new:
+        transfer_plan.post(budget, movement.outgoing_transfer)
+    record_revision(budget, movement, original, effects=effects)
     for account in accounts.values():
         if after.get(account.pk, 0) != before.get(account.pk, 0):
             account.save(update_fields=["current_balance", "updated_at"])
     budget.revision += 1
     budget.save(update_fields=["revision"])
-    return dict(saved=True, revision=budget.revision, reconcile=reconcile)
+    result = dict(saved=True, revision=budget.revision, reconcile=reconcile)
+    if overdrawn:
+        result["reconcile_accounts"] = overdrawn
+    return result
 
 
 @sensitive_variables()

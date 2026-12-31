@@ -52,12 +52,12 @@ def test_empty_overview(owner):
     assert bank_suggestions(owner) == ()
 
 
-def test_overview_reads_all_active_cards_once_and_sums_independent_switches(owner):
+def test_overview_reads_all_active_cards_once_and_includes_hidden_and_legacy_balances(owner):
     first = add(owner, "Основная", "1.01", opening_date=date(2022, 1, 1))
     older = add(owner, "Бюджет", "2.02", include_in_total=False)
-    newer = add(owner, "Резерв", "3.03", include_in_budget=False)
-    Account.objects.filter(pk=newer.pk).update(created_at=older.created_at)
-    newest = add(owner, "Отдельная", "4.04", include_in_total=False, include_in_budget=False)
+    newer = add(owner, "Резерв", "3.03")
+    Account.objects.filter(pk=newer.pk).update(created_at=older.created_at, include_in_budget=False)
+    newest = add(owner, "Отдельная", "4.04", include_in_total=False)
     add(owner, "Накопления", "5.05", account_type="savings")
     archived = add(owner, "Архив", 0, account_type="other")
     Account.objects.filter(pk=archived.pk).update(archived_at=timezone.now())
@@ -65,7 +65,7 @@ def test_overview_reads_all_active_cards_once_and_sums_independent_switches(owne
     with CaptureQueriesContext(connection) as queries:
         result = account_overview(owner)
         assert result.totals.total == Decimal("9.09")
-        assert result.totals.budget == Decimal("3.03")
+        assert result.totals.budget == Decimal("15.15")
         assert set(result.groups) == {"debit", "savings"}
         debit = result.groups["debit"]
         assert debit.total == Decimal("10.10")

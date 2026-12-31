@@ -40,15 +40,19 @@ Explain the effects before confirming a type change. Require deficit coverage fi
 
 Keep the balance without recording a receipt, expense or transfer. Apply the new rules prospectively and recalculate the [daily allowance](#daily-allowance). Count existing funds toward a new savings target. When switching from savings to everyday spending, retire the goal, retain its history and explain potential allowance eligibility. Preserve historical classifications, movements and reports.
 
+### Backdated purchase classification
+
+**Accepted (D408).** When recording a purchase, use the selected envelope's current type at first save, including for a past purchase date. The financial date and time place the debit and expense in history. They never select a former envelope type. Keep the optional child category separate. No historical type picker is needed.
+
+Health changes from Everyday to Reserve on June 7. A 1,500 RUB pharmacy purchase made on June 5 and first recorded on June 10 counts as Reserve spending on June 5. A purchase already recorded on June 5 keeps its Everyday classification. Count each purchase once. A later rename updates the displayed name and a later type change leaves both classifications intact. Preserve the [original funding treatment](#historical-purchases-after-the-transition) of earlier purchases (D402).
+
 ## Expense details and tags
 
-Before the first envelope exists, default ordinary eligible expenses to unallocated funds and require a category. If a purchase exceeds available unallocated funds, require explicit envelope funding for the excess before saving. Keep unallocated funds nonnegative and debit the account once. An expense charged to an empty envelope instead follows normal deficit coverage. Suggest unallocated funds first and require confirmation before moving them.
+For a first purchase, allow an inline envelope funded from sufficient free money. Offer [deferred coverage](#purchases-during-a-shortfall) if needed. Keep unallocated funds nonnegative and debit the account once.
 
-Record one manually entered expense with one paying account and one or more lines. No bank transaction is required. For a split purchase, calculate the total as the sum of line amounts in kopecks. Recompute it on every line change and verify it again before posting. The same category may occur on lines funded by different envelopes. Aggregate those lines by category in analytics. Record payments from different accounts as separate MVP expenses. Reject future dates for actual expenses. Debit the account once for the total. Require a category for each line. For each line, record its amount under the selected category and deduct it from the selected envelope or unallocated funds, or from the paying account's unassigned outside-budget funds when that source is explicitly chosen. Count only the lines when aggregating category totals.
+Record one manually entered expense with one paying account and one or more lines. No bank transaction is required. For a split purchase, calculate the total as the sum of line amounts in kopecks. Recompute it on every line change and verify it again before posting. The same category may occur on lines funded by different envelopes. Aggregate those lines by category in analytics. Record payments from different accounts as separate MVP expenses. Reject future dates for actual expenses. Debit the account once for the total. Require a purpose for each line. Record the amount under that envelope and its optional category. Review funding choices for splits in block 7. Count only the lines when aggregating category totals.
 
-An expense paid directly with pre-assigned savings held in a budget-excluded account reduces the actual account balance, the selected savings envelope balance and the recorded savings portion outside the budget by the same amount. It appears in category analytics once and leaves the daily allowance unchanged when fully covered by these savings. An expense from unassigned out-of-budget funds debits that account and records the actual category expense without reducing any envelope or ordinary unallocated funds. Show category validation before saving if a required category is missing.
-
-A category can suggest a default envelope. The user can override it per line. Use the category's spending type for reporting even when another envelope funds the purchase. Each top-level expense category defines one spending type (required, everyday or discretionary) for itself and all its subcategories. Subcategories cannot override it (D249).
+A purchase from a fully funded savings or reserve envelope reduces cash and the envelope by the same amount. Record spending once. Changing the paying account does not change the purpose. For new purchases the envelope supplies the purpose and the optional child supplies reporting detail (D391, D397). Preserve the earlier category and spending type on legacy records.
 
 Suggest the funding envelope's tags when recording an expense. Allow removal before saving. Later changes to envelope tags leave saved expenses intact. Reallocations never count as tagged spending. Users may tag individual lines. A tag applied only to one line contributes only that line's amount to the tag report.
 
@@ -69,7 +73,7 @@ Suggest the funding envelope's tags when recording an expense. Allow removal bef
 
 From version 1.0, link full and partial refunds to the original purchase. Restore the refunded amount to the account and corresponding funding source. Keep both events in history. Report purchases and refunds separately in their respective periods. Net spending equals gross spending less refunds received during the selected period. A later refund leaves the original period's report intact. How to select refunded lines in a split purchase remains open.
 
-Record monetary cashback and bank interest as actual income. Funds received in eligible accounts become available for allocation. Interest received in excluded savings accounts remains outside the ordinary budget until the user chooses to assign it to savings or change its eligibility through the applicable financial flow. Exclude loyalty points.
+Record monetary cashback and bank interest as actual income on any account. Apply the same allocation rules to interest on savings accounts. Exclude loyalty points.
 
 ## Scheduling and confirmation
 
@@ -91,7 +95,7 @@ Post actual income on the current or a past date. A future date can create an ex
 
 On source creation, rename and restoration, trim and collapse spaces, reject blank names, preserve display case and compare without regard to case while keeping Е and Ё distinct (D243, D254). Reserve “Без источника” under the same comparison. Only active sources in the same budget compete for names. Category names are independent. Archived names may be reused. Require a replacement name on restoration conflicts.
 
-Offer only the nearest open payout for the selected source. Use the occurrence's revised date when present. Preselect a match when the receipt date and amount both match, and allow the user to decline. A matched receipt credits the receiving account once and counts toward the selected payout. An independent receipt leaves the expected payout open. Include additional income in actuals and the ordinary plan variance without a separate classification. Income in a budget-excluded account counts in income reports and increases that account's balance without increasing ordinary unallocated funds or triggering the [allocation prompt](#suggested-envelope-funding).
+Offer only the nearest open payout for the selected source. Use the occurrence's revised date when present. Preselect a match when the receipt date and amount both match, and allow the user to decline. A matched receipt credits the receiving account once and counts toward the selected payout. An independent receipt leaves the expected payout open. Include additional income in actuals and the ordinary plan variance without a separate classification. Apply the [allocation prompt](#suggested-envelope-funding) independently of account type.
 
 Rescheduling a single payout preserves its original date and stores the revised date on that occurrence alone. Keep the recurring schedule and subsequent payouts intact.
 
@@ -123,7 +127,7 @@ For the Transactions summary and the selected calendar month on Home, period dif
 
 In 0.2.0 keep transaction types fixed (D339). Correct an incorrect type by deleting the saved transaction and recording its replacement separately. Reverse the saved amounts even if a draft contains different values. For transfers, reverse both sides and any fee together before applying the replacement.
 
-Before envelope funding ships, allow a correction that creates or increases a cash overdraft only after showing each affected balance and obtaining explicit confirmation (D338). This includes reducing or moving income and reversing a transfer. Receipt deletion still requires full coverage under the rules below. Without assignments, the available budget amount is the sum of eligible account balances.
+Before envelope funding ships, allow a correction that creates or increases a cash overdraft only after showing each affected balance and obtaining explicit confirmation (D338). This includes reducing or moving income and reversing a transfer. Receipt deletion still requires full coverage under the rules below. Without assignments, the signed remainder is the total across all accounts.
 
 Allow a signed nonzero adjustment amount and comment to be corrected, or remove the adjustment (D336). Keep its account and time fixed. Preserve the recorded and observed balances as originally confirmed. Void the linked confirmation on a financial change and exclude it from the latest valid check. Warn before a financial change affecting an already reconciled period and offer a new reconciliation afterward (D337). Never automatically change a subsequent adjustment to absorb the difference.
 
@@ -138,15 +142,23 @@ On save, clear review confirmation for each confirmed month whose financial resu
 Allow corrections that create an envelope deficit. Offer the existing immediate, partial or deferred coverage flow. Block reconfirmation of the affected month until the deficit is covered. Keep the current month usable.
 
 - Apply amount differences and offer coverage for new deficits. A category change updates reporting and offers the new default envelope as a separate choice.
-- Switching envelopes reverses and reapplies funding while preserving category and account. Switching between eligible accounts moves only the account debit.
+- Switching envelopes reverses and reapplies funding while preserving category and account. Switching between owned accounts moves only the account debit.
 - Confirm expense deletion. Reverse the account debit, expense lines and coverage movements linked specifically to the purchase. Preserve independent reallocations.
-- For a budget-eligible receipt, reduce unallocated funds first and ask which envelopes should supply any remainder. Add increases to unallocated funds and offer to replenish required reserves.
-- Delete a budget-eligible receipt only when both the receiving account balance and unallocated funds individually cover the full amount. Reduce both by that amount.
-- Delete a receipt on a budget-excluded account only when its unassigned funds cover the full amount. Deduct it from that account without changing ordinary unallocated funds or assigned savings. For a reduction, use free funds on that account first, then ask which savings assignments to reduce under the [reconciliation rules](#voluntary-reconciliation). Record the corrected income once. Increases remain outside the budget.
-- On successful deletion remove the receipt from actual income. If a funding check fails, block deletion and keep amount correction available. Preserve existing purchases and independent allocations.
-- Correct the receiving account by reversing the original credit and applying the corrected credit together. Apply the [budget-boundary rules](#transfers-between-owned-accounts) when eligibility changes. Count one income event and recalculate affected balances and allocations.
+- Treat all receipts alike across accounts. For a reduction, use unallocated funds first and ask which envelopes should supply any remainder. Increases add to the signed remainder. Offer [restoration of previous releases](#increasing-a-corrected-receipt) and replenishment of required reserves. Apply each confirmed amount once.
+- Delete a receipt only when both the receiving account and unallocated funds individually cover the full amount. Remove it from actual income. If either check fails, keep amount correction available. Preserve existing purchases and independent allocations.
+- Correct the receiving account by reversing the original credit and applying the corrected credit together. Moving an unchanged receipt affects only those account balances. Count income once.
 
 Deleted entries leave calculations immediately. Version 1.0 adds duplication and recovery for 30 days. Decide how to delete purchases with linked refunds during the version 1.0 review.
+
+### Increasing a corrected receipt
+
+**Accepted (D405).** Preserve releases made to cover reductions of a receipt. If the owner later increases the same receipt, offer to restore the released amount to the original envelopes. Only an explicit confirmation creates a top-up. Declining keeps the increase available under the usual funding rules. Keep intervening allocations and a single corrected receipt.
+
+A single 50,000 RUB receipt funds 30,000 in Rent and 14,000 in Vacation, leaving 6,000 free. The owner corrects the receipt to 40,000. Use the 6,000 free first. The owner selects 4,000 from Vacation for the remaining difference. The account now holds 40,000, Rent holds 30,000, Vacation holds 10,000 and nothing is free. The release creates no spending or second cash debit.
+
+Correcting the receipt back to 50,000 makes 10,000 available. Offer to restore 4,000 to Vacation. Accepting leaves 14,000 in Vacation and 6,000 free. Declining leaves 10,000 in Vacation and 10,000 free. The account holds 50,000 in either case.
+
+Limit each offer to the outstanding release for that envelope. The combined offer cannot exceed the smaller of the increase and the funds available after correction. Recheck allocation eligibility (D404). If the receipt rises only to 42,000, offer at most 2,000. If accepted, a later increase to 50,000 can restore only the remaining 2,000. A comment edit, an unchanged amount or a different receipt cannot trigger this offer.
 
 ## Month transition
 
@@ -158,7 +170,7 @@ In the MVP, retain every positive balance in its envelope across months, includi
 
 ## Suggested envelope funding
 
-Combine the newly received eligible amount with previously unallocated funds. Prompt for each eligible receipt of at least 1,000 RUB. Smaller receipts remain available for manual allocation. The MVP supports autofill for required payments. Version 1.0 adds a configurable threshold and autofill for other groups. Deferred allocation never reverses the receipt. Filling a group prepares an editable draft. Prioritize required payments by earliest due date when funds are limited. Keep any uncovered amount visible. Allow funding above a suggestion within available funds without changing the approved plan. Apply allocations only on confirmation.
+Combine the newly received amount with previously unallocated funds. Prompt for each receipt of at least 1,000 RUB. Smaller receipts remain available for manual allocation. The MVP supports autofill for required payments. Version 1.0 adds a configurable threshold and autofill for other groups. Deferred allocation never reverses the receipt. Filling a group prepares an editable draft. Prioritize required payments by earliest due date when funds are limited. Keep any uncovered amount visible. Allow funding above a suggestion within available funds without changing the approved plan. Apply allocations only on confirmation.
 
 Keep draft amounts on the allocation page until confirmation or departure. Preserve manually set amounts, including explicit zeros, during group fills unless the user explicitly chooses to overwrite them. Clearing a field makes it eligible for the next group fill. Compute draft remainder as current unallocated funds minus the sum of draft amounts. A negative draft remainder prevents review and confirmation until corrected. Recheck available funds and current envelope balances before confirmation. Version 1.0 saves draft amounts separately from financial events and rechecks balances on return. Offer to resume with refreshed projections or start over in that version. Draft changes and resets leave actual balances intact.
 
@@ -186,29 +198,58 @@ With no active accounts, keep planning and history accessible. Require an active
 
 - Sum signed balances of accounts selected for the displayed total, including confirmed ordinary overdrafts. Exclude unused credit limits and keep mortgage and loan principal out of this calculation. Track credit card debt separately.
 - Reject transactions dated before the account's opening balance. Offer to correct the opening date with a warning about recalculating history.
-- Record an opening balance as a distinct event outside period income. Opening funds in eligible accounts are immediately available for allocation. Borrowed funds are ineligible.
-- Require a unique name among active accounts. Reject negative opening balances for every account type at creation (D241). Record the observed opening amount at the user-selected current or past date. Reject future opening dates. For a newly created savings account, exclude its funds from the budget by default and include them in the headline total. The user may explicitly enable budget inclusion. For ordinary accounts, default both independent inclusion switches to enabled. Keep borrowed funds excluded.
+- Record an opening balance as a distinct event outside period income. Include the opening balance of every account once. Offer an explicit assignment for pre-existing savings. Treat it as opening savings outside monthly contribution actuals. Borrowed funds are ineligible.
+- Require a unique name among active accounts. Reject negative opening balances for every account type at creation (D241). Record the observed opening amount at the user-selected current or past date. Reject future opening dates. Include all own funds in the budget (D399). Default the headline display switch to enabled for all account types. Keep borrowed funds excluded.
 - On creation, rename and restoration, trim account names, collapse consecutive spaces to one and reject empty results. Preserve display case. Compare active names per budget without regard to case or account type. Keep Е and Ё distinct (D243).
 - In 0.1.0, allow correction of the opening amount and date only while the opening movement is the sole movement on the account (D242). Require a nonnegative amount and a date no later than today. Recheck eligibility at confirmation and update the original movement and affected totals atomically. Record no income, expense or adjustment.
-- Require exactly one default account whenever active accounts exist. Automatically designate the first account. Selecting a different default replaces the previous selection. When the current default is deselected or archived, require selection of another active account if one exists. With no active accounts, leave the default unset until the next account is created. After creation with a positive eligible opening balance, offer allocation; deferral leaves the opening balance recorded.
+- Require exactly one default account whenever active accounts exist. Automatically designate the first account. Selecting a different default replaces the previous selection. When the current default is deselected or archived, require selection of another active account if one exists. With no active accounts, leave the default unset until the next account is created. After creation with a positive opening balance, offer allocation. Deferral leaves the opening balance recorded.
 - For a backdated entry, recalculate balances from its effective date through today. Use today’s balance for the preview and overdraft check. Show historical balances only in analytics or when the user requests a balance for a specific date (D279).
 - If an ordinary account would go negative today, offer to change the account, record a missing transfer or income, reconcile the balance or explicitly confirm the overdraft. Envelope coverage cannot correct a cash account balance. For an expense, refresh the projected balance after saving missing income. If it is still negative, require explicit confirmation before posting the expense (D277). Commit the income independently. Canceling the expense discards only its draft and preserves the posted income and its balance effect (D278).
-- Verify after every financial operation that total funds in allocation-eligible accounts plus the recorded portion of savings already allocated to savings envelopes and held in budget-excluded accounts equals the sum of all signed envelope balances plus unallocated funds. The recorded outside-budget portion represents actual money already assigned to savings, never additional cash or ordinary unallocated funds. Include temporary deficits exactly once. Use allocation eligibility independently of dashboard visibility. For each excluded account, the recorded portion must be supported by its actual funds. A user explicitly chooses the purpose of a transfer that changes this portion.
+- Reconcile account movements and envelope assignments after every financial operation. Use the [block 3 calculation](#block-3-funding-calculation-proposal) for negative as well as positive totals.
 - During reconciliation, show the recorded balance, observed balance and difference. Let the user record a missing transaction or record the difference as a separate adjustment visible in history and reported in a separate “Корректировки” row in future Analytics (D341).
-- Correcting an opening balance recalculates subsequent history and allocatable funds for eligible accounts. A current adjustment takes effect today and preserves earlier balances. Explain both choices before confirmation.
-- Starting in version 1.0, several savings envelopes may optionally reference the same savings account for comparison. Calculate the difference as the actual account balance minus the sum of the linked envelope balances. Display a discrepancy for review. Linking itself does not post movements or automatically set either balance, and envelope funds are not counted as additional cash. Q467.1 confirms this comparison-only relationship. Account inclusion in the budget remains independently configurable. A transfer of already assigned savings into a budget-excluded account preserves savings envelope balances (Q470).
+- Correcting an opening balance recalculates subsequent history and allocatable funds across accounts. A current adjustment takes effect today and preserves earlier balances. Explain both choices before confirmation.
+- Starting in version 1.0, several savings envelopes may optionally reference the same savings account for comparison. Calculate the difference as the actual account balance minus the sum of the linked envelope balances. Display a discrepancy for review. Linking itself does not post movements or automatically set either balance, and envelope funds are not counted as additional cash. Q467.1 confirms this comparison-only relationship. A transfer of already assigned savings preserves envelope balances (Q470).
 
 ### Voluntary reconciliation
 
 Difference = observed account balance − current recorded account balance. Recompute after posting a missing transaction. A confirmed match updates the last reconciliation date without creating a financial entry. For a confirmed difference, post a current balance adjustment with an optional comment. Exclude it from income and spending.
 
-For a budget-eligible account, add a positive adjustment to unallocated funds and offer distribution. Cover a decrease from unallocated funds first. Require the user to select envelopes and amounts for the remainder. For an excluded savings account, reduce unassigned funds there first. If assigned savings exceed the remaining cash, require the user to select the affected savings assignments and reduce their envelope balances by the uncovered amount. Use actual assignments independently of comparison links.
+Apply the same rules to every account, including savings accounts. A positive adjustment increases the signed remainder. Offer distribution when funds are available. Cover a decrease from unallocated money first. Require explicit envelope choices for the full remainder. A 500 RUB decrease with 200 free requires 300 released. Record one adjustment and no expense.
+
+**Adjustment corrections (D336, D400).** Review a replacement against the balances with the old adjustment and its dependent releases reversed. Keep unrelated allocations intact. A comment-only edit preserves the original releases. A release must have a surviving negative adjustment. If reversing a positive amount would consume money already assigned, first free that portion through redistribution. The opening and account deletion exceptions (D406, D410) do not apply here.
 
 Review one account at a time in the MVP. Version 1.0 adds combined review of selected accounts. Apply the checks, adjustments and funding changes atomically after confirmation. Each expense, income or transfer saved during the review takes effect immediately. Canceling reconciliation retains those transactions, discards pending changes including any unsaved adjustment and leaves the last reconciliation date unchanged (D319).
 
 ### Changing account inclusion and type
 
-When enabling budget inclusion for an existing excluded account, preserve assigned savings envelope balances and remove the corresponding portion from savings held outside the budget. The remaining, unassigned actual funds become ordinary unallocated funds. When disabling budget inclusion, preview the effects, and let the user identify already assigned savings to retain outside the budget and other funds to release from the budget. Require full coverage of the reduction caused by disabling inclusion. The D387 transfer warning does not relax this check. Inclusion changes do not move actual money between accounts or create income or spending. On type change, preserve the user's chosen inclusion switches. Apply type-based defaults only during account creation.
+D399 removes the account-level budget switch. Preserve the headline preference on type changes. Editing the type, hiding the balance or excluding an account from the displayed total changes no financial amount. Follow the [transition for previously excluded accounts](DATABASE.md#upgrade-and-recovery) (D412).
+
+### Existing savings at setup or upgrade
+
+**Existing rules (D50, D150, D399).** Count each account balance once. Let the owner set aside existing savings explicitly or defer. Count the initial amount toward the goal balance. Exclude it from income and the month's savings contributions. On upgrade preserve existing assignments and verify the [change in available funds](DATABASE.md#upgrade-and-recovery) during activation. Show current amounts in the regular summary (D412). Never infer a new assignment from a savings account.
+
+**Applying D399 and D406.** With 10,000 RUB on a card and 40,000 in a newly added deposit, the budget holds 50,000. Confirming 30,000 of existing savings in Vacation leaves 20,000 free. When the owner chooses to allocate after the upgrade, show the existing 10,000 in Vacation and confirm only the additional 20,000 needed to reach 30,000. Recheck available funds and D404. Neither action moves cash.
+
+### Opening balance corrections
+
+**Accepted (D410).** Keep the D242 eligibility checks. While the opening is the only account movement, preview an eligible correction against all assigned funds. If reducing it creates or increases a shortfall, show the projected cash, assignments and gap and allow explicit confirmation as for [deletion](#closing-an-account-or-correcting-a-setup-error) (D406). Keep the account, update its original opening and preserve all envelope entries. Record no income, expense or reconciliation adjustment.
+
+With 10,000 RUB on the card and 30,000 in Vacation, correcting the deposit opening from 40,000 to 25,000 leaves 35,000 in cash and 5,000 free. Correcting it to 15,000 instead leaves 25,000 in cash, 30,000 in Vacation, zero free and a 5,000 budget shortfall. Both account balances are positive. No overdraft confirmation applies.
+
+Keep the shortfall visible and suspend new allocations until it clears. Actual purchases remain recordable under D407. Recheck all allocation restrictions, including D404, when the gap closes. A later account movement prevents this correction. Deletion has its own restrictions under D324.
+
+### Closing an account or correcting a setup error
+
+**Existing rules (D324, D399).** With the same 10,000 card, 40,000 deposit and 30,000 in Vacation, first establish what happened to the money. Record only missing operations. A real transfer or purchase gives the account history. A confirmed reconciliation also blocks deletion, even when the balances match. Archive a closed account at zero and retain its history.
+
+| What happened to the deposit | Cash after recording the actual activity | Vacation | Free |
+| --- | ---: | ---: | ---: |
+| All 40,000 moved to the card | 50,000 | 30,000 | 20,000 |
+| 20,000 paid for the trip from Vacation and the remaining 20,000 moved to the card | 30,000 | 10,000 | 20,000 |
+
+**Deletion with a shortfall accepted (D406).** If the deposit was added by mistake and is eligible for deletion, preview the result before changing any records. Removing 40,000 would leave 10,000 across all accounts against 30,000 assigned. The projected gap is 20,000. This budget-wide comparison cannot identify a missing transaction or the envelope to change. Explain the amounts and offer to review actual activity. Never infer a transfer, expense or release.
+
+Allow explicit confirmation of deletion despite the gap. Recheck D324 and balances before committing. Remove the erroneous opening and account together. Preserve all assignments, show zero free and keep the current shortfall visible until resolved. Block new allocations while the gap remains. Recording the correction requires no envelope selection. Keep the existing rules for receipt deletion and reconciliation. [Actual purchases](#purchases-during-a-shortfall) remain recordable (D407).
 
 ## Returning after inactivity
 
@@ -218,7 +259,7 @@ Confirm each current account balance. Use the existing Balance adjustment entry 
 
 Show the previous balance of every active savings and reserve envelope, including the emergency fund. Require the user to confirm or correct each amount, including zero. Keep confirmed balances. Reset required, everyday and discretionary envelopes to zero. Preserve envelope definitions, goals and earlier movements.
 
-Unallocated funds = reconciled allocation-eligible account total + confirmed portion of previously allocated savings held outside the budget − sum of confirmed savings and reserve envelope balances. Compare the confirmed savings and reserve balances with the actual funds represented in this calculation. If their combined balance exceeds those funds, show the discrepancy and require correction before committing. Apply the reconciliation together and exclude the reset from income and spending.
+After the reset, subtract confirmed savings and reserve balances from reconciled cash across all accounts. If confirmed amounts exceed actual funds, show the discrepancy and require correction before committing. Apply the reconciliation together and exclude the reset from income and spending.
 
 Ordinary month transitions and voluntary single-account checks do not trigger this reset. Active users can reconcile an individual account at any time. The MVP has no separate voluntary full reset.
 
@@ -256,19 +297,9 @@ Block new allocations while any ordinary account has a negative balance. Keep it
 
 ## Transfers between owned accounts
 
-Treat the principal as a single transfer with two linked movements. Debit the source and credit the destination by the same amount. Exclude both movements from income and expenses. A plain account transfer leaves all envelope balances unchanged, including across the budget boundary. Only an explicit envelope instruction debits the selected amount from the chosen envelope of any type, including required payments. Credit a destination envelope only if specified. Apply the instruction with the transfer without a second cash debit. The source and destination accounts must be distinct and active. Reject future dates. Store the actual time and optional comment. Require explicit confirmation for an ordinary account overdraft.
+Treat the principal as a single transfer with two linked movements. Debit the source and credit the destination by the same amount. Exclude both movements from income and expenses. A plain transfer leaves all envelope balances unchanged. Only an explicit envelope instruction debits the selected amount from the chosen envelope of any type, including required payments. Credit a destination envelope only if specified. Apply the instruction with the transfer without a second cash debit. The source and destination accounts must be distinct and active. Reject future dates. Store the actual time and optional comment. Require explicit confirmation for an ordinary account overdraft.
 
-Moving existing savings to an excluded savings account preserves their purpose. Track where assigned savings are held separately from instructions to debit an envelope. Never count the same funds as a new contribution.
-
-A return transfer of previously allocated savings to an eligible account preserves the savings envelope balances and reduces the recorded portion held outside the budget by the returned amount. Such funds remain allocated to savings until the user reallocates them or records an expense. It does not create unallocated funds or an additional contribution.
-
-Transfers of unassigned funds out of the budget reduce unallocated funds. Returning those funds increases unallocated funds. Transfers within the budget have no unallocated-funds limit. When an ordinary outbound transfer exceeds available unallocated funds, show the uncovered amount in the existing form and allow saving without requiring coverage (D387). Keep any cash overdraft confirmation separate. Reconciliation decreases still require full coverage. Never debit envelopes automatically.
-
-Require an explicit purpose choice for transfers where savings and other funds receive different treatment. A mixed transfer can contain amounts for both purposes, which must sum to the principal. Validate each portion against the applicable savings or budget rules and commit the linked account and budget movements together in one transfer event.
-
-On creating a budget-excluded savings account with an actual positive opening balance, offer optional allocation of its existing money directly to savings envelopes. The user chooses each savings envelope and amount within the account's unassigned actual funds. Confirmed assignment increases the savings envelope balances and recorded savings held outside the budget by the same amount, with no change to physical account balances, period income or ordinary unallocated funds. Treat previously accumulated money that predates budget tracking as an opening savings balance, outside current-month contribution actuals. Money not assigned remains outside the budget.
-
-For transfers between two excluded savings accounts, keep savings envelope balances and ordinary unallocated funds unchanged. Move the relevant recorded savings portion between the actual accounts if the transfer includes previously allocated savings. Any unassigned portion remains outside the budget.
+D399 removes the distinction between ordinary transfers and transfers crossing a budget boundary. Transferring money to a savings account preserves the budget total, free funds, savings contributions and daily spending pool. No purpose split or shortfall warning is needed for the principal. Check the paying account, any fee and any explicit envelope instruction separately.
 
 Record a fee as part of the transfer without assigning or creating an expense category (D311). Envelope funding in 0.3.0 is independent of categories. Debit the fee from the source account in addition to the principal. Count only the fee as spending. Preview both account balances including the fee, and save, edit or reverse the linked movements and fee together. A transfer across accounts with different headline-inclusion settings can change the displayed total.
 
@@ -304,7 +335,7 @@ For an active goal with a deadline, recommended monthly contribution = max(0, ta
 
 ### Savings and reserves
 
-Savings and Envelopes share the same balances and movements. Total saved = sum of active savings envelope balances + sum of active reserve balances. Include the emergency fund once in reserves. Include assigned savings held outside the budget. Account balances and transfers of already assigned funds between accounts add nothing to the total. For a past month, use closing balances at the end of the selected month and only that month’s activity for the performance summary.
+Savings and Envelopes share the same balances and movements. Total saved = sum of active savings envelope balances + sum of active reserve balances. Include the emergency fund once in reserves. Account balances and transfers of already assigned funds between accounts add nothing to the total. For a past month, use closing balances at the end of the selected month and only that month’s activity for the performance summary.
 
 Ordinary reserves have an optional target and no deadline in 0.3.0 (D370). The user may designate one reserve as the emergency fund with a fixed target in the personal MVP. Version 1.0 adds a target based on months of total expenses. The reference period for that option remains open.
 
@@ -331,8 +362,7 @@ If the deadline arrives with a shortfall, notify the user. Offer to extend or re
 - Support required, everyday, discretionary, savings and reserve envelopes. Support subcategories and optional subcategory limits.
 - Upon receipt, suggest funding required envelopes only. The user confirms amounts and distributes the rest manually. Funds may remain unallocated.
 - Prompt for coverage when saving a purchase that exceeds its envelope. Allow the user to split coverage across sources. Commit confirmed funding movements and the purchase atomically. Only the purchase debits the paying account and counts as spending.
-- Allow partial coverage on confirmation. The remaining deficit equals the original uncovered amount minus the confirmed coverage. A coverage action may reduce the deficit to zero, and further discretionary funding uses the ordinary allocation or reallocation flow. A user-triggered proposal follows the established source priority, is editable and creates no movements until confirmation. For an expense affecting several negative envelopes, calculate coverage for each separately. Validate aggregate usage of every source across all blocks and save all selected coverage movements and the expense together.
-- Allow deferral and record the actual purchase immediately. Keep the signed deficit visible until covered. Require coverage before finalizing the affected month's review. The next month starts automatically and accepts transactions while review is pending.
+- Allow partial coverage and explicit deferral (D101–D102, D407). Show the remaining deficit. Covering 1,000 RUB of a 1,500 deficit leaves the envelope at −500. Only confirmed funding changes assignments. Validate aggregate use of shared sources across all lines. Partial contributions toward an upcoming commitment remain separate from posting a purchase.
 - Suggest sources in this order: unallocated funds, discretionary, everyday, savings, reserve and required envelopes. Reveal reserves and required envelopes under additional options with warnings. Respect savings protection settings when available.
 - Before drawing on a required envelope, show the resulting shortfall and due date and require explicit confirmation. Maintain the warning until coverage is restored. On each income receipt, propose replenishing underfunded commitments in earliest-due order before other allocations. The user can defer.
 - For a payment shortfall, show the amount and due date. Offer a user-confirmed reallocation from eligible savings. If total funds are insufficient, show the remaining shortfall.
@@ -350,21 +380,32 @@ Show all dated expected income occurrences before the payment date as optional c
 
 When required commitments consume or exceed the available pool, show zero available today. Show any remaining payment shortfall separately through Baksik. Count each reservation once.
 
-Use one allowance across everyday, discretionary and unallocated funds by default. Keep required payments, savings and reserves outside the default pool. A user can spend reserved money with a warning.
+The shared daily allowance depends on the purpose of money. All owned accounts contribute to the budget (D399). Apply the following defaults to actual balances. A name, target or deadline has no effect on eligibility.
+
+| Source | Included by default | Example |
+| --- | --- | --- |
+| Everyday (Повседневные) | Yes | Groceries |
+| Discretionary (Свободные) | Yes | Cafés |
+| Required (Обязательные) | No | Rent |
+| Savings (Накопительные) | No | Vacation |
+| Reserve (Резервные) | No, even without a target | Unplanned medical care |
+| Unallocated money | Yes | Money awaiting assignment |
+
+A discretionary envelope already has an assignment. Unallocated money has none. Count each amount once. Spending reserved money requires the applicable warning.
 
 Choose the calculation horizon at first use and allow changes to the mode and payment dates at any time. Calendar mode counts today through the last day of the month, including leap days. Payday mode counts today through the next selected payout date inclusive, even across months. Recalculate on confirmation using the next eligible date. On a scheduled payout date that has not been confirmed, calculate the allowance through the end of that day using actual funds. From the following day use the next known eligible payout, or month end if none is known, until the missed occurrence is resolved. Both modes use only received funds. Monthly reporting follows the calendar in either mode.
 
 Exclude entire envelopes or specific amounts reserved for planned purchases. Deduct the unfunded portion of each required payment due through the selected horizon, including next month's bills when applicable. Moving money into a required envelope reduces that shortfall by the same amount. Avoid deducting an existing reservation twice. Spending a fully reserved amount consumes its reservation and leaves the daily allowance intact.
 
-Savings already moved outside the budget still count toward their savings envelopes. Their physical transfer does not reduce the daily allowance again. When deriving eligible spending funds from budget-eligible accounts, subtract only the saved amounts that remain within those accounts.
+1. At the start of the day, add positive everyday and discretionary balances to the [signed remainder](#block-3-funding-calculation-proposal). Deduct additional reservations and the uncovered portion of commitments due in the horizon once. Required, savings and reserve balances are already outside the pool. A negative envelope must never reduce the pool twice.
+2. Adjust the opening pool for new funds and net changes in what is set aside. A plain transfer or a move between two included purposes leaves it unchanged. Moving money from the pool to a reserve reduces it. Paying a fully funded bill leaves it unchanged.
+3. Divide the adjusted pool, floored at zero, by the remaining day count including today. Subtract today's eligible spending once. Display zero and the excess if exhausted. Recalculate from the remaining balances on the next day.
 
-1. Start with eligible funds at the beginning of the day. Adjust immediately for net funding changes during the day, including changes to excluded amounts. Transfers within the eligible pool have zero net effect.
-2. Divide this adjusted opening amount by the remaining day count, including today. Ordinary daily spending leaves this base allowance unchanged.
-3. Subtract today's eligible spending once. Show any excess separately when available funds reach zero. Each new day spreads the actual remaining pool across the remaining days.
+Example with 10 days left and no other commitments or reservations. Of 50,000 RUB, 20,000 is in Vacation, 10,000 in Rent and 5,000 in a Health reserve with no target. Groceries holds 8,000 and Cafés holds 2,000. The remaining 5,000 is unallocated. The daily pool is 15,000 and the allowance is 1,500. After spending 500 on groceries, 1,000 remains today. Paying a clinic 1,000 from Health reduces cash and the reserve equally. It leaves the same 1,000 available today. A transfer to a savings account without a fee also leaves the figure unchanged.
 
-An unreserved purchase from an allowance-excluded envelope can consume more funds than that envelope holds. Provisionally treat the uncovered portion as eligible spending on its actual purchase date. For example, spending 3,000 RUB from a savings envelope holding 1,000 RUB uses 2,000 RUB of available spending funds and leaves an excess of 500 RUB against a daily allowance of 1,500 RUB. This attribution does not transfer money between envelopes. Deduct any outstanding excluded-envelope deficit from the eligible pool when calculating the next day's opening allowance. Coverage from eligible funds reduces the source balance and the deficit equally, avoiding a second deduction. Coverage from another excluded envelope releases the corresponding provisional charge. Recalculate the allowance when coverage changes.
+If a savings or reserve envelope cannot cover a purchase, allow [deferred coverage](#purchases-during-a-shortfall). Moving money from another excluded purpose leaves the pool unchanged. Funding a shortfall from the daily pool reduces that pool once. A later settlement creates no additional spending.
 
-For a required payment already deducted as an unfunded commitment in the allowance calculation, replace the covered-in-advance reservation for its unpaid gap with the resulting excluded-envelope deficit when the payment is confirmed. Count that gap once, without an additional daily-spending charge. If the confirmed purchase exceeds previously reserved or deducted funds, treat the uncovered excess using the unreserved purchase rule. A later coverage movement continues to use the same one-deduction principle.
+For a required payment already deducted as an unfunded commitment, top-ups reduce the uncovered commitment amount. If 32,000 RUB is reserved against 35,000 due, protect 3,000. Moving 3,000 from unallocated money to the required envelope closes that shortfall with no further effect on the allowance. Paying the funded bill also leaves the allowance unchanged.
 
 With 60,000 RUB at opening, 20 days left, 1,000 RUB spent and 40,000 RUB of new eligible funding, the revised daily allowance is 5,000 RUB and 4,000 RUB remains today.
 
@@ -390,13 +431,29 @@ Allow threshold customization. Each commitment has its own reminder schedule, de
 
 ## Block 3 funding calculation proposal
 
-Pending owner review for stage 3.4. This extends the earlier balance equality for D387 and negative opening totals. It keeps existing coverage rules for other operations.
+**Accepted scope (D399).** All own money belongs to one budget. Account type and headline visibility never select money for distribution. A deposit of 30,000 RUB with 20,000 assigned to Vacation and no other activity leaves 10,000 unallocated. A second transfer between owned accounts preserves that split. Only an explicit funding instruction sets additional money aside.
 
-- At a given cutoff, take signed cash in eligible accounts, add only the attributed savings still held in excluded accounts and subtract all signed envelope balances. Use effective dates and the applicable account eligibility. Count a negative envelope once. Exclude targets, plans and credit limits.
-- Call the result R. Free funds = max(R, 0). Uncovered amount = max(−R, 0). Never post either value as a movement. This is a funding mismatch, distinct from an individual account overdraft or an individual envelope deficit.
-- Eligible cash + attributed outside savings + uncovered amount = signed envelope balances + free funds. R at zero gives zero for both. The equality alone cannot verify journal integrity.
-- Proposed consequence for approval. New unassigned eligible money first reduces an existing gap. Only the excess becomes free. A return of already assigned outside savings changes physical location only. Neither case automatically reverses envelope choices.
-- Example in RUB. From 100,000 eligible and 90,000 assigned, move 30,000 unassigned outside (D387). Free falls from 10,000 to zero and the gap becomes 20,000. Returning 5,000 leaves a 15,000 gap. Receiving 25,000 next leaves 10,000 free. No envelope entry is needed. A separate negative ordinary account still blocks new allocations (D386), even if free funds are positive.
+**Calculation for D406–D407.** At a cutoff, sum signed cash balances across all owned accounts, including confirmed overdrafts. Count only positive envelope balances as assignments. The cash debit already reflects any uncovered purchase. A negative envelope cannot increase free funds. Omit plans, targets, unused credit and borrowed funds. Let `R = cash − assignments`. Derive `free = max(R, 0)` and `uncovered = max(−R, 0)`. Check `cash + uncovered = assignments + free`. Verify both journals independently. Never post a balancing movement.
+
+A transfer cannot create an uncovered amount through its principal. Apply the same calculation at upgrade, including before the first assignment (D399, D404, D406–D407). With −100 RUB in total and no assignments, preserve the cash balance and show zero free and 100 uncovered. With accounts at −100 and 5,100 RUB and no assignments, show 5,000 free and zero uncovered. The overdrawn ordinary account still blocks new allocations (D386). The [daily allowance](#daily-allowance) uses the money available for everyday spending.
+
+**Applying D399 and D404.** Start with −100 RUB on a card, zero in cash and no assignments. Distinguish the amount received from an observed balance. Show the projected account balance and free funds before saving.
+
+| What happened | Account result | Proposed budget result |
+| --- | --- | --- |
+| The card received 150 RUB of income. | The card now holds 50. Record the full 150 as income once. | 50 free. The same credit clears the overdraft without a separate payment. |
+| The owner received 150 RUB of income in cash. | Cash now holds 150. The card stays at −100. | 50 free. New allocations remain blocked under D386. The receipt alone gives no reason to assume a transfer. |
+| The bank shows a final card balance of 150 RUB. | [Reconcile](#voluntary-reconciliation) the 250 difference. Record missing operations or confirm an adjustment for the remaining difference. | With cash unchanged and no assignments, 150 free. An adjustment contributes no income. |
+
+**Account warning accepted (D404).** Trigger the [warning](UI_UX.md#transaction-entry) when an operation creates or increases an overdraft on any ordinary account today, even if the budget total stays positive. Offer to record missing income or change the paying account. Recheck the draft and require explicit overdraft confirmation if still applicable. Offer [voluntary reconciliation](#voluntary-reconciliation) after posting if the balance remains negative. Keep the signed balance in the budget. Pause new allocations until the last ordinary overdraft clears, then lift that restriction automatically (D386). Never repeat the warning or suggest repayment just because income arrived elsewhere.
+
+**Scope of the warning.** An eligible [opening correction](#opening-balance-corrections) or deletion may leave a visible gap (D406, D410). Keep the separate rules for [income corrections and receipt deletion](#history-and-corrections), [purchase coverage](#purchases-during-a-shortfall) and [reconciliation](#voluntary-reconciliation). A shortfall warning alone never authorizes a withdrawal from an envelope.
+
+### Start of free-funds history
+
+**Accepted (D403).** For an existing budget, free-funds history starts at the instant the new rules take effect. Use the actual balances and assignments at that point. Earlier account balances, income, spending, transfers and recorded envelope entries remain available. Leave earlier free funds unavailable, even for the part of the transition day before the switch. Zero is a valid result from the switch onward.
+
+A [correction to an older purchase](#historical-purchases-after-the-transition) still changes any later balances it affects. Recalculate free funds only for points at or after the switch. Keep the start of history fixed. The switch itself creates no cash movement or envelope entry.
 
 ## Standalone reallocation
 
@@ -404,10 +461,41 @@ The owner can reassign available money between active envelopes at any time. Rec
 
 ### Inline first purchase (D390)
 
-For a new empty envelope created in an ordinary eligible purchase draft, use free funds equal to the expense when sufficient and permitted. Recheck availability before the cash debit. Record the linked assignment and spending as separate changes with one account debit. Count only the purchase in spending, with no income or savings contribution. Keep standalone reallocations independent. This replaces the earlier default for that specific first-use path. Do not silently fund a shortfall or bypass the negative-account rule.
+For a new empty envelope created in a purchase draft, use free funds equal to the expense when sufficient and permitted. Recheck availability before the cash debit. Record the linked assignment and spending as separate changes with one account debit. Count only the purchase in spending, with no income or savings contribution. Keep standalone reallocations independent. This replaces the earlier default for that specific first-use path. Do not silently fund a shortfall or bypass the negative-account rule.
 
 ## Purchase coverage (D393)
 
-For this transition, residual equals eligible account balances less the sum of signed envelope entries. Free funds equal the greater of zero and residual. An eligible purchase consumes its full amount once from cash and once from its envelope. The linked allocation equals the positive shortfall against the current envelope balance. Require sufficient free funds and no negative account for a new allocation. A newly drafted envelope starts at zero. Confirm the allocation explicitly for an existing envelope. This supersedes deferred coverage for new purchases.
+**Stage 3.5 (D399, D407).** D393 originally required full coverage using a subset of accounts. The [current calculation](../envelopes/funding.py) includes every owned account. Confirm any proposed top-up from free funds for an existing envelope. A new inline envelope starts at zero and follows D390 when sufficient free funds are available. Never use a purchase to bypass an allocation block.
 
-An excluded account purchase records its purpose without consuming eligible funds. Preserve eligibility at posting. Deleting a purchase restores the original split. Reduce its linked allocation first on a decrease. For an increase, use remaining envelope funds before increasing the linked allocation. Independent allocations survive. Historical mappings never generate financial entries.
+Deleting a funded purchase restores the original split. Reduce its linked allocation first on a decrease. For an increase, use remaining envelope funds before increasing the linked allocation. Independent allocations survive. Historical mappings never generate financial entries.
+
+### Purchases during a shortfall
+
+**Accepted (D407).** Record an actual purchase even when the envelope is empty, already negative or larger than the cash backing it. A zero envelope can use an eligible top-up from free funds in the purchase form. With 2,000 RUB free and zero in Groceries, confirm a 1,500 top-up and record the 1,500 expense together. Groceries ends at zero with 500 free. No prior distribution is needed.
+
+Offer “Покрыть сейчас” and “Записать и покрыть позже” when the purchase exceeds its envelope balance. Preview the resulting balance and budget-wide shortfall. On deferral, debit the paying account and the selected envelope once. Show the negative envelope and offer coverage at the next distribution. Never take money from another envelope automatically. Keep D404 overdraft confirmation separate. An existing deficit does not have to be settled to record the next purchase.
+
+Start each purchase below from the same D406 example. The account holds 10,000 RUB, Vacation holds 30,000 and Groceries holds zero. Nothing is free.
+
+| Separate scenarios | Cash | Vacation | Groceries | Budget shortfall |
+| --- | ---: | ---: | ---: | ---: |
+| Before the purchase | 10,000 | 30,000 | 0 | 20,000 |
+| Spend 1,500 from Vacation | 8,500 | 28,500 | 0 | 20,000 |
+| Spend 1,500 from empty Groceries and defer coverage | 8,500 | 30,000 | −1,500 | 21,500 |
+| After the Groceries purchase, explicitly move 1,500 from Vacation to cover it | 8,500 | 28,500 | 0 | 20,000 |
+
+Use the [positive assignments calculation](#block-3-funding-calculation-proposal). Never add the envelope deficit to the resulting budget gap a second time. A later transfer between envelopes to settle the deficit changes neither cash nor spending. Distinguish such coverage from a new allocation during a D406 block. A receipt can reduce the budget gap without selecting a particular envelope.
+
+### Reducing a purchase after separate coverage
+
+**Accepted (D409).** Continue the Groceries example above. The owner corrects the deferred purchase from 1,500 to 1,000 RUB after covering it separately. Keep the 1,500 move from Vacation intact. Reducing the original debit raises cash from 8,500 to 9,000. Groceries now holds 500, Vacation still holds 28,500 and the budget gap remains 20,000. The owner sees one 1,000 expense. No extra income, refund, transfer or free funds arise.
+
+Preserve the independent coverage even if it matches the original purchase amount. Only a [top-up linked at purchase entry](#purchase-coverage-d393) is reduced automatically under D393.
+
+### Historical purchases after the transition
+
+**D402.** Preserve the original accounting treatment of purchases that only classified spending. This includes earlier category-only purchases and purchases with `outside_budget` set. Editing their amount, account, date, purpose or comment leaves envelope balances unchanged. Reverse the original cash effect and apply the replacement once, updating the affected spending periods and free funds. Deletion reverses the last saved debit. Record the full change under [D400–D401](DATABASE.md#transaction-revision-history).
+
+For example, an excluded account once held 31,500 RUB. A 1,500 purchase marked Groceries left 30,000 without using envelope money. After D399, with no other accounts or assignments, 30,000 is free. If the owner sets aside 20,000 in Vacation, 10,000 is free. Correcting the purchase to 1,200 raises cash to 30,300 and free funds to 10,300. Deleting that corrected purchase returns 1,200. Cash is then 31,500 and free funds are 11,500. Vacation still holds 20,000 throughout the correction and deletion.
+
+A new purchase entered after the transition uses D407 even when dated before the transition. A previously funded purchase keeps its actual funding links. Changing the paying account alone never determines whether an envelope was used.

@@ -253,6 +253,8 @@ class EnvelopeVersion(models.Model):
             models.UniqueConstraint(
                 fields=["envelope", "budget_revision"], name="envelope_version_unique_revision"
             ),
+            # Target for the composite expense-line FK, like the child-parent link.
+            models.UniqueConstraint(fields=["envelope", "id"], name="envelope_version_parent_key"),
         ]
 
     def __str__(self) -> str:

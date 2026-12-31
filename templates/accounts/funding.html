@@ -1,0 +1,20 @@
+<dl class="account-projection" data-funding {% if creating %}data-create-only{% endif %} hidden aria-live="polite">
+  <div>
+    <dt>Средства в бюджете</dt>
+    <dd><span data-before-cash></span> → <span data-after-cash></span></dd>
+  </div>
+  {% if not creating %}
+    <div>
+      <dt>В конвертах</dt>
+      <dd data-after-assigned></dd>
+    </div>
+  {% endif %}
+  <div>
+    <dt>Не распределено</dt>
+    <dd><span data-before-free></span> → <span data-after-free></span></dd>
+  </div>
+  <div data-gap-row hidden>
+    <dt>Не хватает</dt>
+    <dd><span data-before-gap></span> → <span data-after-gap></span></dd>
+  </div>
+</dl>

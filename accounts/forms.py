@@ -46,15 +46,12 @@ class AccountFields(forms.Form):
     include_in_total = forms.BooleanField(
         label="Учитывать в общей сумме на счетах", initial=True, required=False
     )
-    include_in_budget = forms.BooleanField(
-        label="Использовать средства в бюджете", initial=True, required=False
-    )
     is_default = forms.BooleanField(label="Сделать основным счётом", required=False)
 
     def __init__(self, data: QueryDict | None, *, budget: Budget) -> None:
         super().__init__(data)
         self.budget = budget
-        for key in ("include_in_total", "include_in_budget", "is_default"):
+        for key in ("include_in_total", "is_default"):
             self.fields[key].widget.attrs["role"] = "switch"
         # Preserve overlong pasted text so the user can correct it in place.
         for key in ("name", "bank_name", "comment"):

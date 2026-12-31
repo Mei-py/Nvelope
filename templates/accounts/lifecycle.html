@@ -2,15 +2,22 @@
         data-revision="{{ budget.revision|stringformat:'d' }}">
   <form method="post">
     {% csrf_token %}
-    <button class="modal-close" type="button" aria-label="Закрыть" data-close>×</button>
+    <div class="modal-header">
+      <h2 id="lifecycle-title"></h2>
+      <button class="modal-close" type="button" aria-label="Закрыть" data-close>×</button>
+    </div>
     <div class="modal-body">
       <svg class="lifecycle-symbol" aria-hidden="true" viewBox="0 0 24 24"><path/></svg>
-      <h2 id="lifecycle-title"></h2>
       <div id="lifecycle-account" hidden>
         <span><svg aria-hidden="true" viewBox="0 0 24 24"><path/></svg></span>
         <strong></strong>
       </div>
       <p id="lifecycle-description"></p>
+      <p class="account-gap-warning" data-gap-warning hidden role="status" aria-live="polite">
+        Если удалить счёт, в бюджете не хватит <strong data-gap-amount></strong>.
+        Суммы в конвертах сохранятся. Распределение будет приостановлено.
+        <a href="{% url 'transactions' %}" target="_blank" rel="noopener">Проверить операции ↗</a>
+      </p>
       <div class="field" hidden>
         <label for="lifecycle-replacement">Новый основной счёт</label>
         <div class="control"><select id="lifecycle-replacement" name="replacement_id" required disabled></select></div>
@@ -19,6 +26,7 @@
         <label for="lifecycle-name">Название уже занято. Введи новое</label>
         <div class="control"><input id="lifecycle-name" name="name" required disabled maxlength="100" autocomplete="off"></div>
       </div>
+      {% include "accounts/funding.html" only %}
       <p role="alert" class="feedback-error" hidden></p>
     </div>
     <div class="modal-footer confirm-actions">

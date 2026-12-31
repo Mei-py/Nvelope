@@ -86,9 +86,9 @@ def test_opening_correction_requires_login_csrf_and_owned_active_account(client,
         assert client.post(opening_url(account), data).status_code == 404
 
 
-@pytest.mark.parametrize("target,expected_budget", [(0, "50 000,01 ₽"), (1, "45 000 ₽")])
+@pytest.mark.parametrize("target,expected_total", [(0, "90 000,01 ₽"), (1, "95 000,01 ₽")])
 def test_preview_is_read_only_and_confirmation_corrects_existing_opening(
-    client, cards, target, expected_budget
+    client, cards, target, expected_total
 ):
     account, other = cards[target], cards[1 - target]
     original = account.movements.get()
@@ -113,10 +113,9 @@ def test_preview_is_read_only_and_confirmation_corrects_existing_opening(
     assert preview["old_date"] == ORIGINAL_DATE.isoformat()
     assert preview["new_date"] == NEW_DATE.isoformat()
     assert preview["before"]["total"].split() == "85 000 ₽".split()
-    assert preview["before"]["budget"].split() == "45 000 ₽".split()
-    expected_total = ("90 000,01 ₽", "95 000,01 ₽")[target]
+    assert preview["before"]["budget"].split() == "85 000 ₽".split()
     assert preview["after"]["total"].split() == expected_total.split()
-    assert preview["after"]["budget"].split() == expected_budget.split()
+    assert preview["after"]["budget"].split() == expected_total.split()
     assert snapshot(account) == before
 
     confirmed = data | {"confirmation": preview["confirmation"]}
@@ -249,13 +248,13 @@ def test_opening_dialog_previews_cancels_and_confirms(
             dialog.locator("[type=submit]").click()
             expect(confirm).to_be_visible()
             expect(confirm.locator("[data-after-total]")).to_have_text("90 000,01 ₽")
-            expect(confirm.locator("[data-after-budget]")).to_have_text("50 000,01 ₽")
+            expect(confirm.locator("[data-after-budget]")).to_have_text("90 000,01 ₽")
             confirm.locator("[value=cancel]").click()
             expect(dialog).to_be_visible()
             expect(dialog.locator("[name=opening_amount]")).to_have_value("50 000,01")
             dialog.locator("[type=submit]").click()
             confirm.locator("[value=confirm]").click()
-            expect(page.locator(".metric b")).to_have_text(["90 000,01 ₽", "50 000,01 ₽"])
+            expect(page.locator(".metric b")).to_have_text(["90 000,01 ₽", "90 000,01 ₽"])
         finally:
             browser.close()
     primary.refresh_from_db()

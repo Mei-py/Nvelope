@@ -43,7 +43,8 @@ def edit_url(card):
 def draft(client, card):
     result = client.get(edit_url(card)).json()
     fields = result["fields"]
-    for key in ("is_default", "include_in_budget", "include_in_total"):
+    assert "include_in_budget" not in fields
+    for key in ("is_default", "include_in_total"):
         if fields.pop(key):
             fields[key] = "on"
     return fields | {"edit_token": result["edit_token"]}
@@ -96,29 +97,30 @@ def test_edit_validates_names_and_preserves_opening(client, cards):
     assert main.movements.values().get() == opening
 
 
-def test_confirm_exact_default_replacement_and_budget_change(client, cards):
+def test_confirm_exact_default_replacement_and_headline_change(client, cards):
     main, second = cards
     url = edit_url(main)
     data = draft(client, main)
     del data["is_default"]
     assert client.post(url, data).status_code == 422
     data["replacement_id"] = second.pk
-    del data["include_in_budget"]
+    del data["include_in_total"]
     response = client.post(url, data)
     assert response.status_code == 409
     preview = response.json()
     assert (preview["default_before"], preview["default_after"]) == (main.name, second.name)
-    assert preview["before"]["total"] == preview["after"]["total"]
-    assert preview["before"]["budget"].split() == ["125,50", "₽"]
-    assert preview["after"]["budget"].split() == ["25", "₽"]
+    assert preview["before"]["total"].split() == ["125,50", "₽"]
+    assert preview["after"]["total"].split() == ["25", "₽"]
+    assert preview["before"]["budget"] == preview["after"]["budget"]
+    assert preview["after"]["budget"].split() == ["125,50", "₽"]
     confirmed = data | {"confirmation": preview["confirmation"]}
     assert client.post(url, confirmed | {"comment": "Изменено"}).status_code == 409
     main.refresh_from_db()
-    assert main.is_default and main.include_in_budget
+    assert main.is_default and main.include_in_total
     assert client.post(url, confirmed).status_code == 200
     assert client.post(url, confirmed).status_code == 409
     main.refresh_from_db()
-    assert not main.include_in_budget and not main.is_default
+    assert not main.include_in_total and not main.is_default
     assert main.budget.accounts.get(is_default=True) == second
     main.budget.refresh_from_db()
     assert main.budget.revision == 3
