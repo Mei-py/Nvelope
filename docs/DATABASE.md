@@ -228,6 +228,18 @@ These questions concern later schema work. The [block 4 design](BLOCK_4_DESIGN.m
 
 **Stage 3.5 implementation (D411–D412, D416).** The [four migrations](#migration-sequence) extend the cash and funding journals, add stable transaction identifiers and record a reporting boundary per budget. The [revision writer](../transactions/revisions.py) stores complete operation changes in PostgreSQL. [Purchases](../transactions/services.py) support full, partial and deferred coverage. The legacy account flag remains available for verification. Stage 3.6b uses receipt releases and refills. Stage 3.7a links optional transfer assignments to the outgoing movement and fee entries to the fee movement. Plain transfers need no envelope rows. Stage 3.7b uses one adjustment funding event linked to the signed movement for all chosen releases. A match or a fully cash-funded adjustment needs no envelope rows.
 
+### Stage 6.2 current bill assignments (D450)
+
+Keep the current `PaymentSchedule.envelope` and existing expense lines. Preserve occurrence identity across reassignment. Save the split, bill choices and archive in one transaction. D449 corrections reuse the existing journal. No schema change is planned for these workflows.
+
+For history, use the envelope names at the event revision and display each participant’s signed amount once. Derive any release from the net of the entries. The archive label identifies the current archive transition by its matching local timestamp. After restoration the split remains visible as a reallocation. No permanent archive audit marker is stored.
+
+**Deferred beyond MVP (D447–D448).** Preserve changes to the envelope assigned to a schedule independently of the actual expense lines. A partially paid occurrence keeps its identity across reassignment. D448 keeps the current link on `PaymentSchedule` and appends a `PaymentEnvelopeHistory` row atomically on creation and each change. Store `id`, `schedule_id`, nullable `envelope_id` (unlinked), `changed_at`, `reason`, `changed_by_id` and `budget_revision`. Record creation, archive, reassignment and unlinking. At upgrade seed each existing schedule with its current link or null, migration timestamp and initial-state reason. Earlier assignments and actors are unknown. Leave schedule versions and expense lines intact.
+
+### Stage 6.2 reallocation storage (D443)
+
+Save one `FundingEvent` of kind `reallocation` with no expense line or account movement. Write one `EnvelopeEntry` per affected envelope atomically. For example, Vacation −10,000 RUB, Groceries +5,000, Health +3,000 and Clothing +2,000 share one event. A release to free funds has no destination row. This storage decision requires no schema migration.
+
 ### Stage 3.4 table map
 
 **Target for 0.3.0.** The 15 existing financial tables belong to five Django apps. Extend those records and add one table, `transactions_transactionrevision`. User, session and other Django infrastructure tables are outside that count.

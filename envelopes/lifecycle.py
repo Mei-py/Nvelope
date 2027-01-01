@@ -20,6 +20,7 @@ from categories.models import ExpenseCategory
 from shared.names import normalize_name
 
 from .models import Envelope, EnvelopeVersion, PaymentSchedule
+from .payments import active_links, occurrences
 from .services import _CONFLICTS, _NAME_TAKEN, _lookup, _name_taken, _save
 
 _DELETE_BLOCKED = "Конверт используется. Вместо удаления отправьте его в архив."
@@ -103,6 +104,11 @@ def _prepare(
         if balance < 0:
             raise ValidationError("Сначала покройте дефицит конверта.")
         raise ValidationError("Сначала перераспределите остаток конверта.")
+    if action == "archive" and envelope.payment_schedules.exists():
+        today = budget.local_date(at)
+        items = occurrences(budget, today, include_materialized=True, materialize=False)
+        if any(s.envelope_id == envelope.pk for s in active_links(budget, today, items).values()):
+            raise ValidationError("Сначала выберите, куда перенести платежи.")
     links = _links(envelope, lock=lock) if action == "archive" else []
     if action == "restore" and envelope.default_categories.exists():
         # A broken import must not silently reactivate links cleared on archive.
@@ -181,6 +187,14 @@ def _archive(envelope: Envelope, links: list[ExpenseCategory], at: datetime) -> 
     envelope.archived_at = at
     envelope.favorite_slot = None
     _save(envelope.budget, envelope, at=at, changed={"archived_at", "favorite_slot"})
+
+
+def archive_after_split(budget: Budget, envelope_id: int, at: datetime) -> None:
+    """The caller holds the budget lock and has validated the full split and links."""
+    envelope = _lookup(budget, envelope_id, lock=True)
+    if current_balance(envelope):
+        raise ValidationError("Перенесите весь остаток конверта.")
+    _archive(envelope, _links(envelope, lock=True), at)
 
 
 def _delete(envelope: Envelope) -> None:

@@ -43,6 +43,12 @@
     request, errorMessage, rub, copyIcon, progress, showDetails, loadHistory, openLifecycle,
   } = setupEnvelopeDetails(details, overview);
   const bills = setupEnvelopeBills({overview, details, editor, request, errorMessage, rub});
+  const move = setupReallocation(overview, cards, openLifecycle);
+  const moveCurrent = details.querySelector("[data-reallocate]");
+  const moveAny = document.querySelector(".envelope-summary [data-reallocate]");
+  moveAny.disabled = !cards.some(card => Number(card.dataset.balance) > 0);
+  moveAny.addEventListener("click", () => { if (!pending) move(); });
+  moveCurrent.addEventListener("click", () => { if (!pending) move(current); });
   const fund = form.querySelector("[data-fund]");
   const topUp = details.querySelector("[data-top-up]");
   function distribute(id) {
@@ -110,6 +116,7 @@
           return warn("Бюджет изменился. Обнови страницу.");
         }
         current = {card, envelope};
+        moveCurrent.disabled = Number(envelope.balance) <= 0;
         showDetails(card, envelope);
         bills.show(envelope);
       } catch (error) {
@@ -184,12 +191,13 @@
     button.addEventListener("click", () => openEditor(null, button.dataset.createEnvelope));
   }
   details.querySelector("[data-archive]").addEventListener("click", () => {
-    if (!pending) openLifecycle("archive", current.envelope.lifecycle_url, current.card);
+    if (!pending) move(current, true);
   });
   for (const action of ["archive", "delete"]) {
     form.querySelector("[data-" + action + "]").addEventListener("click", () => {
       if (pending || !editing) return;
       const dirty = [...form.querySelectorAll(fieldSelector)].some(isEdited);
+      if (action === "archive") return move(editing, true, dirty);
       openLifecycle(action, editing.envelope.lifecycle_url, editing.card, dirty);
     });
   }

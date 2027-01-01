@@ -174,7 +174,7 @@ Combine the newly received amount with previously unallocated funds. Prompt for 
 
 In 0.3.0, use amounts and due dates entered from required envelopes for autofill (D420). Keep separate payments on the same envelope distinct (D91). Setting a due date or funding an envelope does not record payment.
 
-For required-payment autofill (D425), use the budget’s local date through the selected end date inclusive. The initial 30-day window ends 29 calendar days after today. Other choices are the last day of this month, the last day of next month or an explicit date. Include overdue unpaid bills (D29), exclude paid bills and account for existing coverage once (D103). The window limits suggestions only. Manual funding may exceed the suggestion within available funds. Remember the last period type and recalculate relative dates on return. A custom period needs a fresh date. Add the next-payday option with scheduled income in 0.6.0.
+For required-payment autofill and reallocation coverage checks (D425, D446), use the budget’s local date through the selected end date inclusive. The initial 30-day window ends 29 calendar days after today. Other choices are the last day of this month, the last day of next month or an explicit date. Include overdue unpaid bills (D29), exclude paid bills and account for existing coverage once (D103). Both workflows share one period preference. The window limits suggestions and warnings without changing payment schedules. Manual funding may exceed the suggestion within available funds. Remember the last period type and recalculate relative dates on return. A custom period needs a fresh date. Add the next-payday option with scheduled income in 0.6.0.
 
 For monthly bills (D423), keep the configured day and use the last day of shorter months when needed. Each month has a separate amount and payment status. Keep unpaid earlier bills outstanding (D29). An individual amount may differ from the recurring amount. Only a confirmed expense changes cash.
 
@@ -293,7 +293,9 @@ Mark missing periods as No data and exclude them from averages, forecasts and ha
 
 Restoring a parent restores only children archived with it. Leave previously archived children archived. Require an active parent before individual child restoration. For any name conflict across the active category list, request a replacement name before restoring the group atomically. Canceling either action leaves all records unchanged.
 
-Allow the user to distribute a positive envelope balance across multiple active envelopes or move it to unallocated funds. Require the destinations to account for the full remaining balance before confirming reallocation and archiving together. Canceling leaves all balances and links unchanged. Reallocation is neither income nor spending.
+Allow the user to distribute a positive envelope balance across multiple active envelopes or move it to unallocated funds. Require the destinations to account for the full remaining balance before confirming reallocation and archiving together. Canceling leaves all balances and links unchanged. Reallocation is neither income nor spending. For each active bill, choose an eligible replacement envelope or explicitly leave it unlinked (D442). Moving funds never determines this choice. Preserve schedules and history. Commit these choices with the archive and any balance split.
+
+For the MVP keep only the current schedule assignment (D450). Preserve the series and all prior expenses in their original envelopes. Use the new link for unpaid remainders and future bills. Unlinked bills have no envelope coverage.
 
 Archiving an envelope clears favorites and category defaults and excludes it from new transactions. Preserve the name, style, tags, movements and previous analytics. Restore at zero with the saved appearance and tags. Require a new name if the original is in use. Leave favorites, category defaults and payment links unset.
 
@@ -307,9 +309,17 @@ Before archiving an income source, require cancellation or reassignment of its f
 
 ## Manual envelope reallocation
 
+Under D440, apply each incoming amount to the destination deficit first. Any excess becomes its positive balance. Preview coverage, resulting balances, free funds and the budget gap using positive balances only for assigned funds. Keep dedicated coverage available. Never debit cash again or automatically draw from other envelopes.
+
+D449. Preserve confirmed manual splits in envelope history. Correct balances through a new movement subject to current availability and coverage checks. Offer no edit, deletion or automatic reversal of the original split.
+
+For D444, sum signed entries per envelope and apply the proposed split once for preview. Sum the magnitudes of negative balances for the envelope deficit total. Compute free funds and the budget gap from cash and positive balances using the same rules before and after confirmation. Do not persist derived totals.
+
+During a budget gap (D441), allow moves within positive source balances that leave the gap unchanged or reduce it. Released amounts close the gap first. Only the excess becomes free. Show both portions before confirmation and retain the mascot warning while the gap remains. Keep new allocations blocked (D406).
+
 Allow a positive-balance active envelope to fund one or more distinct active destination envelopes or return money to unallocated funds. The user chooses each positive amount, and the sum may equal or be less than the source balance. Reject any total exceeding the current source balance. Preview source balance minus the total and each destination balance plus its assigned amount. Revalidate at confirmation and apply all movements together. Allow an optional comment for the combined movement.
 
-Reallocation preserves actual account balances, income, expenses and approved plans. Recalculate funding gaps, goal progress and the [daily allowance](#daily-allowance) from the projected balances before confirmation, and actual balances afterward. Where required payments become underfunded, show their missing amounts and due dates and require explicit confirmation. When withdrawing from a savings goal, show its projected progress. Apply the existing protection and deficit-coverage rules.
+Reallocation preserves actual account balances, income, expenses and approved plans. Recalculate funding gaps, goal progress and the [daily allowance](#daily-allowance) from the projected balances before confirmation, and actual balances afterward. Apply D430 to outstanding amounts before and after the split (D445). Show the positive source balance left after covering bills in the review period, floored at zero. Show the full projected shortfall and due dates for the source and envelopes receiving scheduled commitments. Require explicit confirmation only when an individual shortfall appears or grows. A payment pool receiving only additional funds needs no withdrawal warning. When withdrawing from a savings goal, show its projected progress. Apply the existing protection and deficit-coverage rules.
 
 Block new allocations while any ordinary account has a negative balance. Keep its actual balance visible and allow corrective transfers.
 

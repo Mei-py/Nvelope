@@ -32,7 +32,7 @@ Use the [shared spacing variables](../static/shared/theme.css) and [page shell](
 
 Keep Baksik at the right of the daily allowance banner at the scale of the first concept. Retain the folded-paper envelope design. Show each new Baksik scene directly in the approved interface mockup (Q973). The [earlier Home preview](design/home-baksik-v2.png) is superseded by D306 for 0.2.0.
 
-Let users choose three to six favorite envelopes for Home. Provide a link to the full collection. Increase spacing between panels while preserving the amount of information shown.
+Let users choose up to six favorite envelopes for Home. Provide a link to the full collection. Increase spacing between panels while preserving the amount of information shown.
 
 Use light variant B (Petrol with Marine accents). Pair mint navigation and navy text with a light off-white page background. Use soft gradients that echo the envelope colors, such as mint to sky blue on Baksik's banner. Keep tables and forms on solid backgrounds.
 
@@ -256,7 +256,7 @@ Use the shared editor layout from 0.2.0. D366 moves the desktop preview below th
 
 **Stage 1.5.** The [editor](../templates/envelopes/editor.html) checks the active names in the current overview while typing. The server repeats validation on save. The [live card](../templates/envelopes/card.html) reflects each confirmed appearance choice. Keep the phone tab order consistent with the visible controls. Closing a changed draft asks for confirmation. Canceling a type comparison keeps the draft intact. Closing the editor after opening it from [details](../templates/envelopes/details.html) returns to details.
 
-Stars on saved cards and in details apply immediately. The editor switch changes the draft and is committed with it. All three use the same limit and warning. Favorite filtering works in Envelopes now. The Home row is part of the full dashboard in 0.7.0.
+Stars on saved cards and in details apply immediately. The editor switch changes the draft and is committed with it. All three use the same limit and warning. Favorite filtering works in Envelopes now. The Home row is planned for 0.3.0 immediately after block 6 (D439).
 
 #### Envelope details review (0.3.0 stage 1.2)
 
@@ -484,13 +484,27 @@ For savings, show the existing balance, monthly contribution plan, contributions
 
 ## Manual envelope reallocation
 
+For archive confirmation, show each active bill with a choice of eligible replacement envelope or “Без привязки” (D442). Keep these choices independent of the balance split. Confirm them together with archiving.
+
+In envelope history show the confirmed split and shared comment. Use ordinary reallocation for corrections. Omit edit, delete and undo controls for confirmed splits (D449).
+
+For a source with active bills, show the editable D425 period shared with distribution, its inclusive end date and the amount that can move without reducing coverage (D446). Hide the period control for sources without bills.
+
+Compare current and projected free funds in the reallocation summary (D444). Show separate rows for total envelope deficits and the budget gap when either value in the respective row is nonzero. For negative destinations show how much covers the deficit and how much remains for spending.
+
 Open a centered modal above the dimmed page from “Перераспределить” in the Envelopes toolbar or a specific envelope's details. Preselect the source when launched from its details. Present a searchable envelope selector with five type groups, icons, names and current balances. Allow a positive source envelope to fund one or several destination envelopes or return funds to “Нераспределённые”.
 
 Show an editable amount and “Вся сумма” shortcut, with the amount available for the selected destination accounting for other entered amounts. Provide a control to add a destination and show the total to redistribute. Show current and projected balances for all participants. Preview today's available amount when affected. Use the existing berry feedback and disable confirmation if the total exceeds the source balance. Show required payment due dates and projected shortfalls before confirmation, and changes to savings-goal progress when funds are withdrawn. Use an optional comment and one confirmation for the whole movement. See the [rules](BUSINESS_LOGIC.md#manual-envelope-reallocation).
 
 **Q384–Q388 approved layout and behavior.** Use the single-destination and split-destination compositions in both themes. Render the same form structure in each theme, including the current balance in each selected recipient row, aligned inputs, the same balance preview and totals, and consistent control placement. Place the amber warning and its acknowledgement immediately after the balance and allowance totals and before the comment. The acknowledgement starts unchecked and confirmation remains disabled until selected when required. For many recipients, scroll the content within the modal and keep the total and footer buttons pinned.
 
-Single-destination references in [light](design/reallocation-single-light.png) and [dark](design/reallocation-single-dark.png), split destinations in [light](design/reallocation-split-light.png) and [dark](design/reallocation-split-dark.png). Background amounts and envelope color variations are illustrative.
+**0.3.0 stage 6.3a approved (D451).** [Interactive gallery](design/envelopes-030/reallocation.html) and [desktop and phone captures](design/envelopes-030/reallocation/) use shared controls and dialogs. Show free funds instead of the future daily allowance. Keep the total and actions visible while scrolling. “Вся сумма” uses the source balance remaining after the other rows. No data is saved.
+
+**Stage 6.3b approved (D452).** The same gallery includes [deficit coverage](design/envelopes-030/reallocation/deficit-desktop-light.png), [combined shortfalls](design/envelopes-030/reallocation/gap-desktop-light.png), [release during a gap](design/envelopes-030/reallocation/both-desktop-light.png) and [bill acknowledgement](design/envelopes-030/reallocation/bills-desktop-light.png). Show the split inline, keep the general warning with the mascot and reset acknowledgement when the amount or period changes. The example uses January 28 through February 28, 2027 for custom dates.
+
+**Stage 6.3c approved (D453).** In the [gallery](design/envelopes-030/reallocation.html), [move the entire balance](design/envelopes-030/reallocation/archive-desktop-light.png) and then [resolve each bill](design/envelopes-030/reallocation/links-desktop-light.png). Allow going back before a single atomic confirmation. Preview coverage using final destinations and links, including [unlinked bills](design/envelopes-030/reallocation/unlink-desktop-light.png). The example uses month end. Expand a movement to show the same split and comment from the [archived source](design/envelopes-030/reallocation/outgoing-desktop-light.png) or [recipient](design/envelopes-030/reallocation/incoming-phone-dark.png). Only the participant amount affects that envelope.
+
+Earlier references. Single-destination references in [light](design/reallocation-single-light.png) and [dark](design/reallocation-single-dark.png), split destinations in [light](design/reallocation-split-light.png) and [dark](design/reallocation-split-dark.png). Background amounts and envelope color variations are illustrative.
 
 The warning previews in [light](design/reallocation-warning-light-v2.png) and [dark](design/reallocation-warning-dark-v2.png) use the same field order and show the initial unchecked acknowledgement with disabled confirmation. Both are approximations of the shared component's exact geometry.
 

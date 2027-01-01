@@ -1,0 +1,94 @@
+<dialog class="modal" id="reallocation" aria-labelledby="move-title"
+        data-start="{% url 'reallocation_start' %}" data-preview="{% url 'reallocation_preview' %}"
+        data-confirm="{% url 'reallocation_confirm' %}">
+  <form method="post" autocomplete="off" data-save data-custom-submit>
+    {% csrf_token %}
+    <div class="modal-header">
+      <h2 id="move-title">Перераспределить средства</h2>
+      <button type="button" class="modal-close" data-close aria-label="Закрыть">×</button>
+    </div>
+    <div class="modal-body">
+      <p role="status" id="move-loading">Загружаем остатки…</p>
+      <p class="feedback-warning" id="move-dirty" hidden>Несохранённые изменения будут потеряны.</p>
+      <div id="move-main" class="move-stack" hidden>
+        <div class="move-stack">
+          <strong id="move-from">Откуда</strong>
+          <button type="button" id="move-source" class="link-trigger" aria-haspopup="dialog"></button>
+        </div>
+        <div class="move-stack">
+          <strong>Куда и сколько</strong>
+          <div class="move-stack" id="move-rows"></div>
+          <button type="button" class="move-link" id="move-add" aria-haspopup="dialog">
+            <svg aria-hidden="true"><use href="#env-plus"/></svg>Добавить конверт
+          </button>
+          <span id="move-effect" hidden></span>
+        </div>
+      </div>
+      <section id="move-links" class="move-stack" hidden>
+        <strong id="move-step"></strong>
+        <div id="move-breakdown" class="move-sheet move-stack"></div>
+        <strong>Регулярные платежи</strong>
+        <p>Выбери конверт для неоплаченного остатка и следующих платежей. Прошлые расходы останутся в прежнем конверте.</p>
+        <div id="move-schedules" class="move-stack"></div>
+      </section>
+      <section id="move-bills" class="move-stack" hidden>
+        <div class="field">
+          <label for="move-period">Проверить обязательные платежи</label>
+          <div class="control"><select id="move-period"></select></div>
+          <div class="control" id="move-custom" hidden>
+            <input id="move-end" type="date" aria-label="Последний день">
+          </div>
+        </div>
+        <span id="move-through"></span>
+        <span id="move-safe"></span>
+        <div id="move-shortfalls" class="move-stack" hidden></div>
+        <label id="move-accept" class="choice" hidden>
+          <input type="checkbox" id="move-ack">
+          <span id="move-ack-label"></span>
+        </label>
+      </section>
+      <div class="move-stack" id="move-report" hidden></div>
+      <div class="field" id="move-note" hidden>
+        <label for="move-comment">Комментарий</label>
+        <div class="control"><input id="move-comment" placeholder="Необязательно" maxlength="1000"></div>
+      </div>
+      <p id="move-archive-note" hidden>История сохранится. Конверт исчезнет из избранного. Привязки категорий снимутся.</p>
+    </div>
+    <div id="move-error" class="feedback-error" role="alert" hidden></div>
+    <div class="move-pair" id="move-summary" aria-live="polite" hidden>
+      <strong id="move-label"></strong><b id="move-total"></b>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" id="move-back">Отмена</button>
+      <button type="submit" class="btn" id="move-save" disabled>Перераспределить</button>
+    </div>
+  </form>
+</dialog>
+<dialog class="modal" id="move-picker" aria-labelledby="move-pick-title">
+  <form method="dialog">
+    <div class="modal-header">
+      <h2 id="move-pick-title">Выбрать конверт</h2>
+      <button type="button" class="modal-close" aria-label="Закрыть" data-close>×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <div class="control">
+          <input type="search" autofocus id="move-search" aria-label="Поиск по названию" placeholder="Поиск по названию">
+        </div>
+      </div>
+      <div id="move-options" class="move-stack"></div>
+    </div>
+  </form>
+</dialog>
+<template id="move-row">
+  <div data-move-row>
+    <button type="button" class="link-trigger" aria-haspopup="dialog"></button>
+    <div class="field field-money">
+      <div class="control">
+        <input inputmode="decimal" maxlength="16" placeholder="0"><span class="currency">₽</span>
+      </div>
+    </div>
+    <button type="button" class="move-link">Вся сумма</button>
+    <button type="button" class="move-remove">×</button>
+  </div>
+</template>

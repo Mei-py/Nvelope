@@ -61,9 +61,40 @@ function setupEnvelopeHistory(details, request, rub) {
     return item;
   }
 
+  function splitRow(entry, date) {
+    const split = entry.split;
+    const outgoing = entry.amount.startsWith("-");
+    const title = outgoing ? entry.title : "Из «" + split.source + "»";
+    const action = outgoing && split.archive ? "Архивация" : types.get(entry.type);
+    const item = row(title, [date, split.time, action].join(" · "), entry.amount);
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.append(...item.children);
+    const lines = document.createElement("div");
+    function add(label, amount) {
+      const line = document.createElement("div");
+      const value = document.createElement("b");
+      value.textContent = rub(amount);
+      line.append(label, value);
+      lines.append(line);
+    }
+    add("Всего из «" + split.source + "»", split.total);
+    for (const leg of split.destinations) add("В «" + leg.name + "»", leg.amount);
+    if (Number(split.release) > 0) add("В свободные средства", split.release);
+    if (split.comment) {
+      const note = document.createElement("small");
+      note.textContent = split.comment;
+      lines.append(note);
+    }
+    details.append(summary, lines);
+    item.append(details);
+    return item;
+  }
+
   function render(data, filtered) {
     const items = data.movements.map(entry => {
       const date = day.format(new Date(entry.date + "T12:00:00"));
+      if (entry.split) return splitRow(entry, date);
       return row(entry.title, date + " · " + types.get(entry.type), entry.amount);
     });
     if (data.opening_balance !== null) {

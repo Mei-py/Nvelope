@@ -489,6 +489,28 @@ The focused block 5 suite covers 39 cases, including 11 browser scenarios. Run t
 
 ## Manual envelope reallocation
 
+Run the focused checks against disposable PostgreSQL with `docker compose -p nvelope-checks -f compose.tests.yaml run --rm tests python -m pytest -q tests/test_reallocation.py tests/test_reallocation_integration.py tests/test_reallocation_history.py tests/test_reallocation_browser.py`. For optional browser captures set `REALLOCATION_SCREENSHOTS` to a writable test output directory. The captures use fictional balances.
+
+Stage 6.5 acceptance exercises include a 2,500 RUB archive split into 1,500 and 1,000. Dropping the reviewed proposal must leave category links, money and revision untouched. Confirming a new proposal clears the link and archives the source. The abandoned token cannot subsequently post.
+
+Use two independent database connections to submit the same confirmation concurrently. Expect two successes and one movement. Competing confirmations for different releases from the same revision must produce one success and one HTTP 409. Verify that distribution and reallocation share the period type, custom dates require fresh input, and restoring an archived envelope does not reclaim transferred balances or linked schedules.
+
+For shared due dates, move a schedule to another envelope and verify that each projected amount is compared by occurrence ID. A pre-existing unfunded bill remains in the displayed total even when its shortfall is unchanged. Check that injecting a failure after the split and schedule changes rolls back both, including the submission record. Retry with the original confirmation.
+
+D440. With 10,000 RUB cash, Vacation 5,000, Health 3,000 and Groceries −1,500, move 3,000 from Vacation to Groceries. Verify 1,500 covered, 1,500 remaining in Groceries, Vacation 2,000 and free funds rising from 2,000 to 3,500. Verify unchanged cash and spending. Repeat independently with 500 and 1,500 for partial and exact coverage.
+
+D441. With 10,000 RUB cash and balances of 8,000 and 5,000, moving 2,000 between envelopes preserves the 3,000 gap and mascot warning. From the same starting state, independently release 2,000, 3,000 or 4,000. Verify projected and saved (gap, free) pairs of (1,000, 0), (0, 0) and (0, 1,000). Block new allocations while the gap persists.
+
+D442. Archive an envelope with three active bills. Assign two to different eligible envelopes and leave one unlinked. Verify cancellation preserves all links and balances. Confirm once and verify schedules and past spending survive, including when a replacement receives no funds.
+
+D450. Pay 2,000 RUB of a 7,000 RUB bill from Utilities and reassign the series to Home. Verify the original expense, unchanged occurrence identity, 5,000 outstanding under Home and current schedule link. Repeat via archive and verify rollback on a failed reassignment.
+
+D449. Move 1,000 RUB from Groceries to Health to correct a split. Verify both events and comments remain visible, the original is unchanged, and insufficient current funds prevent the move. Retry the same submission and verify one posting. Reject a stale revision without losing draft input (D267).
+
+D445. With 10,000 RUB and bills of 7,000, 800 and 1,200 due on successive dates within the review period, moving 1,000 requires no acknowledgement. Moving 4,000 instead requires confirmation of gaps of 1,000, 800 and 1,200. Returning 2,000 leaves only a 1,000 gap on the last bill and requires no acknowledgement.
+
+D446. On January 28, 2027 the default period ends February 26 inclusive. Select next month end in distribution and verify reallocation includes February 28. Change the type in reallocation and reopen distribution. Verify shared type, fresh custom date entry and overdue bill inclusion.
+
 - Start with 8,000 RUB in groceries, 1,000 RUB in health and 40,000 RUB in a savings goal. Move 3,000 RUB to health and 2,000 RUB to savings. Verify projected and confirmed balances of 3,000, 4,000 and 42,000 RUB respectively. With 10 days in the allowance horizon, moving 2,000 RUB outside the eligible pool reduces today's allowance by 200 RUB. Verify that actual spending and the approved plan are unchanged.
 - Select several destinations and use the whole remaining amount for the final one. Attempt to exceed the source balance and verify berry validation and disabled confirmation. Cancel and verify no movements. Interrupt a combined confirmation and verify atomicity.
 - Move 3,000 RUB from an envelope reserved for a fully funded 35,000 RUB mortgage payment due in five days. Verify the projected shortfall and due date before confirmation, and keep the shortfall warning until replenished. Verify reduced goal progress when withdrawing savings, and retain an optional comment with the grouped movement.
