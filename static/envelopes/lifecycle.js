@@ -130,8 +130,9 @@ function setupEnvelopeLifecycle(page, request, errorMessage, copyIcon, rub) {
       find("[data-balance]").textContent = rub(envelope.balance);
       message.textContent = copy.message;
       message.hidden = false;
-      hint.textContent = copy.hint || "";
-      hint.hidden = !copy.hint;
+      hint.textContent = (copy.hint || "") + (result.unlink_bills
+        ? " Платежи будут отвязаны. История оплат сохранится." : "");
+      hint.hidden = !hint.textContent;
       find("[data-unsaved]").hidden = !dirty;
       if (nameConflict) {
         find("#envelope-name-conflict").textContent = "Название «" + envelope.name + "» уже занято.";

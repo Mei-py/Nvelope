@@ -33,6 +33,9 @@
             <label for="{{ form.description.id_for_label }}">Описание</label>
             <div class="control">{{ form.description }}</div>
           </div>
+          {% if not draft %}
+            <button type="button" class="bill-trigger" data-field-name="bill_links" aria-haspopup="dialog" hidden>Связанные платежи (0)</button>
+          {% endif %}
           <div class="editor-preview live-preview">
             <h3>Предпросмотр</h3>
             {% include "envelopes/card.html" with c=preview_card preview=True only %}

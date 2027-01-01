@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Макеты · Платежи ЖКХ</title>
+<link rel="stylesheet" href="../../../static/shared/theme.css">
+<link rel="stylesheet" href="../../../static/shared/shell.css">
+<link rel="stylesheet" href="../../../static/shared/controls.css">
+<style>
+main{width:min(1200px,94%);margin:24px auto}
+h1{font-size:clamp(20px,3vw,30px)}
+h2{font-size:1.1rem}
+section{margin:18px 0;padding:var(--card-padding)}
+div{display:grid;grid-template-columns:2.6fr 1fr;gap:12px}
+img{display:block;width:100%;border-radius:12px}
+@media(max-width:680px){div{grid-template-columns:1fr}}
+</style><main><h1>ЖКХ · Изменение и отмена платежа</h1>
+<button class="btn" id="toggle">Тёмная тема</button>
+<p>Нажмите на снимок для просмотра в полном размере или откройте форму, чтобы изменить данные.</p>
+<h2>Название, дата и периодичность</h2>
+<p>Каждый пример открывается отдельно. Изменения в одном примере не влияют на остальные.</p>
+<section class="card-surface"><h2>Переименовать только мартовский платёж</h2>
+<p><a class="open" href="bill-series.html?view=name&amp;scope=one">Открыть форму →</a></p>
+<div><a href="bills/name-one-desktop-light.png"><img alt="Переименовать только мартовский платёж · Компьютер" src="bills/name-one-desktop-light.png"></a><a href="bills/name-one-phone-light.png"><img alt="Переименовать только мартовский платёж · Телефон" src="bills/name-one-phone-light.png"></a></div></section>
+<section class="card-surface"><h2>Переименовать серию с марта</h2>
+<p><a class="open" href="bill-series.html?view=name&amp;scope=all">Открыть форму →</a></p>
+<div><a href="bills/name-all-desktop-light.png"><img alt="Переименовать серию с марта · Компьютер" src="bills/name-all-desktop-light.png"></a><a href="bills/name-all-phone-light.png"><img alt="Переименовать серию с марта · Телефон" src="bills/name-all-phone-light.png"></a></div></section>
+<section class="card-surface"><h2>Перенести только мартовский платёж</h2>
+<p><a class="open" href="bill-series.html?view=date&amp;scope=one">Открыть форму →</a></p>
+<div><a href="bills/date-one-desktop-light.png"><img alt="Перенести только мартовский платёж · Компьютер" src="bills/date-one-desktop-light.png"></a><a href="bills/date-one-phone-light.png"><img alt="Перенести только мартовский платёж · Телефон" src="bills/date-one-phone-light.png"></a></div></section>
+<section class="card-surface"><h2>Изменить день месяца с 10-го на 31-е</h2>
+<p><a class="open" href="bill-series.html?view=date&amp;scope=all">Открыть форму →</a></p>
+<div><a href="bills/date-all-desktop-light.png"><img alt="Изменить день месяца с 10-го на 31-е · Компьютер" src="bills/date-all-desktop-light.png"></a><a href="bills/date-all-phone-light.png"><img alt="Изменить день месяца с 10-го на 31-е · Телефон" src="bills/date-all-phone-light.png"></a></div></section>
+<section class="card-surface"><h2>Оставить март и убрать повторение</h2>
+<p><a class="open" href="bill-series.html?view=stop&amp;scope=repeat">Открыть форму →</a></p>
+<div><a href="bills/stop-repeat-desktop-light.png"><img alt="Оставить март и убрать повторение · Компьютер" src="bills/stop-repeat-desktop-light.png"></a><a href="bills/stop-repeat-phone-light.png"><img alt="Оставить март и убрать повторение · Телефон" src="bills/stop-repeat-phone-light.png"></a></div></section>
+<section class="card-surface"><h2>Повторять разовый платёж ежемесячно</h2>
+<p><a class="open" href="bill-series.html?view=start&amp;scope=repeat">Открыть форму →</a></p>
+<div><a href="bills/start-repeat-desktop-light.png"><img alt="Повторять разовый платёж ежемесячно · Компьютер" src="bills/start-repeat-desktop-light.png"></a><a href="bills/start-repeat-phone-light.png"><img alt="Повторять разовый платёж ежемесячно · Телефон" src="bills/start-repeat-phone-light.png"></a></div></section>
+<h2>Сумма и отмена</h2>
+<section class="card-surface"><h2>Изменить только март</h2><p><a class="open" href="bill-series.html?view=edit&amp;scope=one">Открыть форму →</a></p><div><a href="bills/edit-one-desktop-light.png"><img alt="Изменить только март · Компьютер" src="bills/edit-one-desktop-light.png"></a><a href="bills/edit-one-phone-light.png"><img alt="Изменить только март · Телефон" src="bills/edit-one-phone-light.png"></a></div></section>
+<section class="card-surface"><h2>Изменить тариф с марта</h2><p><a class="open" href="bill-series.html?view=edit&amp;scope=all">Открыть форму →</a></p><div><a href="bills/edit-all-desktop-light.png"><img alt="Изменить тариф с марта · Компьютер" src="bills/edit-all-desktop-light.png"></a><a href="bills/edit-all-phone-light.png"><img alt="Изменить тариф с марта · Телефон" src="bills/edit-all-phone-light.png"></a></div></section>
+<section class="card-surface"><h2>Отменить только март</h2><p><a class="open" href="bill-series.html?view=cancel&amp;scope=one">Открыть форму →</a></p><div><a href="bills/cancel-one-desktop-light.png"><img alt="Отменить только март · Компьютер" src="bills/cancel-one-desktop-light.png"></a><a href="bills/cancel-one-phone-light.png"><img alt="Отменить только март · Телефон" src="bills/cancel-one-phone-light.png"></a></div></section>
+<section class="card-surface"><h2>Прекратить серию с марта</h2><p><a class="open" href="bill-series.html?view=cancel&amp;scope=all">Открыть форму →</a></p><div><a href="bills/cancel-all-desktop-light.png"><img alt="Прекратить серию с марта · Компьютер" src="bills/cancel-all-desktop-light.png"></a><a href="bills/cancel-all-phone-light.png"><img alt="Прекратить серию с марта · Телефон" src="bills/cancel-all-phone-light.png"></a></div></section>
+<section class="card-surface"><h2>Закрыть остаток квартплаты</h2><p><a class="open" href="bill-series.html?view=partial&amp;scope=one">Открыть форму →</a></p><div><a href="bills/partial-one-desktop-light.png"><img alt="Закрыть остаток квартплаты · Компьютер" src="bills/partial-one-desktop-light.png"></a><a href="bills/partial-one-phone-light.png"><img alt="Закрыть остаток квартплаты · Телефон" src="bills/partial-one-phone-light.png"></a></div></section>
+</main>
+<script>
+document.querySelector('#toggle').onclick=function(){
+  const root=document.documentElement;
+  const dark=root.dataset.theme!=='dark';
+  const theme=dark?'dark':'light';
+  root.dataset.theme=theme;
+  this.textContent=dark?'Светлая тема':'Тёмная тема';
+  document.querySelectorAll('img').forEach(img=>{
+    img.src=img.parentElement.href=img.src.replace(/(dark|light)\.png$/,theme+'.png');
+  });
+  document.querySelectorAll('.open').forEach(a=>{
+    const url=new URL(a.href);
+    url.searchParams.set('theme',theme);
+    a.href=url;
+  });
+};
+</script></html>

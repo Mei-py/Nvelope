@@ -1,5 +1,6 @@
 <dialog class="modal expense" id="expense-dialog" aria-labelledby="expense-title">
   <form method="post" id="expense-form" action="{% url 'expense' %}"
+        data-open-url="{% url 'expense_open' %}"
         data-preview="{% url 'expense_preview' %}" data-save data-custom-submit novalidate>
     {% csrf_token %}
     <div class="modal-header">
@@ -36,6 +37,15 @@
             <button type="button" class="btn" data-child-apply disabled>Добавить</button>
           </div>
         </div>
+      </section>
+      <section class="bill-binding" data-bill-binding hidden>
+        <div class="funding-row"><h3>Обязательный платёж</h3><small data-match></small></div>
+        <div data-bill-selected>
+          <div class="funding-row"><span><strong data-bill-name></strong><small data-bill-due></small></span><b data-bill-sum></b></div>
+          <div class="funding-row"><button type="button" data-bill-change>Изменить</button><button type="button" data-bill-remove>Не связывать</button></div>
+        </div>
+        <button type="button" class="btn btn-secondary" data-bill-choose>Выбрать платёж</button>
+        {% include "transactions/bill_difference.html" %}
       </section>
       <section class="expense-funding" data-funding aria-live="polite" hidden>
         <div class="funding-row" data-needed><span></span><b data-free-amount></b></div>
@@ -82,5 +92,17 @@
         <button type="submit" class="btn btn-secondary expense-again" value="again">Сохранить и добавить ещё</button>
       {% endif %}
     </div>
+  </form>
+</dialog>
+<dialog class="modal" id="expense-bill-picker" aria-labelledby="bill-picker-title">
+  <form method="dialog">
+    <div class="modal-header"><h2 id="bill-picker-title">Выбрать платёж</h2><button class="modal-close" aria-label="Закрыть">×</button></div>
+    <div class="modal-body">
+      <div class="field"><div class="control"><input type="search" aria-label="Найти платёж" placeholder="Найти платёж"></div></div>
+      <div class="funding-row"><b data-bill-envelope></b><small>Осталось оплатить</small></div>
+      <div data-bill-options></div>
+      <small data-bill-empty hidden>Нет подходящих платежей</small>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary">Назад</button></div>
   </form>
 </dialog>

@@ -13,13 +13,14 @@ from budgets.models import Budget
 from budgets.selectors import get_budget
 from envelopes.funding import ZERO, balances
 
+from .bill_payments import linked_bill
 from .corrections import Entry, apply_correction, read_entry
-from .forms import CoverageForm, validate_transfer_fields
+from .forms import BillDecisionForm, CoverageForm, validate_transfer_fields
 from .receipt_funding import parse_choices
 from .transfer_funding import fee_choices
 
 
-class CorrectionForm(CoverageForm):
+class CorrectionForm(CoverageForm, BillDecisionForm):
     action = forms.ChoiceField(choices=(("edit", "Изменить"), ("delete", "Удалить")))
     revision = forms.IntegerField(min_value=0, max_value=2**63 - 1)
     kind = forms.CharField(max_length=32, required=False)
@@ -134,6 +135,7 @@ def _context(budget: Budget, movement_id: int) -> dict:
     ).order_by("created_at", "pk")
     return {
         "movement": movement,
+        "bill": linked_bill(budget, entry.occurrence_id) if entry.occurrence_id else None,
         "kind": entry.kind,
         "name": name,
         "amount": entry.amount,

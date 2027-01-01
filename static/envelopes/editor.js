@@ -42,6 +42,19 @@
   const {
     request, errorMessage, rub, copyIcon, progress, showDetails, loadHistory, openLifecycle,
   } = setupEnvelopeDetails(details, overview);
+  const bills = setupEnvelopeBills({overview, details, editor, request, errorMessage, rub});
+  const fund = form.querySelector("[data-fund]");
+  const topUp = details.querySelector("[data-top-up]");
+  function distribute(id) {
+    window.location.assign(overview.dataset.fundUrl + "?envelope=" + id);
+  }
+  topUp.disabled = !overview.dataset.fundUrl;
+  topUp.addEventListener("click", () => distribute(current.envelope.id));
+  function syncFund() {
+    fund.disabled = !overview.dataset.fundUrl || submit.disabled;
+  }
+  new MutationObserver(syncFund).observe(submit, {attributes: true, attributeFilter: ["disabled"]});
+  fund.addEventListener("click", () => save(null, true));
 
   function atLimit(card) {
     return card?.dataset.favorite !== "true" &&
@@ -98,6 +111,7 @@
         }
         current = {card, envelope};
         showDetails(card, envelope);
+        bills.show(envelope);
       } catch (error) {
         warn(errorMessage(error));
       } finally {
@@ -162,6 +176,8 @@
     preview.querySelector(".envelope-amount").style.setProperty("--digits", balance.length);
     preview.querySelector("p").textContent = "Потрачено " + rub(previous?.spent ?? 0);
     fill(previous, group);
+    bills.begin(previous);
+    syncFund();
   }
 
   for (const button of document.querySelectorAll("[data-create-envelope]")) {
@@ -206,14 +222,16 @@
   }
 
   let confirmation;
-  async function save(token) {
+  async function save(token, distributeAfter = false) {
     if (pending || submit.disabled) return;
+    if (!bills.ready()) return;
     const urls = editing?.card.querySelector("[data-open-envelope]").dataset;
     const compare = editing && type.value !== editing.envelope.envelope_type && !token;
     const body = new FormData(form);
     body.set("revision", overview.dataset.revision);
     if (token) body.set("confirmation", token);
     body.set("subcategories", children.serialize());
+    if (bills.changes().length) body.set("bill_links", JSON.stringify(bills.changes()));
     hideNotice();
     pending = true;
     form.setAttribute("aria-busy", "true");
@@ -246,7 +264,8 @@
       showChange(result);
     } else {
       submit.disabled = true;
-      window.location.reload();
+      if (distributeAfter) distribute(result.envelope.id);
+      else window.location.reload();
     }
   }
 

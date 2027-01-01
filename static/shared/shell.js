@@ -88,3 +88,7 @@ if (themes) {
     destination = link.href;
   });
 }
+
+document.querySelector("[data-allocate]")?.addEventListener("click", event => {
+  location.assign(event.currentTarget.dataset.allocate);
+});

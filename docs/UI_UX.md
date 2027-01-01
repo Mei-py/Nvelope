@@ -413,6 +413,43 @@ Offer month-end and payday modes at first use. Calendar mode needs no payout dat
 
 ## Funding suggestions
 
+### Block 5 screen review
+
+**Stage 5.3c approved (D438).** [Funding prototype](design/envelopes-030/fund.html) and [gallery](design/envelopes-030/fund-gallery.html). The examples cover the receipt and opening prompts, the period, editable contributions, calculated coverage, limited funds, excess and confirmation by group. The examples start on March 10, 2027. Only the period type is remembered. No account data is written.
+
+**Stage 5.3b approved (D437).** [Expense prototype](design/envelopes-030/pay.html) and [11 states in both themes](design/envelopes-030/pay-gallery.html) use the March 10 ЖКХ fixture. Keep the category in the envelope selector. Suggest one exact outstanding match with a visible opt-out (D421), or let the owner select one bill manually (D428). A partial payment requires an explicit decision about the remainder. Show excess without carrying it forward (D427). Preview the envelope balance (D414). Correction and deletion illustrate the effect on the linked bill. These independent examples do not persist changes or simulate deficit coverage.
+
+**Stage 5.3a approved (D436).** [Gallery of 13 states](design/envelopes-030/link-gallery.html) and [interactive examples](design/envelopes-030/bill-links.html) use fictional March 2027 data. Check empty envelope details, the envelope editor and individual bill management together. The phone editor capture is scrolled to Categories with the live preview visible.
+
+- One “Добавить платёж” action opens selection or creation. Keep Categories below the envelope type in both create and edit forms. Open bill selection from a compact link below the description. Keep the payment list and outstanding amounts in envelope details.
+- Keep the envelope draft when creating a bill. Show reassignment, unlinking, incompatible type and unsaved draft decisions under D91–D93. Removing a link leaves paid history and envelope funds intact.
+- Open a bill by its name to see prior payments, due dates and coverage. The menu links to the reviewed property examples. Payment posting belongs to stage 5.3b.
+
+These local examples reset on reload. The editor uses a subset of icons. Broader financial actions are placeholders.
+
+**Stage 5.3a creation and envelope details approved (D433).** Open the [interactive preview](design/envelopes-030/bills.html) and choose “Добавить платёж”. Close the dialogs to switch themes. The initial fixture is January 8, 2027. The preview changes only in-memory sample data. January is the only displayed month. Actual expense posting remains outside this preview.
+
+**Approved amount and cancellation previews (D434).** Compare [amount changes and cancellations](design/envelopes-030/bill-review.html) in both themes or open the [interactive March example](design/envelopes-030/bill-series.html). The amount editor previews three months and preserves April’s override (D424). Cancellation defaults to one bill and explains partial closure (D429).
+
+**Approved property previews (D435).** [Name, due date and recurrence previews](design/envelopes-030/bill-review.html) use independent March examples. Use a single occurrence by default for name and date, plus a prospective series choice. A move to day 31 uses April 30 and May 31. Removing repetition keeps March and cancels future unpaid bills. Enabling repetition for a one-time bill creates monthly dates. These are mockups only. The March-only date picker is a fixture limit. Preserve names on earlier occurrences.
+
+| State | Desktop light | Desktop dark | Phone light | Phone dark |
+| --- | --- | --- | --- | --- |
+| New bill | [View](design/envelopes-030/bills/create-desktop-light.png) | [View](design/envelopes-030/bills/create-desktop-dark.png) | [View](design/envelopes-030/bills/create-phone-light.png) | [View](design/envelopes-030/bills/create-phone-dark.png) |
+| Envelope details | [View](design/envelopes-030/bills/details-desktop-light.png) | [View](design/envelopes-030/bills/details-desktop-dark.png) | [View](design/envelopes-030/bills/details-phone-light.png) | [View](design/envelopes-030/bills/details-phone-dark.png) |
+
+**Stage 5.3 approved scope (D433–D438).** Use current templates and shared controls. Older images below are references for individual states. Verify the existing entry points and the preselected envelope during implementation.
+
+**Live entry points.** Use [Envelopes](../templates/envelopes/overview.html) to review the Baksik warnings, manage bills, or start distribution. The [distribution page](../templates/envelopes/allocation.html) uses the shared shell and the existing calculator mascot. Deficit rows open the settlement dialog. Its confirmation refreshes the draft. Explicit bill links take effect independently of funding. A receipt prompt uses the next 30 days as a reference. Distribution restores the selected period type. The current date picker accepts dates through the end of the month 120 months ahead. This bound and the matching horizon are implementation choices for owner review. D429 uses a separate destructive confirmation inside the cancellation flow for an erroneous, unused bill or series. The server checks payment links, retained expense snapshots, closures and cancellations before deletion.
+
+- Extend the [envelope details](../templates/envelopes/details.html) and editor with bill links, empty and populated lists, coverage, overdue and partial amounts, payment and top-up actions. Keep alerts inside the existing Baksik panel.
+- Add a shared bill editor for one-time and monthly bills, single and series edits, protected overrides and cancellation (D420, D423–D424, D429).
+- Extend [expense entry](../templates/transactions/expense.html) and [corrections](../templates/transactions/detail.html) for suggested and manual links, partial, excess and unlinked expenses (D421, D427). Multi-selection belongs to block 7.
+- Adapt the receipt and positive opening prompt. Reuse distribution and top-up actions on Home, Envelopes, creation and details.
+- Adapt the table, period picker, required fill, sticky summary, over-allocation and group confirmation. Show actual amounts and calculated bill coverage (D425, D430). Omit unavailable planning, daily allowance and saved-draft features. Check desktop and phone layouts in both themes.
+
+### Distribution references
+
 After an eligible receipt at or above 1,000 RUB (configurable in version 1.0), show the receipt, previous unallocated funds, combined available amount and required top-up. Offer “Распределить сейчас” and “Позже”.
 
 Use a dedicated page under Envelopes with top navigation, a return link and a table with collapsible groups. Show envelope, monthly plan, spending, current balance, suggested top-up, editable allocation and projected balance. Offer “Заполнить обязательные”. Version 1.0 adds per-group “Заполнить по плану”. Show how much an override exceeds the suggestion.
@@ -422,6 +459,20 @@ Update available funds, draft allocations, remainder, mandatory funding gap, est
 **Q355 initial previews.** [Receipt](design/allocation-income.png), [initial table](design/allocation-start.png), [required payments](design/allocation-required.png), [complete draft](design/allocation-full.png), [shortfall](design/allocation-shortfall.png) and [confirmation](design/allocation-review.png). Baksik with the calculator is temporary.
 
 **Q356–Q366 accepted behavior.** Use the approved general layout and adjust spacing if necessary during implementation. For spending groups use “Конверт”, “План на месяц”, “Потрачено”, “Сейчас”, “К пополнению”, “Распределить” and “После распределения”. For savings use “План взноса” and “Внесено за месяц” in the plan and activity columns. Omit favorite controls on this page. Suggestions are informational. Users enter amounts manually or trigger group fills. Allow clearing an individual field, resetting a group and resetting all with confirmation. Group fills preserve manually entered values, including explicit zeros, unless the user explicitly chooses to overwrite them.
+
+**Required payments (D421).** Show a unique amount match in the expense form with “Изменить” and “Не связывать”. For multiple matches leave the choice to the owner. In envelope details, “Оплатить” opens the prefilled expense for review before saving. Offer “Не повторять” and “Ежемесячно” for a dated bill (D423).
+
+**Partial bill payments (D427).** Show the remaining amount inline with “Доплачу позже” and “Закрыть платёж”. Start with neither selected. For an excess show the difference without another prompt.
+
+**Multiple bills (D428, block 7).** Show checkboxes, selected count and total. “Добавить” creates one editable expense line per selected bill.
+
+**Monthly amount changes (D424).** Default to “Только к этому платежу”. Offer “К этому и всем последующим” with the effective date. If later bills have individual overrides, explain before saving that their amounts will be preserved.
+
+**Cancellation (D429).** Default to “Только этот платёж”. Offer “Этот и все последующие” with the cutoff date. Show the remaining amount being closed for partial payments.
+
+Show calculated coverage and shortfalls per bill. Allow editing only the suggested envelope contribution (D422, D430).
+
+**Required-payment period (D425).** Offer “На ближайшие 30 дней” by default, “До конца текущего месяца”, “До конца следующего месяца” and “До выбранной даты”. Restore the last choice. For a custom period, request a new end date before autofill. Keep manual allocation available.
 
 Keep the available, allocated and remaining totals visible in a compact pinned summary without Baksik as the user scrolls. Highlight a negative draft remainder and the excess in berry and disable the review action. On review, summarize the totals per group. Leaving the page ends the MVP draft. Version 1.0 saves entries on departure, rechecks balances on return and offers to resume or start over.
 

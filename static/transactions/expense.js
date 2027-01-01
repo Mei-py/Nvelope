@@ -205,6 +205,7 @@ function setupMovementForm(type) {
       status.hidden = false;
     }
     find(".modal-body").scrollTop = 0;
+    if (purpose && amount.value) changed(amount);
     amount.focus();
   }
 
@@ -277,7 +278,7 @@ function setupMovementForm(type) {
         money(find("[data-" + key + "-after]"), after);
       }
     } else {
-      purpose.project(data.funding);
+      purpose.project(data.funding, data.payment);
     }
   }
 
@@ -336,7 +337,9 @@ function setupMovementForm(type) {
     lock(true);
     clearFeedback();
     try {
-      const [code, data] = await request(form.action);
+      const opening = !kind && !income;
+      const token = opening ? new URLSearchParams({csrfmiddlewaretoken: form.elements.csrfmiddlewaretoken.value}) : null;
+      const [code, data] = await request(opening ? form.dataset.openUrl : form.action, token);
       if (code !== 200) throw new Error();
       lock(false);
       if (!kind) {
@@ -516,6 +519,7 @@ function setupMovementForm(type) {
   if (purpose?.requested) {
     const url = new URL(location.href);
     url.searchParams.delete("expense_envelope");
+    url.searchParams.delete("occurrence");
     history.replaceState(history.state, "", url);
     dialog.showModal();
     refresh();

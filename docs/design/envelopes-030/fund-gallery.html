@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru" data-theme="light"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Распределение денег · Макеты Nvelope</title>
+<link rel="stylesheet" href="../../../static/shared/theme.css">
+<link rel="stylesheet" href="../../../static/shared/shell.css">
+<link rel="stylesheet" href="../../../static/shared/controls.css">
+<style>
+main{width:min(1210px,94%);margin:24px auto}
+h1{font-size:clamp(22px,3vw,32px);margin:0}
+h2{font-size:1.35rem}
+h3{margin:0}
+p{color:var(--muted)}
+section{padding:var(--card-padding);margin-bottom:20px}
+header{display:flex;align-items:center;justify-content:space-between;gap:var(--action-gap);flex-wrap:wrap;margin-bottom:12px}
+.tools{position:sticky;top:0;background:var(--page);display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0}
+.tools select{background:var(--surface);color:var(--text);font:inherit;min-height:44px;min-width:0;max-width:100%;border:1px solid var(--border);border-radius:12px;padding:0 10px}
+.grid{display:grid;grid-template-columns:2.48fr 1fr;gap:var(--form-gap)}
+img{display:block;width:100%;border-radius:12px}
+@media(max-width:680px){.grid{grid-template-columns:1fr}.tools{position:static}}
+</style>
+<main><h1>ЖКХ · Распределение денег</h1>
+<p>Макеты 5.3в · Март 2027. Снимки открываются в полном размере. В примерах используются вымышленные данные.</p>
+<div class="tools"><select id="group" aria-label="Группа макетов"><option value="">Все 11 состояний</option>
+<option value="0">После поступления</option><option value="1">Период и платежи</option><option value="2">Проверка распределения</option></select>
+<button class="btn btn-secondary" id="toggle">Тёмная тема</button>
+<a class="btn" href="fund.html">Прототип</a></div>
+<article data-group="0"><h2>1. После поступления</h2>
+<section class="card-surface"><header><h3>После дохода</h3><a href="fund.html?view=income">Открыть пример →</a></header>
+<div class="grid"><a href="fund/income-desktop-light.png"><img alt="После дохода · Компьютер" src="fund/income-desktop-light.png"></a><a href="fund/income-phone-light.png"><img alt="После дохода · Телефон" src="fund/income-phone-light.png"></a></div></section>
+<section class="card-surface"><header><h3>Начальный остаток</h3><a href="fund.html?view=opening">Открыть пример →</a></header>
+<div class="grid"><a href="fund/opening-desktop-light.png"><img alt="Начальный остаток · Компьютер" src="fund/opening-desktop-light.png"></a><a href="fund/opening-phone-light.png"><img alt="Начальный остаток · Телефон" src="fund/opening-phone-light.png"></a></div></section></article>
+<article data-group="1"><h2>2. Период и платежи</h2>
+<section class="card-surface"><header><h3>Свободные деньги</h3><a href="fund.html?view=start">Открыть пример →</a></header>
+<div class="grid"><a href="fund/start-desktop-light.png"><img alt="Свободные деньги · Компьютер" src="fund/start-desktop-light.png"></a><a href="fund/start-phone-light.png"><img alt="Свободные деньги · Телефон" src="fund/start-phone-light.png"></a></div></section>
+<section class="card-surface"><header><h3>Период по дате</h3><a href="fund.html?view=custom">Открыть пример →</a></header>
+<div class="grid"><a href="fund/custom-desktop-light.png"><img alt="Период по дате · Компьютер" src="fund/custom-desktop-light.png"></a><a href="fund/custom-phone-light.png"><img alt="Период по дате · Телефон" src="fund/custom-phone-light.png"></a></div></section>
+<section class="card-surface"><header><h3>На ближайшие 30 дней</h3><a href="fund.html?view=filled">Открыть пример →</a></header>
+<div class="grid"><a href="fund/filled-desktop-light.png"><img alt="На ближайшие 30 дней · Компьютер" src="fund/filled-desktop-light.png"></a><a href="fund/filled-phone-light.png"><img alt="На ближайшие 30 дней · Телефон" src="fund/filled-phone-light.png"></a></div></section>
+<section class="card-surface"><header><h3>До конца марта</h3><a href="fund.html?view=march">Открыть пример →</a></header>
+<div class="grid"><a href="fund/march-desktop-light.png"><img alt="До конца марта · Компьютер" src="fund/march-desktop-light.png"></a><a href="fund/march-phone-light.png"><img alt="До конца марта · Телефон" src="fund/march-phone-light.png"></a></div></section>
+<section class="card-surface"><header><h3>Не хватает на одну дату</h3><a href="fund.html?view=short">Открыть пример →</a></header>
+<div class="grid"><a href="fund/short-desktop-light.png"><img alt="Не хватает на одну дату · Компьютер" src="fund/short-desktop-light.png"></a><a href="fund/short-phone-light.png"><img alt="Не хватает на одну дату · Телефон" src="fund/short-phone-light.png"></a></div></section></article>
+<article data-group="2"><h2>3. Проверка распределения</h2>
+<section class="card-surface"><header><h3>Сверх подсказки</h3><a href="fund.html?view=manual">Открыть пример →</a></header>
+<div class="grid"><a href="fund/manual-desktop-light.png"><img alt="Сверх подсказки · Компьютер" src="fund/manual-desktop-light.png"></a><a href="fund/manual-phone-light.png"><img alt="Сверх подсказки · Телефон" src="fund/manual-phone-light.png"></a></div></section>
+<section class="card-surface"><header><h3>Превышение остатка</h3><a href="fund.html?view=over">Открыть пример →</a></header>
+<div class="grid"><a href="fund/over-desktop-light.png"><img alt="Превышение остатка · Компьютер" src="fund/over-desktop-light.png"></a><a href="fund/over-phone-light.png"><img alt="Превышение остатка · Телефон" src="fund/over-phone-light.png"></a></div></section>
+<section class="card-surface"><header><h3>Итоги при прокрутке</h3><a href="fund.html?view=pinned">Открыть пример →</a></header>
+<div class="grid"><a href="fund/pinned-desktop-light.png"><img alt="Итоги при прокрутке · Компьютер" src="fund/pinned-desktop-light.png"></a><a href="fund/pinned-phone-light.png"><img alt="Итоги при прокрутке · Телефон" src="fund/pinned-phone-light.png"></a></div></section>
+<section class="card-surface"><header><h3>Подтверждение по группам</h3><a href="fund.html?view=review">Открыть пример →</a></header>
+<div class="grid"><a href="fund/review-desktop-light.png"><img alt="Подтверждение по группам · Компьютер" src="fund/review-desktop-light.png"></a><a href="fund/review-phone-light.png"><img alt="Подтверждение по группам · Телефон" src="fund/review-phone-light.png"></a></div></section></article></main>
+<script>
+document.querySelector("#group").onchange=function(){
+  document.querySelectorAll("article").forEach(a=>a.hidden=!!this.value&&a.dataset.group!==this.value);
+  window.scrollTo(0,0);
+};
+document.querySelector("#toggle").onclick=function(){
+  const root=document.documentElement;
+  const theme=root.dataset.theme==="light"?"dark":"light";
+  root.dataset.theme=theme;
+  this.textContent=theme==="dark"?"Светлая тема":"Тёмная тема";
+  document.querySelectorAll("img").forEach(img=>img.src=img.parentElement.href=img.src.replace(/(dark|light)\.png$/,theme+".png"));
+  document.querySelectorAll("a[href*='fund.html']").forEach(a=>{
+    const url=new URL(a.href);
+    url.searchParams.set("theme",theme);
+    a.href=url;
+  });
+};
+</script></html>

@@ -23,6 +23,7 @@ from envelopes import funding
 from envelopes.coverage import FREE, project_sources
 from envelopes.models import EnvelopeSubcategory
 
+from .bill_payments import linked_bill, payment_effect, set_closure
 from .history import _events
 from .purchase_funding import linked_sources, return_sources
 from .receipt_funding import project_receipt
@@ -56,6 +57,7 @@ class Entry:
     subcategory_id: int | None = None
     outside_budget: bool = False
     fee_envelope_id: int | None = None
+    occurrence_id: int | None = None
 
     def movements(self) -> dict[int, Decimal]:
         if self.destination_id:
@@ -82,6 +84,7 @@ def read_entry(budget: Budget, movement_id: int) -> tuple[AccountMovement, Entry
             linked=F("expense_lines__envelope_id"),
             child=F("expense_lines__subcategory_id"),
             outside=F("expense_lines__outside_budget"),
+            bill_id=F("expense_lines__occurrence_id"),
         ),
         pk=movement_id,
     )
@@ -113,6 +116,7 @@ def read_entry(budget: Budget, movement_id: int) -> tuple[AccountMovement, Entry
         movement.child,
         bool(movement.outside),
         fee_envelope_id,
+        movement.bill_id,
     )
 
 
@@ -198,6 +202,7 @@ def _edit(budget: Budget, old: Entry, data: dict) -> Entry:
         child,
         outside,
         data.get("fee_envelope_id", old.fee_envelope_id) if fee else None,
+        old.occurrence_id if envelope == old.envelope_id else None,
     )
 
 
@@ -446,6 +451,7 @@ def _write(
         line.amount = new.amount
         line.category_id = new.category_id
         line.envelope_id = new.envelope_id
+        line.occurrence_id = new.occurrence_id
         line.subcategory_id = new.subcategory_id
         line.outside_budget = new.outside_budget
         line.save()
@@ -453,6 +459,41 @@ def _write(
             funding.record_purchase(budget, line, coverage.addition, coverage.contributions)
     elif new.kind == "transfer":
         _write_transfer(movement, new)
+
+
+def _bill_projection(
+    budget: Budget,
+    old: Entry,
+    new: Entry | None,
+    balances: list[dict],
+    decision: str,
+    *,
+    save: bool,
+) -> dict | None:
+    if not old.occurrence_id or (new and old.amount == new.amount and new.occurrence_id):
+        if decision:
+            raise ValidationError("Для этого изменения нельзя выбрать остаток платежа.")
+        return None
+    bill = linked_bill(budget, old.occurrence_id, lock=save)
+    # Exclude only the corrected line, keeping every other actual payment.
+    remaining = bill.amount - (bill.paid - old.amount)
+    removed = not new or not new.occurrence_id
+    if removed:
+        if decision:
+            raise ValidationError("При снятии связи нельзя закрыть платёж.")
+        effect = dict(name=bill.name, date=bill.due_date, removed=True, ready=True)
+        after = max(funding.ZERO, remaining)
+    else:
+        effect = payment_effect(bill, remaining, new.amount, decision, save=save)
+        after = funding.ZERO if decision == "close" else max(funding.ZERO, effect["difference"])
+    balances.append(
+        dict(
+            name=f"К оплате · {bill.name}",
+            before=str(bill.outstanding),
+            after=str(after) if effect["ready"] else None,
+        )
+    )
+    return effect
 
 
 @sensitive_variables()
@@ -528,6 +569,7 @@ def _prepare(budget: Budget, movement_id: int, data: dict, *, save: bool) -> dic
         else None
     )
     review = coverage.review if coverage else None
+    payment = _bill_projection(budget, old, new, balances, data.get("remainder", ""), save=save)
     reconcile = _recheck(budget, old, new, movement.created_at)
     months = []
     if new and old.day.replace(day=1) != new.day.replace(day=1):
@@ -554,6 +596,7 @@ def _prepare(budget: Budget, movement_id: int, data: dict, *, save: bool) -> dic
                 asdict(old),
                 asdict(new) if new else None,
                 balances,
+                payment,
                 asdict(coverage) if coverage else None,
                 asdict(receipt) if receipt else None,
                 adjustment.review if adjustment else None,
@@ -565,6 +608,7 @@ def _prepare(budget: Budget, movement_id: int, data: dict, *, save: bool) -> dic
     if not save:
         return dict(
             confirmation=signature,
+            payment=payment,
             required_fee=bool(transfer_plan and transfer_plan.requires_confirmation),
             coverage=review,
             sources=coverage.sources if coverage else None,
@@ -584,6 +628,8 @@ def _prepare(budget: Budget, movement_id: int, data: dict, *, save: bool) -> dic
     if new == old:
         return dict(saved=True, revision=budget.revision, reconcile=False)
     original = snapshot(budget, movement)
+    if payment:
+        set_closure(linked_bill(budget, old.occurrence_id), payment.get("decision") == "close")
     effects = receipt.post(budget, movement) if receipt else None
     replace_funding = transfer_plan and (
         not new

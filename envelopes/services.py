@@ -17,6 +17,7 @@ from budgets.transactions import advance_revision, budget_transaction, check_rev
 from categories.envelope_links import LinkPlan, ReassignmentRequired, plan_links
 from shared.names import normalized_name
 
+from .bill_links import apply_bill_links
 from .models import FAVORITE_LIMIT, Envelope, EnvelopeSubcategory, EnvelopeVersion
 from .subcategories import TAKEN, child_changes
 
@@ -47,6 +48,7 @@ class EnvelopeDraft:
     category_ids: list[int] | None = None
     whole_ids: list[int] | None = None
     subcategories: list[dict] | None = None
+    bill_links: list[dict] | None = None
 
 
 @dataclass(frozen=True)
@@ -122,6 +124,9 @@ def _preview(
 
     if previous_type == envelope.envelope_type:
         raise ValidationError({"confirmation": _CONFIRM_AGAIN})
+    current_balance = balance(envelope)
+    if current_balance < 0:
+        raise ValidationError({"envelope_type": "Сначала покройте дефицит конверта."})
     message = json.dumps(
         [
             budget.owner_id,
@@ -141,6 +146,7 @@ def _preview(
             draft.category_ids,
             draft.whole_ids,
             draft.subcategories,
+            draft.bill_links,
         ],
         default=str,
         sort_keys=True,
@@ -152,7 +158,7 @@ def _preview(
         envelope.target_amount,
         envelope.deadline,
         token,
-        balance(envelope),
+        current_balance,
     )
 
 
@@ -195,6 +201,7 @@ def _category_plan(
                 draft.category_ids,
                 draft.whole_ids,
                 draft.subcategories,
+                draft.bill_links,
                 plan.conflicts,
             ],
             default=str,
@@ -238,7 +245,12 @@ def _version(envelope: Envelope, at: datetime, revision: int) -> None:
 
 def create_locked_envelope(budget: Budget, draft: EnvelopeDraft, *, at: datetime) -> Envelope:
     """Create a root for an inline purchase. The locked caller advances revision once."""
-    if draft.category_ids is not None or draft.whole_ids is not None or draft.subcategories:
+    if (
+        draft.category_ids is not None
+        or draft.whole_ids is not None
+        or draft.subcategories
+        or draft.bill_links
+    ):
         raise ValidationError("При покупке можно создать только конверт.")
     envelope = Envelope(budget=budget)
     _apply_draft(budget, envelope, draft)
@@ -262,6 +274,8 @@ def create_envelope(
         at = timezone.now()
         children = child_changes(envelope, draft.subcategories, at=at, lock=True)
         _save(budget, envelope, at=at)
+        if draft.bill_links:
+            apply_bill_links(budget, envelope, draft.bill_links)
         children.apply(envelope, at)
         if plan and plan.changed:
             plan.apply(envelope)
@@ -301,7 +315,10 @@ def edit_envelope(
         children_changed = children.apply(envelope, at)
         if plan and plan.changed:
             plan.apply(envelope)
-        if not changed and (children_changed or (plan and plan.changed)):
+        bills_changed = False
+        if draft.bill_links or "envelope_type" in changed:
+            bills_changed = apply_bill_links(budget, envelope, draft.bill_links)
+        if not changed and (children_changed or bills_changed or (plan and plan.changed)):
             advance_revision(budget)
         return envelope
 

@@ -4,16 +4,18 @@
   <link rel="stylesheet" href="{% static 'transactions/summary.css' %}?v=ui-020-2">
   <link rel="stylesheet" href="{% static 'shared/icon_picker.css' %}?v=ui-030-3">
   <link rel="stylesheet" href="{% static 'shared/palette.css' %}?v=ui-020-8">
-  <link rel="stylesheet" href="{% static 'envelopes/overview.css' %}?v=ui-043-1">
+  <link rel="stylesheet" href="{% static 'envelopes/overview.css' %}?v=ui-050-1">
   <link rel="stylesheet" href="{% static 'transactions/expense.css' %}?v=ui-coverage-1">
   {% include "transactions/coverage_assets.html" %}
-  <script defer src="{% static 'envelopes/settlement.js' %}?v=ui-043-1"></script>
+  <script defer src="{% static 'envelopes/settlement.js' %}?v=ui-050-1"></script>
   {% include "envelopes/detail_assets.html" %}
   <script defer src="{% static 'envelopes/appearance.js' %}?v=ui-030-1"></script>
   <script defer src="{% static 'shared/icon_picker.js' %}?v=ui-020-4"></script>
   <script defer src="{% static 'shared/palette.js' %}"></script>
-  <script defer src="{% static 'envelopes/overview.js' %}?v=ui-030-2"></script>
-  <script defer src="{% static 'envelopes/editor.js' %}?v=ui-child-1"></script>
+  <script defer src="{% static 'envelopes/overview.js' %}?v=ui-050-1"></script>
+  <link rel="stylesheet" href="{% static 'envelopes/bills.css' %}?v=ui-bills-1">
+  <script defer src="{% static 'envelopes/bills.js' %}?v=ui-bills-2"></script>
+  <script defer src="{% static 'envelopes/editor.js' %}?v=ui-bills-1"></script>
 {% endblock %}
 {% block content %}
   <svg hidden aria-hidden="true">
@@ -27,6 +29,9 @@
   <div class="summary-grid envelope-summary">
     <section class="card summary-banner" aria-label="Действия с конвертами">
       <div class="summary-balance"{% if overview.overdraft or overview.gap %} data-allocation-warning{% endif %}>
+        {% if overview.overdraft or overview.gap or deficits %}
+        <div data-envelope-warning>
+        {% endif %}
         {% if overview.overdraft %}
           <h2>Распределение приостановлено</h2>
           <p>На счёте «{{ overview.overdraft.name }}» {{ overview.overdraft.current_balance|rub }}.
@@ -58,13 +63,39 @@
           <button type="button" class="btn" data-settle-deficit="{% url 'settle_deficit' deficits.0.id %}" aria-haspopup="dialog">Покрыть дефицит</button>
           <p data-settlement-error role="alert" hidden></p>
         {% endif %}
+        {% if overview.overdraft or overview.gap or deficits %}
+        </div>
+        {% endif %}
+        {% if check_required %}
+          <div data-envelope-warning data-required-warning="{% url 'allocation_warnings' %}" hidden>
+            <h2>Не хватает <span data-required-gap></span></h2>
+            <p>На обязательные платежи за ближайшие 30 дней.</p>
+            {% if not overview.overdraft and not overview.gap and overview.free %}
+              <a href="{% url 'allocation' %}">К распределению →</a>
+            {% endif %}
+          </div>
+        {% endif %}
+        {% if overview.count and overview.free and not overview.overdraft and not overview.gap %}
+          <div data-envelope-warning{% if deficits %} hidden{% endif %}>
+            <h2>Свободно {{ overview.free|rub }}</h2>
+            <p>Можно пополнить конверты.</p>
+            <a href="{% url 'allocation' %}">К распределению →</a>
+          </div>
+        {% endif %}
+        {% if check_required or deficits and overview.free %}
+          <div data-warning-nav hidden>
+            <button type="button" aria-label="Предыдущее предупреждение">‹</button>
+            <span aria-live="polite"></span>
+            <button type="button" aria-label="Следующее предупреждение">›</button>
+          </div>
+        {% endif %}
         <img src="{% static 'envelopes/baksik-calculator.png' %}?v=ui-030-2" alt="Баксик с калькулятором и конвертами">
       </div>
       <div class="summary-actions">
         <button type="button" class="btn btn-quick" data-create-envelope="" aria-haspopup="dialog">
           <svg aria-hidden="true"><use href="#env-plus"/></svg>Создать конверт
         </button>
-        <button type="button" class="btn btn-quick btn-secondary" disabled>
+        <button type="button" class="btn btn-quick btn-secondary" data-allocate="{% url 'allocation' %}"{% if overview.overdraft or overview.gap or not overview.free %} disabled{% endif %}>
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5-10-5M2 12l10 5 10-5M2 16l10 5 10-5"/></svg>Распределить
         </button>
         <button type="button" class="btn btn-quick btn-secondary" disabled>
@@ -92,6 +123,8 @@
   </div>
 
   <div class="envelope-workspace" data-envelope-overview data-revision="{{ revision|stringformat:'d' }}"
+       data-bill-catalogue="{% url 'bill_catalogue' %}" data-bill-manage="{% url 'bill_manage' %}"
+       {% if overview.free and not overview.gap and not overview.overdraft %}data-fund-url="{% url 'allocation' %}"{% endif %}
        data-favorite-limit="{{ favorite_limit }}" data-favorite-warning="{{ favorite_warning }}">
     <aside class="card envelope-sidebar" aria-label="Группы конвертов">
       <h2>Группы</h2>

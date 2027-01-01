@@ -92,6 +92,16 @@ When I record income, I can review suggested amounts for required payments. I ch
 
 I see a prompt for a receipt of 1,000 RUB or more on any account and can allocate smaller receipts manually. I can include previously unallocated money, autofill required payments, override suggestions and see projected balances, required shortfalls, estimated savings capacity and today's available amount before confirming. Funding above a suggestion leaves my plan intact.
 
+I can enter the amounts and due dates of two bills in one required envelope so that autofill can prioritize the earlier bill (D91, D420). I can repeat a bill monthly and adjust one amount without rewriting a previous payment (D423). If I raise my Internet rate from March onward, my manually entered April discount stays intact (D424). I can skip April or stop the series from April while keeping March arrears and all payments already made (D429).
+
+When bills share a due date, I can edit the suggested top-up per envelope. Coverage within an envelope updates automatically (D422, D430).
+
+I can fund bills across month boundaries. The first suggestion covers 30 days. When I return, my period choice is remembered, but I choose a fresh date for a custom period (D425).
+
+I can accept, change or remove a suggested Internet bill when entering an expense. I can also start the expense from the bill in envelope details. If I pay 4,000 RUB toward a 7,000 RUB bill, I can keep 3,000 due or close the bill for less. Only the unpaid remainder affects autofill (D421, D427). Opening a future month to check a bill does not change the suggestion for this month. I can still open that future bill and start its expense explicitly.
+
+I can select rent, electricity and water together, adjust each amount and match a single bank debit to all three bills (D428, block 7).
+
 I can preserve my manually entered amounts when filling required payments, clear entries or reset the draft, and see the totals while scrolling. In version 1.0 I can set the threshold, autofill other groups and return to a saved draft with refreshed balances. I can correct an amount exceeding available funds and review the total for each group before confirming.
 
 I can open a reallocation dialog from the Envelopes page or an individual envelope, search for destination envelopes by name within their groups and send money to several destinations or back to unallocated funds. I can use the entire available amount, compare current and projected balances and today's allowance, review an upcoming payment gap or reduced savings progress and add a comment before confirming the combined movement.

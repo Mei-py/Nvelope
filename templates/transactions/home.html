@@ -28,7 +28,7 @@
       </div>
       <div class="home-actions summary-actions">
         {% include "transactions/quick_actions.html" %}
-        <button type="button" class="btn btn-quick" disabled>
+        <button type="button" class="btn btn-quick" data-allocate="{% url 'allocation' %}"{% if not can_allocate %} disabled{% endif %}>
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>
           Распределить
         </button>

@@ -1,5 +1,38 @@
 (() => {
   const root = document.querySelector("[data-envelope-overview]");
+  const nav = document.querySelector("[data-warning-nav]");
+  if (nav) {
+    const required = document.querySelector("[data-required-warning]");
+    const pages = [...document.querySelectorAll("[data-envelope-warning]")];
+    let active = pages.find(node => !node.hidden);
+    let navigated = false;
+    function show(step = 0) {
+      const available = pages.filter(node => node !== required || node.dataset.ready);
+      if (!available.length) return;
+      if (step) navigated = true;
+      const index = (available.indexOf(active) + step + available.length) % available.length;
+      active = available[index];
+      for (const page of pages) page.hidden = page !== active;
+      nav.hidden = available.length < 2;
+      nav.querySelector("span").textContent = (index + 1) + " / " + available.length;
+    }
+    nav.firstElementChild.onclick = () => show(-1);
+    nav.lastElementChild.onclick = () => show(1);
+    show();
+    if (required) {
+      const token = document.querySelector("[name=csrfmiddlewaretoken]");
+      fetch(required.dataset.requiredWarning, {
+        method: "POST", redirect: "error", headers: {"X-CSRFToken": token.value},
+      }).then(response => response.ok ? response.json() : null).then(result => {
+        if (!result || result.revision !== root.dataset.revision || !result.gap) return;
+        required.querySelector("[data-required-gap]").textContent =
+          (result.gap / 100).toLocaleString("ru-RU") + " ₽";
+        required.dataset.ready = "1";
+        if (!navigated && !active?.contains(document.activeElement)) active = pages[0];
+        show();
+      }).catch(() => { /* Keep the server-rendered warnings available offline. */ });
+    }
+  }
   const find = selector => root.querySelector(selector);
   const all = selector => [...root.querySelectorAll(selector)];
   const search = find("[data-search]");

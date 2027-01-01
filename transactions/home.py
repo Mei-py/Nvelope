@@ -13,6 +13,7 @@ from access.shell import shell_context
 from accounts.selectors import account_totals
 from budgets.models import Budget
 from budgets.selectors import get_budget
+from envelopes.funding import position
 from shared.months import month_navigation, selected_month
 
 from .history import home_activity
@@ -60,11 +61,13 @@ def home(request: HttpRequest) -> HttpResponse:
             budget.refresh_from_db(from_queryset=Budget.objects.select_for_update())
             today = budget.local_date()
             summary = home_summary(budget, selected_month(request, today), today)
+    state = position(budget)
     return render(
         request,
         "transactions/home.html",
         {
             **shell_context(request, "home"),
+            "can_allocate": not state.blocked and state.free > 0,
             **transaction_forms(budget),
             "home": summary,
             "month_picker": summary,
