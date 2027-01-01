@@ -10,7 +10,10 @@
   <div class="modal-body">
     <dl data-details>
       <div><dt>Сумма</dt><dd>{% if kind == "transfer" %}{{ amount|rub }}{% else %}{% if movement.amount > 0 %}+{% endif %}{{ movement.amount|rub }}{% endif %}</dd></div>
-      {% if fee %}<div><dt>Комиссия</dt><dd>{{ fee|rub }}</dd></div>{% endif %}
+      {% if fee %}
+        <div><dt>Комиссия</dt><dd>{{ fee|rub }}</dd></div>
+        <div><dt>Источник комиссии</dt><dd>{{ fee_envelope_name|default:"Свободные средства" }}</dd></div>
+      {% endif %}
       <div><dt>Дата и время</dt><dd>{{ movement.effective_date|date:"d.m.Y" }} · {{ movement.effective_time|time:"H:i" }}</dd></div>
       <div><dt>{% if destination_name %}Откуда{% else %}Счёт{% endif %}</dt><dd>{{ movement.account.name }}</dd></div>
       {% if destination_name %}<div><dt>Куда</dt><dd>{{ destination_name }}</dd></div>{% endif %}
@@ -84,6 +87,7 @@
               <b>₽</b>
             </span>
           </label>
+          {% include "transactions/fee_source.html" with prefix="operation" %}
         {% endif %}
         {% include "transactions/movement_settings.html" with kind="operation" movement=movement today=today movement_type=kind only %}
       </div>
@@ -130,6 +134,7 @@
             </div>
             <small data-coverage-result aria-live="polite"></small>
           </section>
+          <button type="button" class="btn btn-secondary" data-open-coverage aria-haspopup="dialog" hidden>Выбрать источники</button>
         {% endif %}
         <div class="transfer-preview">
           <h3 data-impact tabindex="-1"></h3>
@@ -139,6 +144,7 @@
           </table>
         </div>
         <p data-months></p>
+        <p data-required-fee class="feedback-warning" hidden>Комиссия уменьшит остаток в обязательном конверте. Подтвердите списание.</p>
         <p data-reconcile class="feedback-warning">Операция затрагивает прошлую сверку. После пересчёта рекомендуем сверить балансы заново.</p>
         <label data-negative class="choice feedback-warning">
           <input type="checkbox" name="confirm_overdraft" value="1">

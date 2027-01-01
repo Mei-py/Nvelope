@@ -41,6 +41,7 @@ class TransferPreview:
     total_debit: Decimal
     confirmation: str | None
     funding: list[dict]
+    required_fee: bool
 
 
 @dataclass(frozen=True)
@@ -157,7 +158,8 @@ def _project(
             plan.rows,
         ]
         token = Signer(salt="transactions.transfer.overdraft").signature(json.dumps(data))
-    return source, destination, TransferPreview(debit, credit, total, token, plan.rows), plan
+    preview = TransferPreview(debit, credit, total, token, plan.rows, plan.requires_confirmation)
+    return source, destination, preview, plan
 
 
 def preview_transfer(

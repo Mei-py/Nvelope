@@ -7,12 +7,13 @@ from .receipt_funding import parse_choices
 
 def validate_transfer_fields(data: Mapping) -> None:
     if data.keys() & {
-        "fee_envelope_id",
         "source_envelope_id",
         "destination_envelope_id",
         "envelope_amount",
     }:
         raise forms.ValidationError("Указания для конвертов в этой форме недоступны.")
+    if hasattr(data, "getlist") and len(data.getlist("fee_envelope_id")) > 1:
+        raise forms.ValidationError("Выберите один источник комиссии.")
 
 
 class PostingForm(forms.Form):
@@ -32,12 +33,15 @@ class TransferForm(PostingForm):
     source_id = forms.IntegerField(min_value=1, max_value=2**63 - 1)
     destination_id = forms.IntegerField(min_value=1, max_value=2**63 - 1)
     has_fee = forms.BooleanField(required=False)
+    fee_envelope_id = forms.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
     fee = forms.CharField(required=False, max_length=32, empty_value=None)
     confirmation = forms.CharField(required=False, max_length=128, empty_value=None)
 
     def clean(self) -> dict:
         data = super().clean()
         validate_transfer_fields(self.data)
+        if data.get("fee_envelope_id") and not data.get("has_fee"):
+            raise forms.ValidationError("Укажите сумму комиссии.")
         return data
 
     def clean_fee(self) -> str | None:
@@ -48,7 +52,23 @@ class TransferForm(PostingForm):
         return self.cleaned_data["fee"]
 
 
-class ExpensePreviewForm(MovementForm):
+class CoverageForm(forms.Form):
+    contributions = forms.CharField(max_length=65536, required=False)
+    confirm_required = forms.TypedChoiceField(
+        choices=(("1", "Подтверждаю"),),
+        required=False,
+        coerce=lambda v: v == "1",
+        empty_value=False,
+    )
+
+    def clean_contributions(self) -> dict | None:
+        if hasattr(self.data, "getlist") and len(self.data.getlist("contributions")) > 1:
+            raise forms.ValidationError("Проверьте источники покрытия.")
+        raw = self.cleaned_data["contributions"]
+        return parse_choices(raw, allow_free=True) if raw else None
+
+
+class ExpensePreviewForm(MovementForm, CoverageForm):
     envelope_id = forms.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
     subcategory_id = forms.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
     new_envelope = forms.JSONField(required=False)

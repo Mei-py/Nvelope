@@ -6,9 +6,14 @@ import pytest
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
+from test_envelope_lifecycle import apply_action
+from test_standalone_funding import envelope
+from test_transaction_corrections import apply_change, delete, edit, revision
+from test_transfer_funding import assign, figures
 
 from access.services import create_user
 from accounts.services import create_account, new_creation_key
+from envelopes.funding import balances, position
 from transactions.models import Transfer
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -53,7 +58,7 @@ def payment(owner, client):
 
 
 @pytest.mark.parametrize("route", ["transfer", "transfer_preview"])
-def test_transfer_form_rejects_hidden_funding_instructions(client, payment, route):
+def test_transfer_without_fee_rejects_funding_instructions(client, payment, route):
     for field in (
         "fee_envelope_id",
         "source_envelope_id",
@@ -63,6 +68,72 @@ def test_transfer_form_rejects_hidden_funding_instructions(client, payment, rout
         response = client.post(reverse(route), payment | {field: "1"})
         assert response.status_code == 422
     assert not Transfer.objects.exists()
+
+
+def test_fee_source_preview_retry_change_and_delete(owner, client, payment, allocate):
+    travel = assign(owner, allocate, "Отпуск", "savings", 500)
+    bills = assign(owner, allocate, "Связь", "everyday", 300)
+    data = payment | dict(has_fee="on", fee="100", fee_envelope_id=travel, revision=revision(owner))
+    result = client.post(reverse("transfer_preview"), data).json()
+    rows = figures(result["funding"])
+    assert rows["Конверт «Отпуск»"] == (500, 400)
+    assert rows["Не распределено"] == (52200, 52200)
+    assert balances(owner.budget) == {travel: 500, bills: 300}
+    endpoint = reverse("transfer")
+    saved = client.post(endpoint, data)
+    assert saved.status_code == 201
+    assert client.post(endpoint, data).json()["id"] == saved.json()["id"]
+    assert client.post(endpoint, data | {"fee_envelope_id": bills}).status_code == 422
+    transfer = Transfer.objects.get()
+    row = transfer.outgoing
+    assert balances(owner.budget) == {travel: 400, bills: 300}
+    assert row.account.current_balance == 34900
+    assert transfer.incoming.account.current_balance == 18000
+    for pk, expected in ((bills, 200), ("", 300)):
+        change = edit(
+            owner,
+            row.account,
+            10000,
+            destination_id=transfer.incoming.account_id,
+            fee=100,
+            fee_envelope_id=pk,
+        )
+        apply_change(client, row, change)
+        assert balances(owner.budget) == {travel: 500, bills: expected}
+        assert position(owner.budget).cash == 52900
+    assert position(owner.budget).free == 52100
+    apply_change(client, row, delete(owner))
+    assert position(owner.budget).free == 52200
+
+
+def test_unavailable_fee_source_cannot_be_charged(owner, client, payment, allocate):
+    foreign = envelope(create_user("other_fee_owner"), "Чужой")
+    archived = envelope(owner, "Закрыт")
+    apply_action(client, owner.budget.envelopes.get(pk=archived), "archive")
+    source = assign(owner, allocate, "Связь", "everyday", 50)
+    draft = client.get(reverse("transfer")).json()
+    assert {item["id"] for item in draft["fee_envelopes"]} == {str(source)}
+    data = payment | dict(has_fee="on", fee="100", revision=draft["revision"])
+    for route in ("transfer_preview", "transfer"):
+        for pk, status in ((foreign, 404), (archived, 422), (source, 422)):
+            response = client.post(reverse(route), data | {"fee_envelope_id": pk})
+            assert response.status_code == status
+    assert not Transfer.objects.exists()
+    assert balances(owner.budget) == {source: 50}
+
+
+def test_required_fee_confirmation_binds_source(owner, client, payment, allocate):
+    rent = assign(owner, allocate, "Аренда", "required", 500)
+    phone = assign(owner, allocate, "Связь", "required", 500)
+    data = payment | dict(has_fee="on", fee="100", fee_envelope_id=rent, revision=revision(owner))
+    endpoint = reverse("transfer")
+    warning = client.post(endpoint, data)
+    assert warning.status_code == 409
+    confirmed = data | {"confirmation": warning.json()["confirmation"]}
+    assert client.post(endpoint, confirmed | {"fee_envelope_id": phone}).status_code == 422
+    assert not Transfer.objects.exists()
+    assert client.post(endpoint, confirmed).status_code == 201
+    assert balances(owner.budget) == {rent: 400, phone: 500}
 
 
 @pytest.mark.parametrize("route", ["transfer", "transfer_preview"])

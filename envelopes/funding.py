@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
 
 from django.core.exceptions import ValidationError
-from django.db.models import F, Prefetch, Q, QuerySet, Sum
+from django.db.models import Exists, F, OuterRef, Prefetch, Q, QuerySet, Sum
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
@@ -16,6 +16,7 @@ from accounts.models import Account, AccountMovement
 from budgets.models import Budget
 from shared.money import parse_money
 
+from .coverage import FREE, project_sources
 from .models import Envelope, EnvelopeEntry, EnvelopeSubcategory, EnvelopeVersion, FundingEvent
 
 if TYPE_CHECKING:
@@ -36,15 +37,19 @@ def _entries(budget: Budget) -> QuerySet:
         | (
             Q(
                 event__line__movement__account__budget=budget,
-                event__line__envelope_id=F("envelope_id"),
+                event__line__envelope__budget=budget,
+            )
+            & (
+                Q(event__line__envelope_id=F("envelope_id"))
+                | Q(event__kind="allocation", amount__lt=0)
             )
             & (
                 Q(event__line__subcategory=None)
-                | Q(event__line__subcategory__envelope_id=F("envelope_id"))
+                | Q(event__line__subcategory__envelope_id=F("event__line__envelope_id"))
             )
             & (
                 Q(event__line__envelope_version=None)
-                | Q(event__line__envelope_version__envelope_id=F("envelope_id"))
+                | Q(event__line__envelope_version__envelope_id=F("event__line__envelope_id"))
             )
         ),
         event__budget=budget,
@@ -105,6 +110,16 @@ class Position:
         return self.overdraft is not None or self.gap > 0
 
 
+def set_free_preview(sources: dict | None, projected: Position) -> None:
+    # D407. The cash debit and positive assignments determine the free balance.
+    # Covering an existing deficit does not charge free money a second time.
+    if sources:
+        for item in sources["items"]:
+            if item["id"] == str(FREE):
+                item["after"] = format(projected.free, ".2f")
+                break
+
+
 def assigned(amounts: dict[int, Decimal]) -> Decimal:
     # Negative envelopes have already reduced cash and cannot create free money.
     return sum((value for value in amounts.values() if value > 0), ZERO)
@@ -160,7 +175,14 @@ def read_month(envelope: Envelope, first: date) -> "MonthHistory":
     last = first.replace(day=monthrange(first.year, first.month)[1])
     month = (
         rows.filter(event__effective_date__range=(first, last))
-        .select_related("event__line__subcategory")
+        .select_related("event__line__subcategory", "event__line__envelope")
+        .annotate(
+            has_donor=Exists(
+                EnvelopeEntry.objects.filter(
+                    event_id=OuterRef("event_id"), amount__lt=0, envelope__budget=envelope.budget
+                )
+            )
+        )
         .order_by(
             "-event__effective_date",
             "-event__effective_time",
@@ -181,10 +203,13 @@ def read_month(envelope: Envelope, first: date) -> "MonthHistory":
             if event.kind == "expense":
                 title = child.name if child else envelope.name
             total -= row.amount
+        elif event.kind == "allocation" and event.line_id and row.amount < ZERO:
+            title = f"Покрытие дефицита «{event.line.envelope.name}»"
+            child = None
         elif event.kind in ("allocation", "opening_savings", "receipt_refill"):
             kind = "allocation"
             if event.kind == "allocation":
-                title = "Из свободных средств"
+                title = "Покрытие дефицита" if row.has_donor else "Из свободных средств"
         movements.append(
             Movement(
                 event.effective_date,
@@ -226,6 +251,8 @@ def funding_preview(
     new: bool,
     use_free: bool,
     defer_coverage: bool = False,
+    contributions: dict[int, Decimal] | None = None,
+    confirm_required: bool = False,
 ) -> dict:
     if new and (envelope_id or child_id) or not new and not envelope_id:
         raise ValidationError("Выберите один конверт.")
@@ -239,14 +266,45 @@ def funding_preview(
     # A previous deficit is independent of this purchase.
     needed = max(ZERO, amount - max(ZERO, available))
     possible = ZERO if current.blocked else min(needed, current.free)
-    automatic = new and possible == needed and not defer_coverage
-    addition = possible if use_free or automatic else ZERO
+    if contributions and (not needed or use_free or defer_coverage):
+        raise ValidationError("Проверьте выбранный способ покрытия.")
+    automatic = new and possible == needed and not defer_coverage and contributions is None
+    selected = {FREE: possible} if possible and (use_free or automatic) else contributions
+    sources = None
+    applied = {}
+    if needed:
+        sources = project_sources(
+            budget,
+            amounts=amounts,
+            target_id=envelope_id,
+            needed=needed,
+            free=ZERO if current.blocked else current.free,
+            contributions=selected,
+            confirm_required=confirm_required,
+        )
+        # Keep priority and stable ID order for a later D418 reversal.
+        applied = {
+            int(item["id"]): Decimal(item["amount"])
+            for item in sources["items"]
+            if item["amount"] != "0.00"
+        }
+    addition = sum(applied.values(), ZERO)
     after = parse_money(available + addition - amount)
+    if sources:
+        sources.update(
+            before=format(available, ".2f"),
+            after=format(after, ".2f"),
+            name=envelope.name if envelope_id else "Новый конверт",
+        )
+    released = addition - applied.get(FREE, ZERO)
     projected = Position(
-        current.cash - amount, current.assigned - max(ZERO, available) + max(ZERO, after)
+        current.cash - amount, current.assigned - max(ZERO, available) + max(ZERO, after) - released
     )
-    can_save = not needed or defer_coverage or addition > 0
+    set_free_preview(sources, projected)
+    can_save = not needed or defer_coverage or (addition > 0 and sources["ready"])
     return dict(
+        sources=sources,
+        contributions=applied,
         balance=available,
         free=current.free,
         needed=needed,
@@ -277,7 +335,14 @@ def current_version(budget: Budget, envelope_id: int) -> EnvelopeVersion:
     return version
 
 
-def record_purchase(budget: Budget, line: "ExpenseLine", addition: Decimal) -> None:
+def record_purchase(
+    budget: Budget,
+    line: "ExpenseLine",
+    addition: Decimal,
+    contributions: dict[int, Decimal] | None = None,
+) -> None:
+    if contributions is not None and sum(contributions.values(), ZERO) != addition:
+        raise ValidationError("Проверьте сумму покрытия.")
     movement = line.movement
     for kind, amount in (("allocation", addition), ("expense", -line.amount)):
         if not amount:
@@ -290,4 +355,15 @@ def record_purchase(budget: Budget, line: "ExpenseLine", addition: Decimal) -> N
             effective_date=movement.effective_date,
             effective_time=movement.effective_time,
         )
-        EnvelopeEntry.objects.create(event=event, envelope_id=line.envelope_id, amount=amount)
+        credit = EnvelopeEntry(event=event, envelope_id=line.envelope_id, amount=amount)
+        if kind != "allocation" or not contributions:
+            credit.save()
+            continue
+        # The target credit occupies the free contribution's position, including
+        # when free money first joins an existing split on a later correction.
+        entries = [] if FREE in contributions else [credit]
+        for pk, value in contributions.items():
+            entries.append(
+                credit if pk == FREE else EnvelopeEntry(event=event, envelope_id=pk, amount=-value)
+            )
+        EnvelopeEntry.objects.bulk_create(entries)

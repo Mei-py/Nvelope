@@ -64,6 +64,14 @@ function setupEnvelopeDetails(details, page) {
     find(".envelope-star")?.setAttribute("aria-pressed", String(envelope.is_favorite));
     find("[data-balance-label]").textContent = envelope.target_amount ? "Накоплено" : "Остаток";
     find("[data-balance]").textContent = rub(envelope.balance);
+    const settle = find("[data-settle-deficit]");
+    if (settle) {
+      const deficit = String(envelope.balance).startsWith("-");
+      find("[data-archive]").disabled = find("[data-top-up]").hidden = deficit;
+      settle.hidden = !deficit;
+      settle.dataset.settleDeficit = card.querySelector("[data-open-envelope]").dataset.settlementUrl;
+      find("[data-settlement-error]").hidden = true;
+    }
     find("[data-secondary]").hidden = !envelope.target_amount && envelope.spent == null;
     const due = envelope.deadline && new Date(envelope.deadline + "T12:00:00").toLocaleDateString(
       "ru", {day: "numeric", month: "short", year: "numeric"}).replace(/ г\.$/, "");

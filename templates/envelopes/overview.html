@@ -4,7 +4,10 @@
   <link rel="stylesheet" href="{% static 'transactions/summary.css' %}?v=ui-020-2">
   <link rel="stylesheet" href="{% static 'shared/icon_picker.css' %}?v=ui-030-3">
   <link rel="stylesheet" href="{% static 'shared/palette.css' %}?v=ui-020-8">
-  <link rel="stylesheet" href="{% static 'envelopes/overview.css' %}?v=ui-030-9">
+  <link rel="stylesheet" href="{% static 'envelopes/overview.css' %}?v=ui-043-1">
+  <link rel="stylesheet" href="{% static 'transactions/expense.css' %}?v=ui-coverage-1">
+  {% include "transactions/coverage_assets.html" %}
+  <script defer src="{% static 'envelopes/settlement.js' %}?v=ui-043-1"></script>
   {% include "envelopes/detail_assets.html" %}
   <script defer src="{% static 'envelopes/appearance.js' %}?v=ui-030-1"></script>
   <script defer src="{% static 'shared/icon_picker.js' %}?v=ui-020-4"></script>
@@ -36,6 +39,24 @@
         {% elif not overview.count %}
           <h2>Конвертов пока нет</h2>
           <p>Создай первый конверт для продуктов, жилья или поездки.</p>
+        {% endif %}
+        {% if deficits %}
+          {% if not overview.overdraft and not overview.gap %}<h2>Дефицит в конвертах</h2>{% endif %}
+          {% if deficits|length == 1 %}
+            <p>Конверт «{{ deficits.0.name }}» · −{{ deficits.0.amount|rub }}</p>
+          {% else %}
+            <div class="field">
+              <div class="control">
+                <select aria-label="Конверт с дефицитом" data-deficit-target>
+                  {% for deficit in deficits %}
+                    <option value="{% url 'settle_deficit' deficit.id %}">{{ deficit.name }} · −{{ deficit.amount|rub }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+          {% endif %}
+          <button type="button" class="btn" data-settle-deficit="{% url 'settle_deficit' deficits.0.id %}" aria-haspopup="dialog">Покрыть дефицит</button>
+          <p data-settlement-error role="alert" hidden></p>
         {% endif %}
         <img src="{% static 'envelopes/baksik-calculator.png' %}?v=ui-030-2" alt="Баксик с калькулятором и конвертами">
       </div>
@@ -156,6 +177,7 @@
     </div>
   </div>
   {% include "envelopes/details.html" %}
+  {% include "transactions/coverage.html" with settlement=True %}
   {% include "envelopes/editor.html" %}
   <div id="subcategory-picker-source" hidden>{{ subcategory_icon }}</div>
   {% include "envelopes/change_type.html" %}

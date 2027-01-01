@@ -1,0 +1,69 @@
+<dialog class="modal purchase-coverage" id="coverage-dialog" aria-labelledby="coverage-title">
+  <form method="dialog" novalidate>
+    <div class="modal-header">
+      <h2 id="coverage-title">Покрыть дефицит</h2>
+      <button type="button" class="modal-close" aria-label="Закрыть" data-close>×</button>
+    </div>
+    <div class="modal-body">
+      <section class="expense-funding" aria-label="{% if settlement %}Дефицит{% else %}Расход{% endif %}">
+        <div class="funding-row">
+          <h3 data-coverage-name></h3>
+          <span><span data-limit-label></span> <b data-limit></b></span>
+        </div>
+        {% if not settlement %}<div class="funding-row">Сумма расхода <b data-purchase-amount></b></div>{% endif %}
+        <div class="funding-row">В конверте сейчас <b data-balance></b></div>
+      </section>
+      <div class="coverage-heading">
+        <h3 data-sources-title></h3>
+        <button type="button" class="btn btn-secondary" data-suggest>Предложить распределение</button>
+      </div>
+      <div>
+        <div class="list-heading contribution" aria-hidden="true">
+          <span>Источник</span><span data-available-label></span><span data-amount-label></span>
+        </div>
+        <div data-sources></div>
+        <details data-other-sources hidden>
+          <summary>Другие источники</summary>
+          <p>Проверь, хватит ли оставшихся денег на цели, резерв и обязательные платежи.</p>
+          <div data-protected-sources></div>
+        </details>
+      </div>
+      <label class="choice feedback-warning" data-required-warning hidden>
+        <input type="checkbox" data-acknowledge>
+        Подтверждаю, что на обязательные платежи может не хватить денег
+      </label>
+      <p class="feedback-error" role="alert" hidden></p>
+      <button type="button" class="btn btn-secondary" data-retry hidden>Повторить расчёт</button>
+      {% if settlement %}
+        {% csrf_token %}
+        <small>Изменится распределение денег. Балансы счетов останутся прежними.</small>
+      {% else %}
+        <small>Выбор применится при сохранении расхода.</small>
+      {% endif %}
+    </div>
+    <div class="modal-footer">
+      <div class="coverage-totals" aria-live="polite" aria-atomic="true">
+        <div class="funding-row"><span data-covered-label></span><b data-covered></b></div>
+        <div class="funding-row"><span data-remaining-label></span><b data-remaining></b></div>
+        <div class="funding-row">В конверте после <b data-after></b></div>
+      </div>
+      <button type="button" class="btn btn-secondary" data-later>Покрыть позже</button>
+      <button type="submit" class="btn" disabled>Сохранить</button>
+    </div>
+  </form>
+  <template data-source-row>
+    <div class="contribution">
+      <label><span class="expense-icon" aria-hidden="true"></span><span data-caption></span></label>
+      <div class="source-amounts">
+        <span data-source-label></span> <span data-maximum></span>
+        <small data-result></small>
+      </div>
+      <div class="field field-money">
+        <div class="control">
+          <input type="text" inputmode="decimal" maxlength="32" autocomplete="off" placeholder="0">
+          <span class="currency" aria-hidden="true">₽</span>
+        </div>
+      </div>
+    </div>
+  </template>
+</dialog>

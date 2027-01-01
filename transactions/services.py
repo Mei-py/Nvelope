@@ -71,6 +71,8 @@ class _Draft:
     new_envelope: dict | None = None
     use_free: bool = False
     defer_coverage: bool = False
+    contributions: dict[int, Decimal] | None = None
+    confirm_required: bool = False
 
     def digest(self) -> str:
         # A retry can arrive after other writes. Revision is only a write precondition.
@@ -95,6 +97,14 @@ class _Draft:
             )
         if self.new_subcategory is not None:
             data.append(sorted(self.new_subcategory.items()))
+        if self.contributions is not None:
+            data.append(
+                [
+                    "sources",
+                    sorted((pk, format(v, ".2f")) for pk, v in self.contributions.items()),
+                    self.confirm_required,
+                ]
+            )
         if self.defer_coverage:
             data.append("defer_coverage")
         return hashlib.sha256(json.dumps(data, separators=(",", ":")).encode()).hexdigest()
@@ -105,9 +115,29 @@ def new_submission_key() -> UUID:
     return uuid4()
 
 
+def _contributions(values: dict | None) -> dict[int, Decimal] | None:
+    if values is None:
+        return None
+    if not isinstance(values, dict) or any(
+        type(pk) is not int or not 0 <= pk < 2**63 for pk in values
+    ):
+        raise ValidationError("Проверьте источники покрытия.")
+    return {pk: positive_amount(value, "contributions") for pk, value in values.items()}
+
+
 def _validate(user: User | AnonymousUser, draft: _Draft) -> None:
     if (
         type(draft.defer_coverage) is not bool
+        or type(draft.confirm_required) is not bool
+        or (draft.confirm_required and not draft.contributions)
+        or (
+            draft.contributions is not None
+            and (
+                draft.use_free
+                or draft.defer_coverage
+                or not (draft.envelope_id or draft.new_envelope)
+            )
+        )
         or type(draft.use_free) is not bool
         or (draft.defer_coverage and draft.use_free)
         or (
@@ -228,6 +258,8 @@ def _purchase_funding(budget: Budget, draft: _Draft) -> dict | None:
         new=draft.new_envelope is not None,
         use_free=draft.use_free,
         defer_coverage=draft.defer_coverage,
+        contributions=draft.contributions,
+        confirm_required=draft.confirm_required,
     )
 
 
@@ -400,7 +432,7 @@ def _post(
             amount=-draft.amount,
         )
         if funding:
-            record_purchase(budget, line, funding["addition"])
+            record_purchase(budget, line, funding["addition"], funding["contributions"])
     account.current_balance = projected
     account.save(update_fields=["current_balance", "updated_at"])
     record_revision(budget, movement)
@@ -487,6 +519,8 @@ def preview_expense(
     new_envelope: dict | None = None,
     use_free: bool = False,
     defer_coverage: bool = False,
+    contributions: dict[int, Decimal] | None = None,
+    confirm_required: bool = False,
     comment: str = "",
 ) -> ExpensePreview:
     """Allow a live balance before category selection, without issuing confirmation."""
@@ -506,6 +540,8 @@ def preview_expense(
         new_subcategory=new_subcategory,
         use_free=use_free,
         defer_coverage=defer_coverage,
+        contributions=_contributions(contributions),
+        confirm_required=confirm_required,
     )
     _validate(user, draft)
     budget = get_budget(user)
@@ -539,6 +575,8 @@ def post_expense(
     new_envelope: dict | None = None,
     use_free: bool = False,
     defer_coverage: bool = False,
+    contributions: dict[int, Decimal] | None = None,
+    confirm_required: bool = False,
     comment: str = "",
     confirmation: str | None = None,
 ) -> AccountMovement:
@@ -558,5 +596,7 @@ def post_expense(
         new_subcategory=new_subcategory,
         use_free=use_free,
         defer_coverage=defer_coverage,
+        contributions=_contributions(contributions),
+        confirm_required=confirm_required,
     )
     return _post(user, draft, confirmation, retry_only=retry_only)

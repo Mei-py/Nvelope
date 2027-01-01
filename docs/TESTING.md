@@ -481,6 +481,18 @@ The isolated Compose image loaded both JSON catalogues (15 groups, 482 icons and
 
 ## Envelope deficit coverage
 
+**Block 4 acceptance case (D418).** Start with 1,000 RUB in Groceries. Cover a 3,000 RUB purchase with 500 free, 1,000 from Entertainment and 500 from Clothing in that order. Reduce the purchase to 2,000. Expect 500 returned to Clothing and 500 to Entertainment by default. Change the split to 1,000 to Entertainment only. Reject an excessive contribution or an incorrect total. Verify one corrected debit and unchanged independent allocations.
+
+**Stage 4.2 local verification.** Selected Linux suites passed (191 server tests and 104 browser tests). For focused checks run `pytest tests/test_multisource.py` and `pytest tests/test_multisource_browser.py -m browser`. For D419, cover 2,000 RUB with 500 free and equal-priority balances of 1,500 and 1,000. Expect suggestions of 900 and 600 respectively. Verify that editing the proposal preserves one cash debit.
+
+**Deferred settlement (D101, D367, D407, D409).** Spend 1,500 RUB from an empty envelope. Open the warning, cover 1,000 and verify the remaining 500 in details. Finish there and check that the warning clears. Reduce the purchase to 1,000 and expect 500 in the same envelope. Confirm that settlement never debits the account and that correction preserves both independent contributions. Check stale submissions, another owner’s envelope and a repeated save.
+
+Stage 4.3 local verification passed with 80 server tests and 73 Chromium tests across the selected suites. Focused runs use `pytest tests/test_settlement.py` and `pytest -m browser tests/test_settlement_browser.py`.
+
+Stage 4.4 local verification passed with 146 server tests and 29 Chromium tests. Run `pytest -m "not browser" tests/test_transfer*.py tests/test_transaction_corrections.py tests/test_verify_envelope_balances.py` and `pytest -m browser tests/test_transfer_browser.py tests/test_correction_coverage_browser.py`.
+
+**Stage 4.5.** The full Linux [checks](ENGINEERING.md#local-checks) passed on a fresh PostgreSQL database using Compose project `nvelope-stage45` (1,034 server and 280 Chromium tests). Review caught a second deduction in the free balance preview. Compare the projected free amount with the saved position for partial purchase funding, correction and subsequent settlement with free funds alone or combined with envelope contributions (D407). Checked compact transfer labels at 320 px in both themes. The owner approved the reviewed screens.
+
 **PR #19 baseline (D393).** The verified flow requires full coverage for purchases funded through envelopes. The following [D407 checks](BUSINESS_LOGIC.md#purchases-during-a-shortfall) are planned for the extended flow.
 
 - With 2,000 RUB free, create Groceries inline with a 1,500 purchase. Verify automatic funding, 500 free, zero in Groceries and one debit. Repeat with an existing empty envelope and explicitly confirm the top-up. Verify the same totals. Cancelling leaves the draft unposted.
@@ -850,6 +862,7 @@ Check these examples against the [business rules](BUSINESS_LOGIC.md).
 | Reconcile 15,350 RUB against 14,850 RUB | Record a separate −500 RUB adjustment if confirmed. |
 | Transfer 10,000 RUB between two included accounts | Income, expenses, envelope balances and total funds stay unchanged. |
 | Add a 100 RUB fee to that transfer | Source falls by 10,100 RUB, destination rises by 10,000 RUB. Expense and envelope debit are each 100 RUB. |
+| Change only the 100 RUB fee source (stage 4.4) | Restore 100 to the original envelope and debit the new one once. Both accounts and spending stay unchanged. Switch to free funds and check that both envelopes are restored. Confirm a required withdrawal explicitly. Reject a foreign envelope or an insufficient balance. |
 | Delete the transfer with its fee | Restore both account balances and the fee envelope. Remove the fee from expenses. |
 | Link goals worth 200,000 RUB to a savings account holding 180,000 RUB | Show a 20,000 RUB gap. Count the account once in the total if included. |
 | Record a mortgage commitment | The outstanding mortgage principal leaves the displayed account total unchanged. |

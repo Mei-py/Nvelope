@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -146,6 +147,19 @@ def _post(
     check_revision(budget, revision)
     _validate_entries(budget, action, entries, source_id, confirm_required)
     local = timezone.localtime(timezone=ZoneInfo(budget.timezone))
+    event = record_assignment(budget, local, action, entries, comment)
+    finish_posting(budget, key, action, digest, event.pk)
+    return event
+
+
+def record_assignment(
+    budget: Budget,
+    local: datetime,
+    action: SubmissionAction,
+    entries: dict[int, Decimal],
+    comment: str = "",
+) -> FundingEvent:
+    """Write validated entries within the caller's locked budget revision."""
     event = FundingEvent.objects.create(
         budget=budget,
         kind=action,
@@ -157,5 +171,4 @@ def _post(
     EnvelopeEntry.objects.bulk_create(
         [EnvelopeEntry(event=event, envelope_id=pk, amount=value) for pk, value in entries.items()]
     )
-    finish_posting(budget, key, action, digest, event.pk)
     return event

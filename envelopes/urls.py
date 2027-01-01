@@ -1,8 +1,10 @@
 from django.urls import path
 
 from . import views
+from .settlement import settle_deficit
 
 urlpatterns = [
+    path("<int:envelope_id>/settle/", settle_deficit, name="settle_deficit"),
     path("", views.overview, name="envelopes"),
     path("create/", views.save, name="envelope_create"),
     path("archive/", views.archive, name="envelope_archive"),

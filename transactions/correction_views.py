@@ -14,11 +14,12 @@ from budgets.selectors import get_budget
 from envelopes.funding import ZERO, balances
 
 from .corrections import Entry, apply_correction, read_entry
-from .forms import validate_transfer_fields
+from .forms import CoverageForm, validate_transfer_fields
 from .receipt_funding import parse_choices
+from .transfer_funding import fee_choices
 
 
-class CorrectionForm(forms.Form):
+class CorrectionForm(CoverageForm):
     action = forms.ChoiceField(choices=(("edit", "Изменить"), ("delete", "Удалить")))
     revision = forms.IntegerField(min_value=0, max_value=2**63 - 1)
     kind = forms.CharField(max_length=32, required=False)
@@ -29,6 +30,7 @@ class CorrectionForm(forms.Form):
     income_source_id = forms.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
     amount = forms.CharField(max_length=32, required=False)
     fee = forms.CharField(max_length=32, required=False)
+    fee_envelope_id = forms.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
     effective_date = forms.DateField(input_formats=["%Y-%m-%d"], required=False)
     effective_time = forms.TimeField(
         input_formats=["%H:%M", "%H:%M:%S", "%H:%M:%S.%f"], required=False
@@ -43,7 +45,10 @@ class CorrectionForm(forms.Form):
 
     def clean(self) -> dict:
         validate_transfer_fields(self.data)
-        return super().clean()
+        data = super().clean()
+        if "fee_envelope_id" not in self.data:
+            data.pop("fee_envelope_id", None)
+        return data
 
     def clean_receipt_amounts(self) -> dict:
         if hasattr(self.data, "getlist") and len(self.data.getlist("receipt_amounts")) > 1:
@@ -114,9 +119,11 @@ def _purposes(budget: Budget, entry: Entry) -> list[dict]:
 def _context(budget: Budget, movement_id: int) -> dict:
     movement, entry = read_entry(budget, movement_id)
     destination = None
+    fee_envelopes = []
     name = movement.get_movement_type_display()
     if entry.kind == "transfer":
         destination = movement.outgoing_transfer.incoming.account
+        fee_envelopes = fee_choices(budget, entry.fee_envelope_id)
         name = "Перевод"
     elif entry.kind == "expense":
         name = movement.category_name
@@ -131,6 +138,11 @@ def _context(budget: Budget, movement_id: int) -> dict:
         "name": name,
         "amount": entry.amount,
         "fee": entry.fee,
+        "fee_envelopes": fee_envelopes,
+        "fee_envelope_id": entry.fee_envelope_id,
+        "fee_envelope_name": next(
+            (item["name"] for item in fee_envelopes if item["id"] == entry.fee_envelope_id), None
+        ),
         "accounts": budget.accounts.filter(archived_at=None).order_by("created_at", "pk"),
         "purposes": _purposes(budget, entry) if entry.kind == "expense" else None,
         "sources": sources,

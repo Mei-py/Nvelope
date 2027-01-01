@@ -157,7 +157,10 @@
   .transfer-preview th, .transfer-preview td { padding-block: 5px; }
   .transfer-preview [data-projected] { font-size: 15px; }
 }
+.transfer-compact-label { display: none; }
 @media (max-width: 360px) {
+  .transfer-compact-label { display: inline; }
+  [data-transfer-funding] th[aria-label] > span:first-child { display: none; }
   .transfer-entry .expense-amount input, #transfer-fee-field input { font-size: 17px; }
   .transfer .transfer-entry :is(.expense-amount, .choice) { font-size: .8125rem; }
   .transfer-preview { padding-inline: 8px; }

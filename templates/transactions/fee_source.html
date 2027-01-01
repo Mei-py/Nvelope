@@ -1,0 +1,12 @@
+{% load account_display l10n %}
+<div class="field detail-wide" data-fee-source{% if not fee %} hidden{% endif %}>
+  <label for="{{ prefix }}-fee-source">Источник комиссии</label>
+  <div class="control">
+    <select id="{{ prefix }}-fee-source" name="fee_envelope_id"{% if not fee %} disabled{% endif %}>
+      <option value="">Свободные средства</option>
+      {% for envelope in fee_envelopes %}
+        <option value="{{ envelope.id|unlocalize }}"{% if envelope.id == fee_envelope_id %} selected{% endif %}>{{ envelope.name }} · {% if envelope.archived %}в архиве{% else %}{{ envelope.balance|rub }}{% endif %}</option>
+      {% endfor %}
+    </select>
+  </div>
+</div>

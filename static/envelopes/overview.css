@@ -17,6 +17,13 @@
   object-position: center bottom;
 }
 .envelope-summary .summary-balance p { font-size: clamp(1rem, 3cqw, 1.25rem); max-width: 28ch; }
+.envelope-summary .summary-balance:has([data-settle-deficit]) {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.envelope-summary .summary-balance .field { width: 100%; }
+.envelope-summary [data-settle-deficit] { white-space: normal; max-width: 100%; padding-inline: var(--action-gap); }
+.envelope-actions [data-settle-deficit] { order: -1; white-space: normal; }
 .envelope-summary [data-allocation-warning] {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--field-gap);
