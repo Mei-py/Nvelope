@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
@@ -9,10 +11,18 @@ from django.views.decorators.debug import sensitive_post_parameters, sensitive_v
 from django.views.decorators.http import require_POST, require_safe
 
 from access.shell import shell_context
+from budgets.models import Budget
 from budgets.selectors import get_budget
 from shared.months import month_navigation, selected_month
 
-from .forms import AddChildForm, EnvelopeForm, FavoriteForm, LifecycleForm, RevisionForm
+from .forms import (
+    AddChildForm,
+    CreateEnvelopeForm,
+    EnvelopeForm,
+    FavoriteForm,
+    LifecycleForm,
+    RevisionForm,
+)
 from .history import HISTORY_TYPES, movement_history
 from .lifecycle import confirm_lifecycle, preview_lifecycle
 from .models import FAVORITE_LIMIT, Envelope, PaymentSchedule
@@ -35,40 +45,48 @@ from .services import (
 )
 
 
+def envelope_context(budget: Budget, first: date) -> dict:
+    """Share current balances and dialog data between Home and Envelopes."""
+    cards = envelope_overview(budget, first)
+    active = [card for group in cards.groups for card in group.cards]
+    pinned = {card.favorite_slot: card for card in active if card.favorite_slot is not None}
+    return {
+        "active_envelopes": active,
+        "favorite_slots": [pinned.get(i) for i in range(1, FAVORITE_LIMIT + 1)],
+        "month_picker": month_navigation(first),
+        "month_name": date_format(first, "F").lower(),
+        "overview": cards,
+        "check_required": budget.payment_schedules.filter(
+            envelope__budget=budget,
+            envelope__archived_at=None,
+            envelope__envelope_type="required",
+        ).exists(),
+        "deficits": [
+            {"id": card.id, "name": card.name, "amount": -card.balance}
+            for group in cards.groups
+            for card in group.cards
+            if card.balance < 0
+        ],
+        "subcategory_icon": EnvelopeForm(prefix="sub")["icon_id"],
+        "history_types": HISTORY_TYPES,
+        "revision": budget.revision,
+        "favorite_limit": FAVORITE_LIMIT,
+        "favorite_warning": _NO_SLOT,
+        "form": EnvelopeForm(initial={"revision": budget.revision}),
+        "preview_card": preview_card(),
+    }
+
+
 @never_cache
 @login_required
 @require_safe
 def overview(request: HttpRequest) -> HttpResponse:
     budget = get_budget(request.user)
     first = selected_month(request, budget.local_date())
-    cards = envelope_overview(budget, first)
     return render(
         request,
         "envelopes/overview.html",
-        {
-            **shell_context(request, "envelopes"),
-            "month_picker": month_navigation(first),
-            "month_name": date_format(first, "F").lower(),
-            "overview": cards,
-            "check_required": budget.payment_schedules.filter(
-                envelope__budget=budget,
-                envelope__archived_at=None,
-                envelope__envelope_type="required",
-            ).exists(),
-            "deficits": [
-                {"id": card.id, "name": card.name, "amount": -card.balance}
-                for group in cards.groups
-                for card in group.cards
-                if card.balance < 0
-            ],
-            "subcategory_icon": EnvelopeForm(prefix="sub")["icon_id"],
-            "history_types": HISTORY_TYPES,
-            "revision": budget.revision,
-            "favorite_limit": FAVORITE_LIMIT,
-            "favorite_warning": _NO_SLOT,
-            "form": EnvelopeForm(initial={"revision": budget.revision}),
-            "preview_card": preview_card(),
-        },
+        {**shell_context(request, "envelopes"), **envelope_context(budget, first)},
     )
 
 
@@ -242,12 +260,14 @@ def favorite(request: HttpRequest, pk: int) -> JsonResponse:
 @require_POST
 @sensitive_variables()
 def save(request: HttpRequest, pk: int | None = None, *, preview: bool = False) -> JsonResponse:
-    form = EnvelopeForm(request.POST)
+    form_class = CreateEnvelopeForm if pk is None else EnvelopeForm
+    form = form_class(request.POST)
     if not form.is_valid():
         return _invalid(request, pk, form)
     fields = form.cleaned_data.copy()
     revision = fields.pop("revision")
     confirmation = fields.pop("confirmation")
+    target_slot = fields.pop("target_slot", None)
     draft = EnvelopeDraft(**fields)
     try:
         if pk is None:
@@ -255,6 +275,7 @@ def save(request: HttpRequest, pk: int | None = None, *, preview: bool = False) 
                 request.user,
                 revision=revision,
                 draft=draft,
+                target_slot=target_slot,
             )
         elif preview:
             change = preview_type_change(request.user, pk, revision=revision, draft=draft)

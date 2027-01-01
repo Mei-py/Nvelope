@@ -28,7 +28,7 @@ On Home, I can see the five latest transactions in the selected month. If that m
 
 In 0.3.0 I can see up to six starred envelopes and their current balances on Home (D439). I can manage favorites with the gear, fill an empty slot or open a card to top up, redistribute or record an expense. The full dashboard lets me select up to three savings goals. In 1.0 I can reorder items by dragging while editing the group.
 
-With five favorites, I see one neutral envelope with a plus and no visible label. Selecting the plus lets me search by name among envelopes outside my favorites or choose “Создать конверт”. Opening a filled envelope shows its balance, linked transactions and shortcuts to add funds, redistribute money or record an expense in a centered dialog over Home.
+With five favorites, I see one neutral envelope with a plus and no visible label. Selecting the plus lets me search by name among envelopes outside my favorites or choose “Создать конверт”. Opening a filled envelope shows its balance, linked transactions and shortcuts to add funds, redistribute money or record an expense in a centered dialog over Home. If slots two and four are empty and I choose the fourth, the second stays empty. I can turn off the preselected star to create without pinning or cancel without saving (D454).
 
 With two selected goals, I see both and “Добавить цель” without a third empty card.
 

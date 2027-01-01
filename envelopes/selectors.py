@@ -46,6 +46,7 @@ class EnvelopeCard:
     type_code: str = ""
     archived_at: datetime | None = None
     subcategory_count: int = 0
+    favorite_slot: int | None = None
 
     @property
     def kopecks(self) -> int:
@@ -90,6 +91,7 @@ def _card(
         icon=icon_path(envelope.icon_id),
         color=COLORS_BY_ID.get(envelope.color_id, COLORS_BY_ID["01"]),
         is_favorite=envelope.is_favorite,
+        favorite_slot=envelope.favorite_slot,
         balance=balance,
         subcategory_count=count,
         spent=spent if envelope.target_amount is None else None,
@@ -157,6 +159,7 @@ def envelope_details(envelope: Envelope) -> dict:
         "target_amount": f"{card.target:.2f}" if card.target is not None else None,
         "deadline": envelope.deadline,
         "is_favorite": card.is_favorite,
+        "home_slot": card.favorite_slot,
         "balance": card.balance,
         "spent": card.spent,
         "progress": card.progress,

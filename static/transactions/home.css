@@ -39,7 +39,6 @@
 .home-recent .catalogue-icon.home-transfer-icon { background: #1364ac; }
 
 [data-home-placeholder] { grid-template-rows: auto 1fr; }
-[data-home-placeholder="envelopes"] { grid-column: 1 / -1; }
 [data-home-placeholder="warnings"] p { color: var(--muted); }
 .home-empty {
   display: grid;

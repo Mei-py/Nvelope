@@ -56,7 +56,8 @@ def test_shared_period_and_restore_preserve_bill_assignment(owner, client, alloc
     assert balances(budget) == {home: 0, target: 10000}
     assert PaymentSchedule.objects.get(pk=bill.schedule_id).envelope_id == target
     history = client.get(reverse("envelope_history", args=[home])).json()
-    assert history["movements"][0]["split"]["total"] == "10000.00"
+    (move,) = [row for row in history["movements"] if row["type"] == "reallocation"]
+    assert move["split"]["total"] == "10000.00"
 
 
 @pytest.mark.parametrize("same", [True, False])

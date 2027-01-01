@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Главная · Избранные конверты · 6А.2</title>
+<link rel="stylesheet" href="../../../static/shared/theme.css">
+<link rel="stylesheet" href="../../../static/shared/shell.css">
+<link rel="stylesheet" href="../../../static/shared/controls.css">
+<link rel="stylesheet" href="../../../static/shared/dialogs.css">
+<style>
+#sample,aside{max-width:1512px;margin:auto;padding:var(--card-padding)}
+aside,.card-heading,.row,.choice{display:flex;align-items:center;gap:var(--action-gap)}
+aside,.card-heading{flex-wrap:wrap}
+.card-heading,.choice{justify-content:space-between}
+.card-heading h2{display:flex;align-items:center}
+#grid{display:grid;grid-template-columns:repeat(6,1fr);gap:var(--form-gap);margin-top:var(--card-gap)}
+.paper{border-radius:var(--control-radius);position:relative;overflow:hidden;isolation:isolate;
+ background:color-mix(in srgb,var(--ink) 21%,var(--surface));min-width:0}
+.paper:before,.paper:after{content:"";position:absolute;inset:0;z-index:-1;
+ background:color-mix(in srgb,var(--ink) 34%,var(--surface));clip-path:polygon(0 0,100% 0,50% 62%)}
+.paper:after{clip-path:polygon(0 100%,50% 46%,100% 100%);background:color-mix(in srgb,var(--ink) 13%,var(--surface))}
+.paper:hover,.paper:focus-within{box-shadow:inset 0 0 0 2px var(--primary)}
+.tile{width:100%;height:100%;min-height:152px;display:grid;justify-items:center;align-content:center;gap:6px;padding:8px}
+.tile b{line-height:1.2;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile strong{font-size:clamp(16px,1.55vw,24px)}
+.tile strong[style*="expense"]{background:var(--surface);padding-inline:7px;border-radius:8px}
+.tile svg{width:34px;height:34px;margin-bottom:6px}
+svg{width:24px;height:24px;flex:none}
+.blank{--ink:var(--muted);color:var(--muted)}
+.blank .tile{font-size:42px}
+#gear,.row,.star{min-height:44px;min-width:44px}
+.star{position:absolute;top:0;right:0;font-size:23px}
+#gear,#all,.row em{color:var(--primary);font-weight:700;font-style:normal}
+.row{width:100%;text-align:left;padding:12px 0;border-bottom:1px solid var(--border)}
+#rows .row[aria-pressed]{background:transparent;color:var(--text);border-radius:0}
+#rows .row:hover{background:var(--page);color:var(--primary)}
+.row span{flex:1;overflow-wrap:anywhere}
+.row svg{background:var(--ink);color:#fff;padding:6px;width:36px;height:36px;border-radius:10px}
+.row em{font-size:24px}
+#warning:not(:empty){padding:12px;background:#ffe8b5;color:#623900;border-radius:12px;position:sticky;top:0;z-index:2}
+small{display:block;color:var(--muted)}
+.choice{margin-top:16px}
+@media(max-width:1100px){#grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:620px){#grid{grid-template-columns:repeat(2,1fr);gap:var(--card-gap)}.tile{min-height:136px}.tile b,.row{font-size:14px}.card-heading{gap:0}.star{font-size:18px}.tile svg{width:28px}}
+</style>
+<body>
+<aside>Макет 6А.2
+<button class="btn btn-secondary" onclick="reset(0)">Пусто</button>
+<button class="btn btn-secondary" onclick="reset(3)">Три свободных места</button>
+<button class="btn btn-secondary" onclick="reset(5)">Пять</button>
+<button class="btn btn-secondary" onclick="reset(6)">Шесть</button>
+<button class="btn" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">Сменить тему</button>
+</aside>
+<div id="sample"><section class="card">
+<div class="card-heading"><h2>Избранные конверты<button id="gear" aria-label="Настроить избранное" onclick="picker(-1)">⚙︎</button></h2>
+<button id="all" onclick="picker(-2)"></button></div>
+<div id="grid"></div></section></div>
+<dialog class="modal" aria-labelledby="heading"><form>
+<div class="modal-header"><h2 id="heading"></h2><button class="modal-close" type="button" aria-label="Закрыть" onclick="modal.close()">×</button></div>
+<div class="modal-body"><div id="warning" role="alert"></div><div id="content"></div></div>
+<div class="modal-footer" id="foot"></div></form></dialog>
+<script src="favorites.js"></script></body></html>

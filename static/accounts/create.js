@@ -492,7 +492,7 @@
     trigger.addEventListener("click", () => loading?.abort());
     trigger.disabled = false;
   }
-  for (const trigger of document.querySelectorAll("[data-edit-url]")) {
+  for (const trigger of document.querySelectorAll("[data-account-id][data-edit-url]")) {
     trigger.disabled = false;
     trigger.addEventListener("click", () => loadEdit(trigger));
   }

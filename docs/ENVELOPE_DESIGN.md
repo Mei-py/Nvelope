@@ -53,7 +53,7 @@ The Django model `Envelope` uses [TimestampedModel](../shared/models.py). Table 
 | `description` | `text` | Default empty string, up to 1,000 characters, checked in Django and PostgreSQL |
 | `target_amount` | `numeric(12,2)`, nullable | RUB, exact to the kopeck (D258) |
 | `deadline` | `date`, nullable | Calendar date in the budget's time zone |
-| `favorite_slot` | `smallint`, nullable | First free slot from 1 to 6. NULL means unstarred |
+| `favorite_slot` | `smallint`, nullable | First free slot from 1 to 6, or the selected empty Home slot (D454). NULL means unstarred |
 | `archived_at` | `timestamptz`, nullable | NULL means active. Archived rows must have a NULL slot |
 | `created_at`, `updated_at` | `timestamptz` | Creation and latest settings change |
 

@@ -2,7 +2,11 @@
 {% load static account_display %}
 {% block styles %}
   {% include "transactions/entry_assets.html" %}
-  <link rel="stylesheet" href="{% static 'transactions/home.css' %}?v=ui-030-1">
+  <script defer src="{% static 'envelopes/appearance.js' %}?v=ui-06a-2"></script>
+  {% include "envelopes/workspace_assets.html" %}
+  <link rel="stylesheet" href="{% static 'transactions/home.css' %}?v=ui-06a-1">
+  <link rel="stylesheet" href="{% static 'transactions/favorites.css' %}?v=ui-06a-4">
+  <script defer src="{% static 'transactions/favorites.js' %}?v=ui-06a-3"></script>
 {% endblock %}
 {% block content %}
   <div class="home-grid summary-grid">
@@ -53,13 +57,7 @@
       </dl>
     </section>
 
-    <section class="card" data-home-placeholder="envelopes">
-      <h2>Избранные конверты <svg aria-hidden="true"><use href="#settings"/></svg></h2>
-      <p class="home-empty">
-        <svg aria-hidden="true"><use href="#envelopes"/></svg>
-        Здесь появятся избранные конверты.
-      </p>
-    </section>
+    {% include "transactions/favorites.html" %}
 
     <div class="home-column">
       <section class="card home-recent">
@@ -125,5 +123,7 @@
       </section>
     </div>
   </div>
+  {% include "envelopes/workspace_icons.html" %}
   {% include "transactions/entry_dialogs.html" %}
+  {% include "envelopes/workspace_dialogs.html" with home_editor=True %}
 {% endblock %}

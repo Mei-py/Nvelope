@@ -30,7 +30,7 @@ function setupEnvelopeAppearance(editor, duplicateName = () => false, children =
   const missing = form.querySelector("[data-missing]");
   const cleanName = value => value.trim().replace(/\s+/g, " ");
   const nameKey = value => cleanName(value).toLocaleLowerCase("ru");
-  type.setAttribute("aria-describedby", "envelope-type-hint");
+  type.setAttribute("aria-describedby", form.querySelector("[data-type-hint]").id);
 
   function setErrors(errors) {
     const detail = {};

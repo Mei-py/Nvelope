@@ -1,6 +1,6 @@
 (() => {
   const overview = document.querySelector("[data-envelope-overview]");
-  const editor = document.querySelector("#envelope-editor");
+  const editor = document.querySelector("#home-envelope-editor") || document.querySelector("#envelope-editor");
   const details = document.querySelector("#envelope-details");
   const changeType = document.querySelector("#envelope-change-type");
   const notice = document.querySelector("#envelope-notice");
@@ -22,7 +22,7 @@
   function hideNotice() {
     clearTimeout(timer);
     notice.hidden = true;
-    success.hidden = true;
+    if (success) success.hidden = true;
   }
 
   function warn(message) {
@@ -46,8 +46,8 @@
   const move = setupReallocation(overview, cards, openLifecycle);
   const moveCurrent = details.querySelector("[data-reallocate]");
   const moveAny = document.querySelector(".envelope-summary [data-reallocate]");
-  moveAny.disabled = !cards.some(card => Number(card.dataset.balance) > 0);
-  moveAny.addEventListener("click", () => { if (!pending) move(); });
+  if (moveAny) moveAny.disabled = !cards.some(card => Number(card.dataset.balance) > 0);
+  moveAny?.addEventListener("click", () => { if (!pending) move(); });
   moveCurrent.addEventListener("click", () => { if (!pending) move(current); });
   const fund = form.querySelector("[data-fund]");
   const topUp = details.querySelector("[data-top-up]");
@@ -75,11 +75,14 @@
     const body = new FormData();
     body.set("csrfmiddlewaretoken", field("csrfmiddlewaretoken").value);
     body.set("revision", overview.dataset.revision);
+    overview.dispatchEvent(new Event("favorite-started"));
+    if (card.dataset.targetSlot) body.set("target_slot", card.dataset.targetSlot);
     body.set("is_favorite", String(card.dataset.favorite !== "true"));
     try {
       const url = card.querySelector("[data-open-envelope]").dataset.favoriteUrl;
       const {revision, envelope} = await request(url, body);
       overview.dataset.revision = revision;
+      card.dataset.favoriteSlot = envelope.home_slot ?? "";
       card.dataset.favorite = String(envelope.is_favorite);
       card.querySelector(".envelope-star").setAttribute("aria-pressed", card.dataset.favorite);
       if (details.open) {
@@ -89,14 +92,17 @@
       overview.dispatchEvent(new Event("favorite-changed"));
       if (!details.open && !card.getClientRects().length) focusSearch();
     } catch (error) {
+      overview.dispatchEvent(new CustomEvent("favorite-failed", {detail: errorMessage(error)}));
       warn(errorMessage(error));
     } finally {
       pending = false;
+      delete card.dataset.targetSlot;
+      overview.dispatchEvent(new Event("favorite-finished"));
     }
   }
 
   function focusSearch() {
-    overview.querySelector("[data-search]").focus();
+    overview.querySelector("[data-search]")?.focus();
   }
 
   details.querySelector(".envelope-star").addEventListener("click", () => star(current.card));
@@ -110,6 +116,7 @@
       if (pending) return;
       hideNotice();
       pending = true;
+      overview.setAttribute("aria-busy", "true");
       try {
         const {revision, envelope} = await request(open.dataset.details);
         if (String(revision) !== overview.dataset.revision) {
@@ -122,6 +129,7 @@
       } catch (error) {
         warn(errorMessage(error));
       } finally {
+        overview.removeAttribute("aria-busy");
         pending = false;
       }
     });
@@ -162,7 +170,15 @@
     cards.some(card => card !== editing?.card && normalize(card.querySelector("h3").textContent) === key),
     children);
 
-  function openEditor(record, group = "") {
+  const pinHint = form.querySelector("[data-pin-hint]");
+  const defaultHint = pinHint.textContent;
+  function updatePinHint() {
+    pinHint.textContent = editor.dataset.slot ?
+      (favorite.checked ? "На Главной · место " + editor.dataset.slot : "Без добавления на Главную") : defaultHint;
+  }
+  favorite.addEventListener("change", updatePinHint);
+
+  function openEditor(record, group = "", slot = "") {
     if (pending) return;
     hideNotice();
     children.closeDirect();
@@ -182,13 +198,21 @@
     preview.querySelector(".envelope-amount").textContent = balance;
     preview.querySelector(".envelope-amount").style.setProperty("--digits", balance.length);
     preview.querySelector("p").textContent = "Потрачено " + rub(previous?.spent ?? 0);
+    editor.dataset.slot = slot;
     fill(previous, group);
+    if (slot) {
+      favorite.checked = true;
+      favorite.dataset.initialValue = "true";
+      syncForm();
+    }
+    updatePinHint();
     bills.begin(previous);
     syncFund();
   }
 
   for (const button of document.querySelectorAll("[data-create-envelope]")) {
-    button.addEventListener("click", () => openEditor(null, button.dataset.createEnvelope));
+    if (button.closest("dialog") && !button.closest("[data-favorite-picker]")) continue;
+    button.addEventListener("click", () => openEditor(null, button.dataset.createEnvelope, button.dataset.favoriteSlot));
   }
   details.querySelector("[data-archive]").addEventListener("click", () => {
     if (!pending) move(current, true);
@@ -237,6 +261,7 @@
     const compare = editing && type.value !== editing.envelope.envelope_type && !token;
     const body = new FormData(form);
     body.set("revision", overview.dataset.revision);
+    if (editor.dataset.slot && favorite.checked) body.set("target_slot", editor.dataset.slot);
     if (token) body.set("confirmation", token);
     body.set("subcategories", children.serialize());
     if (bills.changes().length) body.set("bill_links", JSON.stringify(bills.changes()));

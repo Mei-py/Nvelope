@@ -81,6 +81,40 @@ def test_create_read_edit_and_star_do_not_touch_account_cash(client, owner):
     assert cash == (list(Account.objects.values()), list(AccountMovement.objects.values()))
 
 
+def test_targeted_favorites_preserve_gaps_and_reject_stale_requests(client, card):
+    endpoint = url("favorite", card)
+    pin = {"revision": 1, "is_favorite": "true", "target_slot": "4"}
+    response = client.post(endpoint, pin)
+    assert response.status_code == 200 and response.json()["envelope"]["home_slot"] == 4
+    assert client.post(endpoint, pin).status_code == 409
+    retry = client.post(endpoint, {**pin, "revision": 2})
+    assert retry.json() == response.json()
+    assert client.post(endpoint, {**pin, "revision": 2, "target_slot": "2"}).status_code == 409
+
+    create = reverse("envelope_create")
+    draft = {**DRAFT, **pin, "name": "Отпуск", "revision": 2}
+    assert client.post(create, draft).status_code == 409
+    assert Envelope.objects.count() == 1 and Budget.objects.get().revision == 2
+    created = client.post(create, {**draft, "target_slot": "6"})
+    assert created.status_code == 201 and created.json()["envelope"]["home_slot"] == 6
+    ordinary = {**DRAFT, "name": "Досуг", "is_favorite": "true", "revision": 3}
+    assert client.post(create, ordinary).json()["envelope"]["home_slot"] == 1
+    assert dict(Envelope.objects.values_list("name", "favorite_slot")) == {
+        "Продукты": 4,
+        "Отпуск": 6,
+        "Досуг": 1,
+    }
+
+
+@pytest.mark.parametrize("target", ["0", "7", "-1", "1.5", "bad"])
+def test_invalid_target_cannot_pin_or_create(client, card, target):
+    pin = {"revision": 1, "is_favorite": "true", "target_slot": target}
+    assert client.post(url("favorite", card), pin).status_code == 400
+    data = {**DRAFT, **pin, "name": "Отпуск"}
+    assert client.post(reverse("envelope_create"), data).status_code == 400
+    assert Envelope.objects.get().favorite_slot is None and Budget.objects.get().revision == 1
+
+
 def test_change_type_requires_exact_preview_and_preserves_versions(client, card):
     data = {**GOAL, "revision": 1}
     edit = url("edit", card)
@@ -122,7 +156,7 @@ def test_endpoint_scope_methods_and_csrf(client, owner, card, action):
     other = create_user("envelope_editor_other")
     client.force_login(other)
     method = client.get if action == "details" else client.post
-    valid = {"is_favorite": "true"} if action == "favorite" else GOAL
+    valid = {"is_favorite": "true", "target_slot": 4} if action == "favorite" else GOAL
     assert method(endpoint, {**valid, "revision": 0}).status_code == 404
     assert method(endpoint).status_code == 404
     client.force_login(owner)

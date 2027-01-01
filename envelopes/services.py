@@ -79,9 +79,20 @@ def get_envelope(
     return _lookup(get_budget(user), envelope_id, lock=False, archived=archived)
 
 
-def _set_star(budget: Budget, envelope: Envelope, desired: bool) -> None:
+def _set_star(
+    budget: Budget, envelope: Envelope, desired: bool, *, target_slot: int | None = None
+) -> None:
     if type(desired) is not bool:
         raise ValidationError({"is_favorite": "Проверьте отметку избранного."})
+    if target_slot is not None:
+        if not desired or type(target_slot) is not int or not 1 <= target_slot <= FAVORITE_LIMIT:
+            raise ValidationError({"is_favorite": "Проверьте выбранное место в избранном."})
+        if envelope.favorite_slot == target_slot:
+            return
+        if envelope.is_favorite or budget.envelopes.filter(favorite_slot=target_slot).exists():
+            raise ValidationError({"revision": "Избранное изменилось. Обновите данные."})
+        envelope.favorite_slot = target_slot
+        return
     if desired == envelope.is_favorite:
         return
     if not desired:
@@ -97,10 +108,12 @@ def _set_star(budget: Budget, envelope: Envelope, desired: bool) -> None:
     raise ValidationError({"is_favorite": _NO_SLOT})
 
 
-def _apply_draft(budget: Budget, envelope: Envelope, draft: EnvelopeDraft) -> None:
+def _apply_draft(
+    budget: Budget, envelope: Envelope, draft: EnvelopeDraft, *, target_slot: int | None = None
+) -> None:
     for field in _DRAFT_FIELDS:
         setattr(envelope, field, getattr(draft, field))
-    _set_star(budget, envelope, draft.is_favorite)
+    _set_star(budget, envelope, draft.is_favorite, target_slot=target_slot)
     # Normalize before comparing, signing or checking the active name.
     envelope.full_clean(exclude={"budget"}, validate_unique=False, validate_constraints=False)
     if _name_taken(budget, envelope.name, exclude_pk=envelope.pk):
@@ -264,12 +277,13 @@ def create_envelope(
     *,
     revision: int,
     draft: EnvelopeDraft,
+    target_slot: int | None = None,
     category_confirmation: str | None = None,
 ) -> Envelope:
     with budget_transaction(user, conflicts=_CONFLICTS) as budget:
         check_revision(budget, revision)
         envelope = Envelope(budget=budget)
-        _apply_draft(budget, envelope, draft)
+        _apply_draft(budget, envelope, draft, target_slot=target_slot)
         plan = _category_plan(budget, envelope, draft, category_confirmation)
         at = timezone.now()
         children = child_changes(envelope, draft.subcategories, at=at, lock=True)
@@ -338,14 +352,19 @@ def add_child(
 
 
 def set_favorite(
-    user: User | AnonymousUser, envelope_id: int, *, revision: int, is_favorite: bool
+    user: User | AnonymousUser,
+    envelope_id: int,
+    *,
+    revision: int,
+    is_favorite: bool,
+    target_slot: int | None = None,
 ) -> Envelope:
     """Set the desired state explicitly so a retry cannot toggle the star again."""
     with budget_transaction(user, conflicts=_CONFLICTS) as budget:
         envelope = _lookup(budget, envelope_id, lock=True)
         check_revision(budget, revision)
         previous = envelope.favorite_slot
-        _set_star(budget, envelope, is_favorite)
+        _set_star(budget, envelope, is_favorite, target_slot=target_slot)
         if previous != envelope.favorite_slot:
             _save(budget, envelope, at=timezone.now(), changed={"favorite_slot"})
         return envelope

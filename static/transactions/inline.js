@@ -47,7 +47,8 @@ function offerBalanceCheck(accounts, reload = false) {
   if (month) {
     document.querySelector("[data-home-account]")?.addEventListener("click", () => {
       create(document.getElementById("create-account"), {
-        standalone: true, date: month.dataset.today, revision: month.dataset.revision,
+        standalone: true, date: month.dataset.today,
+        revision: document.querySelector("[data-home-favorites]")?.dataset.revision ?? month.dataset.revision,
         done: () => location.reload(),
       });
     });
@@ -129,15 +130,17 @@ function offerBalanceCheck(accounts, reload = false) {
   }
 
   function openRelated(parent, detail) {
+    // Both account and source creation survive cancellation of the parent entry.
+    const onCreated = () => { changed = true; };
     if (detail.kind === "account") {
       return create(document.getElementById("create-account"), {
         ...detail, done(id) {
-          changed = true;
+          onCreated();
           detail.done(id);
         },
       });
     }
-    return openEditor(detail.kind, parent, {...detail, items: detail.draft.sources});
+    return openEditor(detail.kind, parent, {...detail, onCreated, items: detail.draft.sources});
   }
 
   document.addEventListener("expense:create", ({detail}) => {

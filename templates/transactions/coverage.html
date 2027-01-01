@@ -34,11 +34,12 @@
       </label>
       <p class="feedback-error" role="alert" hidden></p>
       <button type="button" class="btn btn-secondary" data-retry hidden>Повторить расчёт</button>
-      {% if settlement %}
+      {% if settlement or home %}
         {% csrf_token %}
-        <small>Изменится распределение денег. Балансы счетов останутся прежними.</small>
-      {% else %}
-        <small>Выбор применится при сохранении расхода.</small>
+        <small data-settle-hint>Изменится распределение денег. Балансы счетов останутся прежними.</small>
+      {% endif %}
+      {% if not settlement %}
+        <small data-expense-hint>Выбор применится при сохранении расхода.</small>
       {% endif %}
     </div>
     <div class="modal-footer">

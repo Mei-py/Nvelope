@@ -1,0 +1,10 @@
+  {% include "envelopes/details.html" %}
+  {% include "envelopes/reallocation.html" %}
+  {% include "envelopes/editor.html" %}
+  <div id="subcategory-picker-source" hidden>{{ subcategory_icon }}</div>
+  {% include "envelopes/change_type.html" %}
+  <div id="envelope-notice" class="toast" role="status" hidden>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2.5 3.04 6.14 6.78.99-4.91 4.77 1.16 6.75L12 17.96l-6.07 3.19 1.16-6.75-4.91-4.77 6.78-.99Z"/></svg>
+    <p><strong></strong> <span></span></p>
+    <button type="button" aria-label="Скрыть уведомление">×</button>
+  </div>

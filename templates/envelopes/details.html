@@ -6,7 +6,7 @@
       <h2 id="envelope-name"><span data-name></span><small data-kind></small></h2>
       {% if not archived %}
         <button type="button" class="envelope-star" aria-label="Избранное" aria-pressed="false">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2.5 3.04 6.14 6.78.99-4.91 4.77 1.16 6.75L12 17.96l-6.07 3.19 1.16-6.75-4.91-4.77 6.78-.99Z"/></svg>
+          {% include "envelopes/star.html" only %}
         </button>
       {% endif %}
       <button type="button" class="modal-close" data-close aria-label="Закрыть">×</button>
