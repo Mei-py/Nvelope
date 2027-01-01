@@ -27,7 +27,7 @@ _RELEASE_ORDER = (
 
 
 @sensitive_variables()
-def parse_choices(raw: str) -> dict[int, Decimal]:
+def parse_choices(raw: str, *, allow_free: bool = False) -> dict[int, Decimal]:
     if not raw:
         return {}
     invalid = "Проверьте выбранные конверты и суммы."
@@ -40,7 +40,9 @@ def parse_choices(raw: str) -> dict[int, Decimal]:
         raise ValidationError(invalid)
     result = {}
     for key, value in pairs:
-        if not re.fullmatch(r"[1-9][0-9]{0,18}", key) or not isinstance(value, str):
+        if not (
+            allow_free and key == "0" or re.fullmatch(r"[1-9][0-9]{0,18}", key)
+        ) or not isinstance(value, str):
             raise ValidationError(invalid)
         amount = parse_money(value)
         if int(key) in result or amount <= ZERO:

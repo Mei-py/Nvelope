@@ -27,6 +27,7 @@ from .forms import (
 )
 from .reconciliation import post_reconciliation, preview_reconciliation
 from .services import new_submission_key, post_expense, post_income, preview_expense, preview_income
+from .transfer_funding import fee_choices
 from .transfers import post_transfer, preview_transfer
 
 
@@ -62,6 +63,7 @@ def _draft(request: HttpRequest, *, transfer: bool = False) -> dict[str, object]
         ],
     }
     if transfer:
+        draft["fee_envelopes"] = [{**item, "id": str(item["id"])} for item in fee_choices(budget)]
         return draft
     if not draft["accounts"]:
         draft["can_restore"] = budget.accounts.filter(archived_at__isnull=False).exists()
@@ -281,6 +283,8 @@ def _transfer_response(request: HttpRequest, *, save: bool) -> JsonResponse:
         "destination": asdict(preview.destination),
         "total_debit": preview.total_debit,
         "funding": preview.funding,
+        "required_fee": preview.required_fee,
+        "overdraft": preview.source.projected_balance < 0,
     }
     if save:
         return JsonResponse({**data, "confirmation": preview.confirmation}, status=409)

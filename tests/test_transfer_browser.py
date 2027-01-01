@@ -11,6 +11,7 @@ from test_transfer_funding import account, assign
 from access.models import UserPreferences
 from access.services import create_user
 from accounts.services import create_account, new_creation_key
+from envelopes.funding import balances, position
 from transactions.models import Transfer
 
 pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.browser]
@@ -126,6 +127,49 @@ def test_transfer_funding_preview_and_cancellation(owner, visit, allocate, theme
     source.refresh_from_db()
     destination.refresh_from_db()
     assert (source.current_balance, destination.current_balance) == (50000, 0)
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [320, 1366])
+def test_fee_envelope_create_and_change_to_free(owner, visit, allocate, theme, width):
+    source = account(owner, "Карта", 50000)
+    account(owner, "Вклад", 0, "savings")
+    vacation = assign(owner, allocate, "Отпуск", "savings", 20000)
+    UserPreferences.objects.update_or_create(user=owner, defaults={"theme": theme})
+    with visit("transactions") as page:
+        page.set_viewport_size({"width": width, "height": 620})
+        dialog = open_transfer(page, source)
+        selector = dialog.locator("select[name=fee_envelope_id]")
+        expect(selector).to_be_hidden()
+        dialog.locator("[name=amount]").fill("10000")
+        dialog.locator("[name=has_fee]").check()
+        dialog.locator("[name=fee]").fill("100")
+        expect(selector).to_have_value("")
+        selector.select_option(str(vacation))
+        rows = dialog.locator("[data-transfer-funding] tr")
+        expect(rows.filter(has_text="Отпуск").locator("[data-after]")).to_have_text("19 900 ₽")
+        expect(rows.filter(has_text="Не распределено").locator("[data-after]")).to_have_text(
+            "30 000 ₽"
+        )
+        page.evaluate("document.fonts.ready")
+        assert dialog.locator(".modal-body").evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        dialog.locator("[type=submit]").click()
+        row = page.locator("[data-row][data-kind=transfer]")
+        row.click()
+        editor = page.locator("#operation-detail")
+        current = editor.locator("select[name=fee_envelope_id]")
+        expect(current).to_have_value(str(vacation))
+        current.select_option("")
+        editor.get_by_role("button", name="Сохранить", exact=True).click()
+        impact = editor.locator("tbody tr").filter(has_text="Отпуск")
+        expect(impact.locator("td").last).to_have_text("20 000 ₽")
+        editor.locator("[type=submit]").click()
+        expect(editor).to_be_hidden()
+        expect(row).to_have_count(1)
+    source.refresh_from_db()
+    assert source.current_balance == 39900
+    assert balances(owner.budget) == {vacation: 20000}
+    assert position(owner.budget).free == 29900
 
 
 @pytest.mark.parametrize("mobile", [False, True])
@@ -548,6 +592,8 @@ def test_small_phone_keyboard_and_fee_errors(owner, visit):
         expect(fee).to_have_attribute("aria-invalid", "true")
         expect(fee).to_be_focused()
         fee.fill("0,25")
+        page.keyboard.press("Tab")
+        expect(dialog.locator("[name=fee_envelope_id]")).to_be_focused()
         page.keyboard.press("Tab")
         settings = dialog.get_by_role("button", name="Доп. настройки")
         expect(settings).to_be_focused()

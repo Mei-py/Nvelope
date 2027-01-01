@@ -29,10 +29,11 @@
     section.querySelector("[data-needed]").textContent = money.format(needed) + " ₽";
     section.querySelector("[data-available]").textContent = money.format(available) + " ₽";
     section.querySelector(".coverage-pick").hidden = !canCover;
-    find("form").elements.coverage.value = choice;
-    section.querySelector("[data-coverage-result]").textContent = choice === "free"
-      ? "Из свободных возьмём " + money.format(applied) + " ₽."
-      : canCover ? "Оставим дефицит в конверте." : "Покрыть сейчас нельзя. Дефицит можно закрыть позже.";
+    for (const radio of section.querySelectorAll("input")) radio.checked = radio.value === choice;
+    const result = section.querySelector("[data-coverage-result]");
+    if (choice === "custom") result.textContent = "Покрывается " + money.format(applied) + " ₽.";
+    else if (choice === "free") result.textContent = "Из свободных возьмём " + money.format(applied) + " ₽.";
+    else result.textContent = canCover ? "Оставим дефицит в конверте." : "Дефицит можно закрыть позже.";
   }
 
   function showReceipt(plan) {
@@ -129,6 +130,7 @@
       months.textContent = "Изменятся итоги за " + affected.join(" и ");
     }
     find("[data-reconcile]").hidden = !data.reconcile;
+    find("[data-required-fee]").hidden = !data.required_fee;
     find("[data-negative]").hidden = !data.overdraft;
     find("[name=confirm_overdraft]").checked = false;
   }
@@ -137,6 +139,14 @@
     const title = find("h2");
     const details = find("[data-details]");
     const editor = find("[data-editor]");
+    const fee = form.elements.fee;
+    if (fee) {
+      fee.addEventListener("input", () => {
+        const empty = !fee.value.trim();
+        find("[data-fee-source]").hidden = empty;
+        form.elements.fee_envelope_id.disabled = empty;
+      });
+    }
     if (find("#correction-picker")) setupExpenseEnvelope(form, expenseDisplay());
     const { panel, showSettings } = setupMovementSettings(form);
     showSettings(Boolean(form.elements.comment.value.trim()));
@@ -149,6 +159,9 @@
     const error = find("[role=alert]");
     const overdraft = form.elements.confirm_overdraft;
     const receipt = find("[data-receipt-funding]");
+    const chooseSources = find("[data-open-coverage]");
+    let plan;
+    let contributions;
     const original = title.textContent;
     let editing = !trigger.hasAttribute("data-home-operation");
     let confirmation;
@@ -174,6 +187,8 @@
     function back() {
       if (review.hidden) return dismiss(dialog);
       confirmation = null;
+      contributions = plan = null;
+      if (chooseSources) chooseSources.hidden = true;
       showCoverage(null);
       showReceipt(null);
       submit.disabled = false;
@@ -194,6 +209,29 @@
       find(".transfer-preview").hidden = true;
     }
 
+    function payload(deleting) {
+      const body = new FormData(form);
+      body.set("action", deleting ? "delete" : "edit");
+      if (deleting) {
+        // Deletion uses only saved values, even when the editor contains an invalid draft.
+        body.delete("coverage");
+        for (const field of editor.querySelectorAll("[name]")) body.delete(field.name);
+      } else {
+        if (contributions) writeCoverage(body, contributions);
+        if (receipt && !receipt.hidden) {
+          const amounts = {};
+          for (const field of receipt.querySelectorAll("[data-receipt-id]")) {
+            const value = field.value.trim().replace(",", ".");
+            if (value && !/^0(?:\.0+)?$/.test(value)) amounts[field.dataset.receiptId] = value;
+          }
+          if (Object.keys(amounts).length) body.set("receipt_amounts", JSON.stringify(amounts));
+        }
+        const clock = form.elements.effective_time;
+        if (clock && clock.value === clock.defaultValue) body.set(clock.name, clock.dataset.original);
+      }
+      return body;
+    }
+
     async function send(deleting, refresh = false) {
       if (form.inert || (submit.disabled && !refresh)) return;
       if (refresh) {
@@ -209,24 +247,7 @@
         return;
       }
       if (!confirmation && !deleting && !form.reportValidity()) return;
-      const body = new FormData(form);
-      // Deletion uses only saved values, even when the editor contains an invalid draft.
-      if (deleting) {
-        body.delete("coverage");
-        for (const field of editor.querySelectorAll("[name]")) body.delete(field.name);
-      } else {
-        if (receipt && !receipt.hidden) {
-          const amounts = {};
-          for (const field of receipt.querySelectorAll("[data-receipt-id]")) {
-            const value = field.value.trim().replace(",", ".");
-            if (value && !/^0(?:\.0+)?$/.test(value)) amounts[field.dataset.receiptId] = value;
-          }
-          if (Object.keys(amounts).length) body.set("receipt_amounts", JSON.stringify(amounts));
-        }
-        const clock = form.elements.effective_time;
-        if (clock && clock.value === clock.defaultValue) body.set(clock.name, clock.dataset.original);
-      }
-      body.set("action", deleting ? "delete" : "edit");
+      const body = payload(deleting);
       if (confirmation) body.set("confirmation", confirmation);
       error.hidden = true;
       if (deleting && !confirmation) remove.textContent = "Проверка…";
@@ -258,14 +279,21 @@
       }
       if (!data.saved) {
         renderImpact(data, deleting);
+        plan = data.sources;
+        if (chooseSources) {
+          chooseSources.hidden = !plan?.items.length;
+          chooseSources.textContent = plan?.mode === "return" ? "Изменить возврат"
+            : contributions ? "Изменить распределение" : "Выбрать источники";
+        }
         confirmation = data.confirmation;
-        submit.disabled = !confirmation || data.receipt_funding?.ready === false;
+        submit.disabled = !confirmation || data.receipt_funding?.ready === false || plan?.ready === false;
         if (!refresh) changeStage(deleting, true);
         else if (receipt) {
           if (!find("[data-receipt-warning]").hidden) find("[data-receipt-warning]").focus();
           else if (submit.disabled) receipt.querySelector("[data-receipt-items] input, summary")?.focus();
           else find("[data-impact]").focus();
-        } else find("input[name=coverage]:checked")?.focus();
+        } else if (contributions) chooseSources.focus();
+        else find("input[name=coverage]:checked")?.focus();
         return;
       }
       dialog.close();
@@ -286,7 +314,21 @@
     });
     cancel.addEventListener("click", back);
     remove.addEventListener("click", () => send(true));
-    find("[data-correction-coverage]")?.addEventListener("change", () => send(false, true));
+    find("[data-correction-coverage]")?.addEventListener("change", () => {
+      contributions = null;
+      send(false, true);
+    });
+    chooseSources?.addEventListener("click", () => {
+      openCoveragePicker({
+        plan, amount: form.elements.amount.value, url: form.action,
+        payload: () => payload(false), acknowledged: contributions?.acknowledged,
+        apply(selection) {
+          contributions = selection;
+          if (!selection) form.elements.coverage.value = "later";
+          send(false, true);
+        },
+      });
+    });
     if (receipt) {
       receipt.addEventListener("input", () => {
         invalidateReview();

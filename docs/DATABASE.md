@@ -292,7 +292,7 @@ Keep `AccountMovement` as the sole cash journal. Keep the [existing fields and k
 
 | Reason | Required source | Effect on assignments |
 | --- | --- | --- |
-| Purchase and optional linked top-up | `line` only | Preserve the separate `expense` and `allocation` events, even when they cancel. |
+| Purchase and optional linked top-up | `line` only | One expense debit. A linked allocation credits the target once and debits each contributing envelope once. Its nonnegative net is the contribution from free money. |
 | Standalone allocation | No purchase or movement source | Preserve the existing positive entry. Never infer a purchase from the date or amount. |
 | Independent [reallocation](BUSINESS_LOGIC.md#manual-envelope-reallocation) or later coverage | No purchase or movement source | One `reallocation` event. Record one negative source and positive destinations. For an envelope-only move entries sum to zero. A release to free funds leaves a negative net amount. |
 | Assignment of existing opening savings | Owner confirms an allocation at setup or separately after upgrade | Independent positive entries for amounts the owner sets aside. Use the confirmation time. Exclude these from current contributions. |
@@ -303,6 +303,8 @@ Keep `AccountMovement` as the sole cash journal. Keep the [existing fields and k
 | Reconciliation release | `movement` for `adjustment` | Release the explicitly selected amounts. A match has no adjustment or funding entry. |
 
 All other source references must be NULL. Ordinary receipts, openings and cash-only changes need no assignment row. A submission result can refer to a transfer or a reconciliation. Never use it as a movement ID without checking the action. Extend the entry reader, monthly history and verifier together. The source kind distinguishes a standalone allocation from a movement, receipt release or refill. Aggregate cash and assignments independently before comparing totals.
+
+**Stage 4.2 (D418–D419).** Preserve confirmed source order by entry ID. For new selections use priority then envelope ID. The target credit occupies the free source's position when the allocation has a positive net. On a later increase append new sources and retain each existing source's original position. Reverse contributions in descending order, skipping archived sources. Require restoration if eligible returns cannot cover the reduction. Preserve separate allocations. No schema migration is required. Earlier readers omit donor debits, so do not roll back to those readers with multi-source data.
 
 **Standalone writes.** Retain one optional comment on the reallocation event. Extend the budget-scoped submission actions for standalone assignments, initial savings and reallocations. Store the resulting event ID and a digest covering the signed choices. Bind explicit purchase deferral to the purchase request and snapshot. An absent top-up alone cannot distinguish a fully funded purchase from a deferred one. Recheck all amounts, signs, source roles, references and budget ownership before committing. Never insert an envelope row for free funds.
 
@@ -319,6 +321,8 @@ All other source references must be NULL. Ordinary receipts, openings and cash-o
 **Deferred purchase coverage (D407).** Keep one full purchase debit and a signed negative expense entry. Record only funding actually applied. A deferred purchase still needs its envelope entry. Bind explicit deferral to the confirmed draft. Aggregate entries per envelope before summing positive balances for the [budget calculation](BUSINESS_LOGIC.md#block-3-funding-calculation-proposal). Verify actual journals independently. A later settlement changes assignments without a new purchase or cash movement.
 
 **Separate coverage (D409).** Preserve later coverage entries on [purchase reduction](BUSINESS_LOGIC.md#reducing-a-purchase-after-separate-coverage). Only the original purchase-specific funding belongs to the replacement set. Never infer a linked top-up from the amount, date or matching envelope.
+
+For one settlement, write one independent `reallocation` per contributing envelope and one independent `allocation` for any free contribution. Commit them together under one budget revision. This preserves the single-source journal checks and prevents a partial write on failure.
 
 **Backdated purchase classification (D408).** Use the [current envelope type at first save](BUSINESS_LOGIC.md#backdated-purchase-classification). The financial date and time determine when the expense and account debit apply. Preserve previously recorded types.
 

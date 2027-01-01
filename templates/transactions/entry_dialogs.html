@@ -15,6 +15,7 @@
     {% include "shared/confirm.html" with dialog_id="refresh-account-draft" title="Обновить данные?" description="Черновик счёта будет закрыт. Данные операции сохранятся." submit="Обновить" %}
   {% endif %}
   {% include "transactions/expense.html" %}
+  {% include "transactions/coverage.html" %}
   {% include "transactions/income.html" %}
   {% include "envelopes/expense_draft.html" %}
   {% include "categories/source_form.html" with form=source_form %}

@@ -77,6 +77,8 @@ For a separately authorized working upgrade (D394), pause writes, record the app
 
 If a fault appears after writes resume, pause writes and preserve the latest data first. Account for all changes since the backup before any restore. A direct replacement from the pre-upgrade backup would discard new operations.
 
+After the first multi-source purchase in stage 4.2, rolling back the application image alone to `687b936` is unsafe. That version ignores donor debits during purchase corrections and its verifier rejects multi-source entries. Preserve all writes and use a compatible build even though the schema is unchanged.
+
 ## Transaction revision expiry
 
 The [D401 cleanup command](../transactions/management/commands/purge_transaction_revisions.py) removes entire revision chains 30 days after deletion in batches of up to 500 transactions under each budget lock. It preserves live operations, submission keys and independent assignments. Run `python manage.py purge_transaction_revisions` in the application environment after restoring a backup and before serving traffic. The command reports a count, and repeated runs are safe.

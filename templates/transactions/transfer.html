@@ -38,7 +38,7 @@
         </label>
         <div class="transfer-options">
           <label class="choice">Комиссия
-            <input type="checkbox" name="has_fee" role="switch" aria-label="Есть комиссия" aria-controls="transfer-fee">
+            <input type="checkbox" name="has_fee" role="switch" aria-label="Есть комиссия" aria-controls="transfer-fee transfer-fee-source">
           </label>
           <label id="transfer-fee-field" class="field">
             <span class="expense-field">
@@ -49,6 +49,7 @@
           </label>
         </div>
       </div>
+      {% include "transactions/fee_source.html" with prefix="transfer" only %}
       {% include "transactions/movement_settings.html" with kind="transfer" date_label="Дата" time_label="Время" only %}
       <div class="transfer-preview" aria-live="polite">
         <table aria-labelledby="transfer-preview-title">

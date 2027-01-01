@@ -3,6 +3,7 @@
   {% if not preview %}
     <button type="button" data-open-envelope aria-haspopup="dialog" aria-label="Открыть конверт «{{ c.name }}»" title="{{ c.name }}"
             data-details="{% url 'envelope_details' c.id %}" data-favorite-url="{% url 'envelope_favorite' c.id %}"
+            data-settlement-url="{% url 'settle_deficit' c.id %}"
             data-add-child-url="{% url 'envelope_add_child' c.id %}"
             data-edit-url="{% url 'envelope_edit' c.id %}" data-preview-url="{% url 'envelope_type_preview' c.id %}"></button>
   {% endif %}

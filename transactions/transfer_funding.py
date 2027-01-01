@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
+from django.db.models import Q
 from django.http import Http404
 from django.views.decorators.debug import sensitive_variables
 
@@ -14,6 +15,23 @@ from shared.money import parse_money
 
 from .models import Transfer
 from .services import positive_amount, validate_reference_ids
+
+
+def fee_choices(budget: Budget, current: int | None = None) -> list[dict]:
+    amounts = balances(budget)
+    return [
+        dict(
+            id=env.pk,
+            name=env.name,
+            balance=amounts.get(env.pk, ZERO),
+            archived=bool(env.archived_at),
+            icon_id=env.icon_id,
+            color_id=env.color_id,
+        )
+        for env in budget.envelopes.filter(Q(archived_at=None) | Q(pk=current)).order_by(
+            "name", "pk"
+        )
+    ]
 
 
 @dataclass(frozen=True)

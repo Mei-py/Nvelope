@@ -1,5 +1,5 @@
 // Purpose selection stays local to the purchase draft until the server posts it.
-function setupExpenseEnvelope(form, { money, formatMoney, setIcon, changed, refresh }) {
+function setupExpenseEnvelope(form, { money, formatMoney, setIcon, changed, refresh, draftPayload }) {
   const find = selector => form.querySelector(selector);
   const trigger = find("[data-choice]");
   const picker = find("#expense-picker, #correction-picker");
@@ -10,6 +10,9 @@ function setupExpenseEnvelope(form, { money, formatMoney, setIcon, changed, refr
   const summary = find("[data-funding]");
   const useFree = find("[data-use-free]");
   const deferCoverage = find("[data-defer-coverage]");
+  const chooseSources = find("[data-open-coverage]");
+  let plan;
+  let contributions;
   const review = find("[data-review-funds]");
   const preview = find(".expense-preview");
   const url = new URL(location.href);
@@ -138,6 +141,7 @@ function setupExpenseEnvelope(form, { money, formatMoney, setIcon, changed, refr
     body.delete("coverage");
     if (coverage === "now") body.set("use_free", "1");
     if (coverage === "later") body.set("defer_coverage", "1");
+    if (contributions) writeCoverage(body, contributions);
     if (pending && selected === pending) body.set("new_envelope", JSON.stringify(pending));
     else if (selected) body.set("envelope_id", selected.id);
     body.delete(childIcon.name);
@@ -152,10 +156,14 @@ function setupExpenseEnvelope(form, { money, formatMoney, setIcon, changed, refr
 
   function invalidate(field) {
     const {amount, account_id, effective_date, effective_time} = form.elements;
+    plan = null;
+    chooseSources.disabled = true;
     if (!field || [amount, account_id, effective_date, effective_time].includes(field)) {
       useFree.checked = deferCoverage.checked = false;
+      contributions = null;
       summary.hidden = true;
     }
+    if (field === useFree || field === deferCoverage) contributions = null;
     disableSave(true);
     preview.querySelector("h3").textContent = selected ? "«" + selected.name + "» после покупки" : "";
     money(find("[data-current]"), selected?.balance);
@@ -175,8 +183,12 @@ function setupExpenseEnvelope(form, { money, formatMoney, setIcon, changed, refr
 
     const need = nonzero(funding.needed);
     const gap = nonzero(funding.gap_after);
-    const automatic = selected === pending && nonzero(funding.addition) && !nonzero(funding.missing);
+    const automatic = !contributions && selected === pending && nonzero(funding.addition) && !nonzero(funding.missing);
     const offer = need && !automatic;
+    plan = funding.sources;
+    chooseSources.disabled = false;
+    chooseSources.hidden = !plan?.items.length;
+    chooseSources.textContent = contributions ? "Изменить распределение" : "Выбрать источники";
     canUseFree = offer && !funding.blocked && nonzero(funding.free);
     summary.hidden = !need && !gap;
     summary.classList.toggle("funding-warning", gap || funding.after.startsWith("-"));
@@ -187,10 +199,13 @@ function setupExpenseEnvelope(form, { money, formatMoney, setIcon, changed, refr
     find("[data-available]").hidden = !offer;
     money(find("[data-available] span"), funding.free);
     useFree.disabled = !canUseFree;
-    review.hidden = !offer || canUseFree;
+    review.hidden = !offer || canUseFree || !!plan?.items.length;
 
     const messages = [];
-    if (automatic) {
+    if (contributions && plan) {
+      messages.push("Покрывается " + formatMoney(plan.total) + ".");
+      if (nonzero(plan.remaining)) messages.push("Осталось покрыть " + formatMoney(plan.remaining) + ".");
+    } else if (automatic) {
       messages.push("Создадим конверт и сразу оплатим покупку.");
     } else if (funding.blocked) {
       messages.push("Распределение приостановлено. Покупку можно записать сейчас.");
@@ -247,6 +262,18 @@ function setupExpenseEnvelope(form, { money, formatMoney, setIcon, changed, refr
     trigger.dataset.initialValue = trigger.value;
     return;
   }
+  chooseSources.addEventListener("click", () => {
+    openCoveragePicker({
+      plan, name: selected.name, amount: form.elements.amount.value,
+      url: form.dataset.preview, payload: draftPayload, acknowledged: contributions?.acknowledged,
+      apply(selection) {
+        contributions = selection;
+        useFree.checked = false;
+        deferCoverage.checked = !selection;
+        changed(chooseSources);
+      },
+    });
+  });
   function validateChild() {
     const name = childName.value.trim().replace(/\s+/g, " ");
     const duplicate = selected?.subcategories?.some(item =>
@@ -329,6 +356,7 @@ function setupExpenseEnvelope(form, { money, formatMoney, setIcon, changed, refr
     current: () => selected ? trigger : search,
     reset() {
       closeChild();
+      contributions = plan = null;
       pending = selected = child = undefined;
       reviewing = false;
       envelopes = [];

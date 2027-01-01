@@ -50,6 +50,12 @@ def overview(request: HttpRequest) -> HttpResponse:
             "month_picker": month_navigation(first),
             "month_name": date_format(first, "F").lower(),
             "overview": cards,
+            "deficits": [
+                {"id": card.id, "name": card.name, "amount": -card.balance}
+                for group in cards.groups
+                for card in group.cards
+                if card.balance < 0
+            ],
             "subcategory_icon": EnvelopeForm(prefix="sub")["icon_id"],
             "history_types": HISTORY_TYPES,
             "revision": budget.revision,

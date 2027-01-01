@@ -1,31 +1,3 @@
-function expenseDisplay() {
-  const icons = new Map([...document.querySelectorAll(".icon-choice")]
-    .map(button => [button.dataset.icon, button.querySelector("svg")]));
-  const colors = new Map([...document.querySelectorAll(".swatch input")]
-    .map(input => [input.value, input.closest(".swatch")]));
-  function setIcon(target, entry) {
-    const icon = icons.get(entry.icon_id);
-    target.replaceChildren(...(icon ? [icon.cloneNode(true)] : []));
-    target.style.cssText = colors.get(entry.color_id)?.style.cssText || "";
-  }
-
-  function formatMoney(value) {
-    // Decimal strings from Django. All projections are calculated on the server.
-    const [whole, fraction] = value?.split(".") || [];
-    const cents = fraction && fraction !== "00" ? "," + fraction : "";
-    return whole
-      ? whole.replace("-", "−").replace(/\B(?=(\d{3})+(?!\d))/g, " ") + cents + " ₽"
-      : "—";
-  }
-
-  function money(element, value) {
-    element.textContent = formatMoney(value);
-    element.classList.toggle("negative", value?.startsWith("-") || false);
-  }
-
-  return { money, formatMoney, setIcon };
-}
-
 function setupMovementSettings(form) {
   const toggle = form.querySelector(".expense-settings-toggle");
   const panel = form.querySelector(".movement-settings");
@@ -79,7 +51,7 @@ function setupMovementForm(type) {
     createResult.hidden = false;
     picker.append(createResult);
   }
-  const purpose = income ? null : setupExpenseEnvelope(form, { money, formatMoney, setIcon, changed, refresh });
+  const purpose = income ? null : setupExpenseEnvelope(form, { money, formatMoney, setIcon, changed, refresh, draftPayload: payload });
   const unavailableSource = find("[data-source-unavailable]");
   let missing;
   let reviewAccount;

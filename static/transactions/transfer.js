@@ -12,7 +12,7 @@
   const form = dialog.querySelector("form");
   const find = selector => form.querySelector(selector);
   const {source_id: source, destination_id: destination, effective_date: day, effective_time: hour,
-    amount, has_fee: hasFee, fee} = form.elements;
+    amount, has_fee: hasFee, fee, fee_envelope_id: feeSource} = form.elements;
   setupAccountPicker(source);
   setupAccountPicker(destination);
   const swap = find("[data-swap]");
@@ -109,8 +109,10 @@
       option.disabled = !option.value || option.value === source.value;
     }
     swap.disabled = !source.value || !destination.value;
-    submit.disabled = draft.accounts.length < 2;
+    submit.disabled = draft.accounts.length < 2 || (hasFee.checked && feeSource.selectedIndex < 0);
     fee.disabled = !hasFee.checked;
+    feeSource.disabled = !hasFee.checked;
+    find("[data-fee-source]").hidden = !hasFee.checked;
   }
 
   function showPreview(data) {
@@ -124,7 +126,21 @@
       const row = funding.insertRow();
       const name = document.createElement("th");
       name.scope = "row";
-      name.textContent = balance.name;
+      const compact = {
+        "Средства в бюджете": "Бюджет",
+        "Не распределено": "Свободно",
+      }[balance.name];
+      if (compact) {
+        const full = document.createElement("span");
+        full.textContent = balance.name;
+        const short = document.createElement("span");
+        short.className = "transfer-compact-label";
+        short.textContent = compact;
+        name.setAttribute("aria-label", balance.name);
+        name.append(full, short);
+      } else {
+        name.textContent = balance.name;
+      }
       row.append(name);
       for (const phase of ["before", "after"]) {
         const cell = row.insertCell();
@@ -209,6 +225,16 @@
       }
     }
     day.max = data.effective_date;
+    const previous = feeSource.selectedIndex < 0 ? null : feeSource.value;
+    feeSource.replaceChildren(new Option("Свободные средства", ""),
+      ...(data.fee_envelopes || []).map(item => {
+        const balance = document.createElement("span");
+        money(balance, item.balance);
+        return new Option(item.name + " · " + balance.textContent, item.id);
+      }));
+    // A stale envelope must never silently become a charge to free funds.
+    if (previous === null) feeSource.selectedIndex = -1;
+    else feeSource.value = previous;
     for (const field of [source, destination]) {
       const prompt = new Option("Выберите счёт", "");
       prompt.disabled = true;
@@ -223,14 +249,16 @@
   function stale(data) {
     populate(data, source.value, destination.value);
     changed();
-    report("Бюджет изменился. Проверьте обновлённые счета и остатки перед сохранением.");
+    report(hasFee.checked && feeSource.selectedIndex < 0
+      ? "Конверт недоступен. Выберите другой источник комиссии."
+      : "Бюджет изменился. Проверьте обновлённые счета и остатки перед сохранением.");
   }
 
   function changed() {
     clear();
     render();
     if (!source.value || !destination.value || !amount.value || !day.value || !hour.value ||
-        (hasFee.checked && !fee.value)) return;
+        (hasFee.checked && (!fee.value || feeSource.selectedIndex < 0))) return;
     const version = generation;
     timer = setTimeout(async () => {
       try {
@@ -260,7 +288,9 @@
       lock(false);
       changed();
       if (afterIncome && source.value && destination.value) return amount.focus();
-      return report("Счёт недоступен. Проверьте обновлённый список.");
+      return report(hasFee.checked && feeSource.selectedIndex < 0
+        ? "Конверт недоступен. Выберите другой источник комиссии."
+        : "Счёт недоступен. Проверьте обновлённый список.");
     }
     form.reset();
     day.value = data.effective_date;
@@ -305,9 +335,15 @@
       confirmation = data.confirmation;
       showPreview(data);
       const notice = warning.querySelector("p");
-      notice.textContent = "После перевода на счёте «" + source.selectedOptions[0].text + "» будет " +
-        find("[data-source] [data-projected]").textContent +
-        ". Подтвердите, что перевод уже выполнен.";
+      const messages = [];
+      if (data.required_fee) messages.push("Комиссия уменьшит остаток в обязательном конверте. Подтвердите списание.");
+      if (data.overdraft || !data.required_fee) {
+        messages.push("После перевода на счёте «" + source.selectedOptions[0].text + "» будет " +
+          find("[data-source] [data-projected]").textContent +
+          ". Подтвердите, что перевод уже выполнен.");
+      }
+      warning.querySelector("[data-create=income]").hidden = data.required_fee && !data.overdraft;
+      notice.textContent = messages.join(" ");
       warning.hidden = false;
       submit.disabled = true;
       notice.focus();

@@ -303,6 +303,8 @@ D399 removes the distinction between ordinary transfers and transfers crossing a
 
 Record a fee as part of the transfer without assigning or creating an expense category (D311). Envelope funding in 0.3.0 is independent of categories. Debit the fee from the source account in addition to the principal. Count only the fee as spending. Preview both account balances including the fee, and save, edit or reverse the linked movements and fee together. A transfer across accounts with different headline-inclusion settings can change the displayed total.
 
+Use free funds by default. An explicit fee envelope must cover the fee after reversing the previous instruction. Apply the [transfer](#transfers-between-owned-accounts) principal independently. When switching sources, restore the original contribution and deduct the replacement once. Confirm a net withdrawal from a required envelope.
+
 Allow changes to both accounts, amount, fee, date, time and comment. Preview all affected balances, including accounts removed from the transfer. When deleting, return the principal to the sender, remove it from the recipient and reverse any associated allocation changes. Restore the fee to the sender and its funding source and remove it from reported spending in the same operation.
 
 ## Planning and savings
@@ -364,6 +366,7 @@ If the deadline arrives with a shortfall, notify the user. Offer to extend or re
 - Prompt for coverage when saving a purchase that exceeds its envelope. Allow the user to split coverage across sources. Commit confirmed funding movements and the purchase atomically. Only the purchase debits the paying account and counts as spending.
 - Allow partial coverage and explicit deferral (D101–D102, D407). Show the remaining deficit. Covering 1,000 RUB of a 1,500 deficit leaves the envelope at −500. Only confirmed funding changes assignments. Validate aggregate use of shared sources across all lines. Partial contributions toward an upcoming commitment remain separate from posting a purchase.
 - Suggest sources in this order: unallocated funds, discretionary, everyday, savings, reserve and required envelopes. Reveal reserves and required envelopes under additional options with warnings. Respect savings protection settings when available.
+- **D419.** For each priority group, take the smaller of the remaining need and the sum of eligible positive balances. Split that amount in proportion to each available balance. Calculate in integer kopecks, round each share down and award remaining kopecks by largest fractional remainder, breaking ties by ascending envelope ID. Exclude the target and archived envelopes. A 3,000 RUB need with same-priority balances of 5,000, 3,000 and 2,000 yields 1,500, 900 and 600. Only confirmed contributions change balances.
 - Before drawing on a required envelope, show the resulting shortfall and due date and require explicit confirmation. Maintain the warning until coverage is restored. On each income receipt, propose replenishing underfunded commitments in earliest-due order before other allocations. The user can defer.
 - For a payment shortfall, show the amount and due date. Offer a user-confirmed reallocation from eligible savings. If total funds are insufficient, show the remaining shortfall.
 - Ordinary savings can be suggested for deficits. Protected savings can be suggested only for required payments. Exclude locked savings from suggestions. The owner can still move funds manually.
@@ -468,6 +471,8 @@ For a new empty envelope created in a purchase draft, use free funds equal to th
 **Stage 3.5 (D399, D407).** D393 originally required full coverage using a subset of accounts. The [current calculation](../envelopes/funding.py) includes every owned account. Confirm any proposed top-up from free funds for an existing envelope. A new inline envelope starts at zero and follows D390 when sufficient free funds are available. Never use a purchase to bypass an allocation block.
 
 Deleting a funded purchase restores the original split. Reduce its linked allocation first on a decrease. For an increase, use remaining envelope funds before increasing the linked allocation. Independent allocations survive. Historical mappings never generate financial entries.
+
+**Accepted for block 4 (D418).** Return the smaller of the purchase reduction and its remaining linked funding. Propose refunds in reverse order of the confirmed contributions, using the original order even if envelope types or balances have since changed. Allow the owner to edit the split across original sources. Each amount must be nonnegative and cannot exceed that source's outstanding contribution. Require the exact return total before confirmation. Reduce the remaining contributions accordingly. Return any further reduction to the purchase envelope. Independent coverage follows D409.
 
 ### Purchases during a shortfall
 

@@ -209,7 +209,15 @@ Use controlled allocations until block 5 provides general distribution. Repeat r
 
 ### 4. Single expenses and deficit coverage
 
-Branch `feat/0.3.0-envelope-spending`. Reassess remaining scope after block 3. Keep the existing single expense and single debit invariant. Stage 3.5 covers the selected envelope comparison (D414), explicit deferral and linked free-funds coverage (D407). Review settlement through distribution, multi-envelope funding and fee selection separately.
+Branch `feat/0.3.0-envelope-spending`. Stage 4.5 verified locally. The owner approved block 4 for pull request review. Block 3 already covers the selected envelope comparison (D414), explicit deferral and linked free-funds coverage (D407). Preserve one expense and one cash debit. Multiple funding sources do not split the purchase into categories.
+
+**Block 4 stages**
+
+1. **4.1 accepted.** Editable returns in reverse funding order (D418) and proportional suggestions within each priority (D419).
+2. **4.2 implemented and tested locally.** Multi-source coverage during purchase entry, correction and deletion. See [coverage tests](TESTING.md#envelope-deficit-coverage).
+3. **4.3 implemented and tested locally.** Settle a current deficit partially or fully from Baksik or envelope details without changing the original purchase (D101, D367, D407, D409).
+4. **4.4 implemented and tested locally.** Select free funds or one envelope for a transfer fee during entry and correction (D311, D385, D399). Integrate outstanding deficits with distribution in block 5. Keep general reallocation in block 6.
+5. **4.5 verified locally.** Full Linux checks passed after the free balance preview fix. See [test results](TESTING.md#envelope-deficit-coverage). Owner review complete.
 
 ### 5. Distribution of received funds
 

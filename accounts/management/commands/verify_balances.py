@@ -33,7 +33,8 @@ _VERIFY = """
     ), postings AS (
         SELECT p.id, p.event_id, p.envelope_id, p.amount,
                sum(p.amount) OVER envelope AS balance,
-               sum(p.amount) FILTER (WHERE l.deferred) OVER envelope AS deferred_net
+               sum(p.amount) FILTER (WHERE l.deferred AND p.envelope_id = l.envelope_id)
+                   OVER envelope AS deferred_net
         FROM envelopes_envelopeentry p
         JOIN envelopes_fundingevent e ON e.id = p.event_id
         LEFT JOIN transactions_expenseline l ON l.id = e.line_id
@@ -95,16 +96,21 @@ _VERIFY = """
     ), funding AS (
         -- Keep the journal sum independent of the number of linked events and entries.
         SELECT e.line_id, count(*) FILTER (WHERE e.kind = 'expense') = 1
-               AND count(*) FILTER (WHERE e.kind = 'allocation') <= 1
+               AND (count(*) FILTER (WHERE e.kind = 'allocation') = 0 OR (
+                   count(*) FILTER (WHERE e.kind = 'allocation' AND p.amount > 0) = 1
+                   AND sum(p.amount) FILTER (WHERE e.kind = 'allocation') >= 0
+               ))
                AND min(e.budget_revision) = max(e.budget_revision)
                AND bool_and(
-                   p.id IS NOT NULL AND p.envelope_id = el.envelope_id
+                   p.id IS NOT NULL AND env.budget_id = a.budget_id
                    AND p.balance >= least(0, coalesce(p.deferred_net, 0))
                    AND e.budget_id = a.budget_id AND e.budget_revision <= b.revision
                    AND (e.effective_date, e.effective_time) = (m.effective_date, m.effective_time)
                    AND CASE e.kind
-                       WHEN 'expense' THEN p.amount = -el.amount
-                       WHEN 'allocation' THEN p.amount > 0 AND p.amount <= el.amount
+                       WHEN 'expense' THEN p.envelope_id = el.envelope_id AND p.amount = -el.amount
+                       WHEN 'allocation' THEN (p.envelope_id = el.envelope_id
+                           AND p.amount > 0 AND p.amount <= el.amount)
+                           OR (p.envelope_id <> el.envelope_id AND p.amount < 0)
                        ELSE false END
                ) AS valid
         FROM envelopes_fundingevent e
@@ -113,6 +119,7 @@ _VERIFY = """
         JOIN accounts_account a ON a.id = m.account_id
         JOIN budgets_budget b ON b.id = a.budget_id
         LEFT JOIN postings p ON p.event_id = e.id
+        LEFT JOIN envelopes_envelope env ON env.id = p.envelope_id
         GROUP BY e.line_id
     )
     SELECT count(*), count(*) FILTER (
