@@ -5,7 +5,7 @@ from django import forms
 from shared.icons import IconField
 from shared.palette import PaletteField
 
-from .models import EnvelopeType
+from .models import FAVORITE_LIMIT, EnvelopeType
 
 
 class RevisionForm(forms.Form):
@@ -35,7 +35,27 @@ class LifecycleForm(RevisionForm):
         return data
 
 
-class FavoriteForm(RevisionForm):
+class TargetSlotForm(RevisionForm):
+    """Only creation and a new star can request a particular empty Home position."""
+
+    target_slot = forms.TypedChoiceField(
+        choices=[(str(i), str(i)) for i in range(1, FAVORITE_LIMIT + 1)],
+        coerce=int,
+        empty_value=None,
+        required=False,
+    )
+
+    def clean(self) -> dict:
+        data = super().clean()
+        if "target_slot" in self.data:
+            if hasattr(self.data, "lists") and any(len(v) != 1 for _, v in self.data.lists()):
+                raise forms.ValidationError("Повторяющееся поле.")
+            if not data.get("is_favorite") or data.get("target_slot") is None:
+                raise forms.ValidationError("Проверьте выбранное место в избранном.")
+        return data
+
+
+class FavoriteForm(TargetSlotForm):
     is_favorite = forms.TypedChoiceField(
         choices=(("true", "В избранное"), ("false", "Убрать из избранного")),
         coerce=lambda value: value == "true",
@@ -132,3 +152,7 @@ class EnvelopeForm(RevisionForm):
         if self.data.get("is_favorite", "false") not in {"true", "false"}:
             raise forms.ValidationError("Проверьте отметку избранного.")
         return self.cleaned_data["is_favorite"]
+
+
+class CreateEnvelopeForm(EnvelopeForm, TargetSlotForm):
+    """Keep targeted placement out of edits, type previews and inline purchases."""

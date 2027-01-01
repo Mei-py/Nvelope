@@ -1,0 +1,78 @@
+{% load account_display l10n %}
+<section class="card home-favorites" data-home-favorites data-envelope-overview
+         data-revision="{{ revision|unlocalize }}" data-favorite-limit="{{ favorite_limit }}"
+         data-favorite-warning="{{ favorite_warning }}"
+         data-bill-catalogue="{% url 'bill_catalogue' %}" data-bill-manage="{% url 'bill_manage' %}"
+         {% if overview.free and not overview.gap and not overview.overdraft %}data-fund-url="{% url 'allocation' %}"{% endif %}>
+  <div class="card-heading">
+    <h2>Избранные конверты
+      <button type="button" data-manage-favorites aria-label="Настроить избранное" aria-haspopup="dialog">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M10 2h4l.7 2.5 2 .9 2.3-1.1L21.7 7l-1.1 2.3.9 2L24 12l-2.5.7-.9 2 1.1 2.3-2.7 2.7-2.3-1.1-2 .9L14 22h-4l-.7-2.5-2-.9L5 19.7 2.3 17l1.1-2.3-.9-2L0 12l2.5-.7.9-2L2.3 7 5 4.3l2.3 1.1 2-.9Z"/>
+          <circle cx="12" cy="12" r="3.5"/>
+        </svg>
+      </button>
+    </h2>
+    <a href="{% url 'envelopes' %}">Все конверты ({{ active_envelopes|length }}) <span aria-hidden="true">→</span></a>
+  </div>
+  <div class="favorite-grid">
+    {% for c in favorite_slots %}
+      <div class="favorite-paper" data-slot="{{ forloop.counter }}" data-slot-id="{{ c.id|unlocalize }}">
+        <button type="button" data-slot-open aria-haspopup="dialog" aria-describedby="favorite-amount-{{ forloop.counter }}"
+                aria-label="{% if c %}Открыть конверт «{{ c.name }}»{% else %}Добавить на место {{ forloop.counter }}{% endif %}">
+          <span class="favorite-plus" aria-hidden="true"{% if c %} hidden{% endif %}>+</span>
+          {% with number=forloop.counter|stringformat:"d" %}
+            {% include "envelopes/icon.html" with key="tile-"|add:number tile=True %}
+          {% endwith %}
+          <b title="{{ c.name }}"{% if not c %} hidden{% endif %}>{{ c.name }}</b>
+          <strong id="favorite-amount-{{ forloop.counter }}"{% if not c %} hidden{% endif %}{% if c.balance < 0 %} class="favorite-deficit"{% endif %}>{% if c %}{{ c.balance|rub }}{% endif %}</strong>
+        </button>
+        <button type="button" data-slot-star class="envelope-star" aria-pressed="true" aria-label="Убрать из избранного {{ c.name }}"{% if not c %} hidden{% endif %}>
+          {% include "envelopes/star.html" only %}
+        </button>
+      </div>
+    {% endfor %}
+  </div>
+  {% comment %}Shared editor, details and reallocation handlers use these same card nodes.{% endcomment %}
+  <div hidden>
+    {% for c in active_envelopes %}
+      {% include "envelopes/card.html" with c=c only %}
+    {% endfor %}
+  </div>
+</section>
+<dialog class="modal favorite-picker" data-favorite-picker aria-labelledby="favorite-picker-title">
+  <form method="dialog">
+    <div class="modal-header">
+      <h2 id="favorite-picker-title">Выбрать конверт</h2>
+      <button type="button" class="modal-close" aria-label="Закрыть">×</button>
+    </div>
+    <div class="modal-body">
+      <p role="alert" hidden></p>
+      <div class="field">
+        <p class="list-heading" data-favorite-count></p>
+        <div class="control">
+          <input type="search" aria-label="Поиск по названию" placeholder="Поиск по названию" autofocus>
+        </div>
+      </div>
+      <div>
+        {% for c in active_envelopes %}
+          <button type="button" data-favorite-row="{{ c.id|unlocalize }}">
+            {% with number=forloop.counter|stringformat:"d" %}
+              {% include "envelopes/icon.html" with key="option-"|add:number %}
+            {% endwith %}
+            <span data-option-name>{{ c.name }}</span>
+            <strong{% if c.balance < 0 %} class="favorite-deficit"{% endif %}>{{ c.balance|rub }}</strong>
+            <b aria-hidden="true">›</b>
+            <span class="envelope-star" aria-hidden="true">{% include "envelopes/star.html" only %}</span>
+          </button>
+        {% endfor %}
+        <p data-no-favorites role="status" hidden>Конвертов не найдено</p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn" data-create-envelope="" aria-haspopup="dialog">
+        <span aria-hidden="true">＋</span> Создать конверт
+      </button>
+    </div>
+  </form>
+</dialog>

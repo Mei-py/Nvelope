@@ -277,7 +277,8 @@ def test_archive_relinks_unpaid_remainder_while_preserving_expense(owner, client
     assert position(budget).free == 2000
     assert card.movements.count() == 2
     history = client.get(reverse("envelope_archived_history", args=[source])).json()
-    assert history["movements"][0]["split"]["archive"]
+    (move,) = [row for row in history["movements"] if row["type"] == "reallocation"]
+    assert move["split"]["archive"]
 
 
 def test_zero_balance_archive_relinks_without_creating_a_move(owner, client):

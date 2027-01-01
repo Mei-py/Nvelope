@@ -8,13 +8,17 @@
             data-edit-url="{% url 'envelope_edit' c.id %}" data-preview-url="{% url 'envelope_type_preview' c.id %}"></button>
   {% endif %}
   <div class="envelope-identity">
-    {% include "envelopes/icon.html" with key=c.id|unlocalize %}
+    {% if draft %}
+      {% include "envelopes/icon.html" with key="expense-draft" %}
+    {% else %}
+      {% include "envelopes/icon.html" with key=c.id|unlocalize %}
+    {% endif %}
     <div class="envelope-title">
       <h3 title="{{ c.name }}">{{ c.name }}</h3>
       <small data-subcategory-count{% if not c.subcategory_count %} hidden{% endif %}>{% if c.subcategory_count %}{% with n=c.subcategory_count|stringformat:"d" %}{{ n }} {% if n|slice:"-2:-1" == "1" %}категорий{% elif n|last == "1" %}категория{% elif n|last in "234" %}категории{% else %}категорий{% endif %}{% endwith %}{% endif %}</small>
     </div>
     <button type="button" class="envelope-star" aria-label="Избранное, {{ c.name }}" aria-pressed="{{ c.is_favorite|yesno:'true,false' }}"{% if preview %} disabled aria-hidden="true"{% endif %}>
-      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2.5 3.04 6.14 6.78.99-4.91 4.77 1.16 6.75L12 17.96l-6.07 3.19 1.16-6.75-4.91-4.77 6.78-.99Z"/></svg>
+      {% include "envelopes/star.html" only %}
     </button>
   </div>
   {% with amount=c.balance|rub %}

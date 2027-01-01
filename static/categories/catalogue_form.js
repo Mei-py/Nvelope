@@ -282,6 +282,7 @@ function setupCatalogueForm(dialog, options) {
         }
         if (typeof result.message !== "string") throw new Error("Invalid save response");
         if (inline) {
+          inline.onCreated?.();
           dialog.close();
           inline.done(result[options.recordKey + "_id"]);
           return;

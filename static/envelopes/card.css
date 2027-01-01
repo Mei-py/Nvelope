@@ -34,8 +34,8 @@
   background: transparent;
 }
 .envelope-star svg { width: 22px; height: 22px; stroke-width: 1.65; }
-.envelope-star[aria-pressed=true] svg { fill: #ffd15a; stroke: #aa6a00; }
-[data-theme=dark] .envelope-star[aria-pressed=true] svg { stroke: #ffcf56; }
+:is(.envelope-star[aria-pressed=true], [aria-pressed=true] > .envelope-star) svg { fill: #ffd15a; stroke: #aa6a00; }
+[data-theme=dark] :is(.envelope-star[aria-pressed=true], [aria-pressed=true] > .envelope-star) svg { stroke: #ffcf56; }
 .envelope-amount {
   align-self: center;
   font-size: min(clamp(1.375rem, 11cqw, 1.875rem), 159cqw / var(--digits));

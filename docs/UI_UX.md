@@ -131,7 +131,9 @@ Use one shared grid with two equal-width columns, consistent outer edges and the
 
 Gear buttons beside favorites and savings open their selection dialogs. Allow adding, removing and replacing favorites and choosing which goals appear. Enable drag-and-drop only while editing the corresponding group.
 
-Use six fixed slots. Each unused slot shows a neutral envelope with a centered plus and no visible label, as in the [five-favorite preview](design/home-five-favorites.png). Give the control an accessible name. The plus opens a [searchable picker](design/home-dark-picker.png) of envelopes outside favorites with a “Создать конверт” action.
+Use the shared [paper and pictogram](../templates/envelopes/icon.html) and [star](../templates/envelopes/star.html) for every envelope on Home and in the picker (D456). Use the same straight folds and corner radius for empty and filled Home slots (D457). Keep all three saved shades for the active theme and choose legible text independently of the paper. The older layout previews illustrate positioning only.
+
+Use six fixed slots. Each unused slot shows a neutral envelope with a centered plus and no visible label, as in the [five-favorite preview](design/home-five-favorites.png). Give the control an accessible name. The plus opens a [searchable picker](design/home-dark-picker.png) of envelopes outside favorites with a “Создать конверт” action. The Home plus targets that exact slot. Ordinary stars use the first free slot. Reject stale choices without replacing a favorite. Creation from a plus starts starred, allows opting out and writes nothing on cancel. (D454)
 
 Selecting a filled envelope opens a [centered details dialog](design/home-dark-details.png) over the entire page, including navigation. Show the balance, linked transaction history and actions “Пополнить”, “Перераспределить” and “Добавить расход”.
 

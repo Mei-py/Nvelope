@@ -13,7 +13,7 @@ from access.shell import shell_context
 from accounts.selectors import account_totals
 from budgets.models import Budget
 from budgets.selectors import get_budget
-from envelopes.funding import position
+from envelopes.views import envelope_context
 from shared.months import month_navigation, selected_month
 
 from .history import home_activity
@@ -53,6 +53,7 @@ def home(request: HttpRequest) -> HttpResponse:
     today = budget.local_date()
     first = selected_month(request, today)
     summary = home_summary(budget, first, today)
+    envelopes = envelope_context(budget, first)
     # A writer may have committed between reading balances and reading movements.
     # Only serialize with writers when the optimistic read actually raced.
     if not Budget.objects.filter(pk=budget.pk, revision=budget.revision).exists():
@@ -60,15 +61,19 @@ def home(request: HttpRequest) -> HttpResponse:
             budget = get_budget(request.user)
             budget.refresh_from_db(from_queryset=Budget.objects.select_for_update())
             today = budget.local_date()
-            summary = home_summary(budget, selected_month(request, today), today)
-    state = position(budget)
+            first = selected_month(request, today)
+            summary = home_summary(budget, first, today)
+            envelopes = envelope_context(budget, first)
+    state = envelopes["overview"]
+    envelopes["form"].auto_id = "id_home_envelope_%s"
     return render(
         request,
         "transactions/home.html",
         {
             **shell_context(request, "home"),
-            "can_allocate": not state.blocked and state.free > 0,
+            "can_allocate": not state.overdraft and not state.gap and state.free > 0,
             **transaction_forms(budget),
+            **envelopes,
             "home": summary,
             "month_picker": summary,
             "can_transfer": summary["can_transfer"],

@@ -803,6 +803,8 @@ All 808 non-browser tests and 47 selected Chrome cases passed locally. The [21 n
 
 The [22 new browser cases](../tests/test_envelope_editor_browser.py) compare the editor with Accounts, check both orders of icon and color selection against the saved card and verify the phone preview. They cover a rejected request, duplicate names, discard, a canceled and confirmed type change, two tabs competing for the last favorite slot and long names and amounts. Check both themes across the 620, 760, 860 and 1140 px boundaries and in a 667 × 320 window.
 
+- Compare the Home tile, picker and Envelopes card across the palette in both themes (D456). Check flap, front and shadow, both pictogram strokes, and star outline and fill after selection and reload. Test a slow details request, a new subcategory before first account creation and a new source followed by income cancellation.
+- From Home with slots two, four and six empty, choose four and search for an active envelope. Check that two and six remain empty. Repeat with creation, cancellation and an unchecked star. Verify that changing the month leaves balances unchanged and that a stale request cannot replace a favorite (D454–D455).
 - With six favorites, try to add a seventh from the overview, details and editor. Verify that no replacement dialog opens, the six saved favorites stay unchanged and the attempted selection stays off. Check the corner notification in both themes, keyboard focus, draft preservation and clearance above phone navigation. Remove one star and retry successfully. Repeat with two tabs competing for the last slot (D368).
 
 ### Envelope block acceptance (stage 1.6)

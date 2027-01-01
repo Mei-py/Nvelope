@@ -7,27 +7,14 @@
   <link rel="stylesheet" href="{% static 'envelopes/overview.css' %}?v=ui-050-1">
   <link rel="stylesheet" href="{% static 'transactions/expense.css' %}?v=ui-coverage-1">
   {% include "transactions/coverage_assets.html" %}
-  <script defer src="{% static 'envelopes/settlement.js' %}?v=ui-050-1"></script>
-  {% include "envelopes/detail_assets.html" %}
-  <script defer src="{% static 'envelopes/appearance.js' %}?v=ui-030-1"></script>
+  <script defer src="{% static 'envelopes/appearance.js' %}?v=ui-06a-2"></script>
   <script defer src="{% static 'shared/icon_picker.js' %}?v=ui-020-4"></script>
   <script defer src="{% static 'shared/palette.js' %}"></script>
   <script defer src="{% static 'envelopes/overview.js' %}?v=ui-050-1"></script>
-  <link rel="stylesheet" href="{% static 'envelopes/bills.css' %}?v=ui-bills-1">
-  <script defer src="{% static 'envelopes/bills.js' %}?v=ui-bills-2"></script>
-  <link rel="stylesheet" href="{% static 'envelopes/reallocation.css' %}?v=ui-060-1">
-  <script defer src="{% static 'envelopes/reallocation.js' %}?v=ui-060-1"></script>
-  <script defer src="{% static 'envelopes/editor.js' %}?v=ui-060-1"></script>
+  {% include "envelopes/workspace_assets.html" %}
 {% endblock %}
 {% block content %}
-  <svg hidden aria-hidden="true">
-    {% include "shared/editor_action_icons.html" only %}
-    <symbol id="env-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
-    <symbol id="env-archive" viewBox="0 0 24 24"><path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"/></symbol>
-    <symbol id="env-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
-    <symbol id="env-fold" viewBox="0 0 24 24"><path d="m6 3 6 6 6-6M6 21l6-6 6 6"/></symbol>
-  </svg>
-
+  {% include "envelopes/workspace_icons.html" %}
   <div class="summary-grid envelope-summary">
     <section class="card summary-banner" aria-label="Действия с конвертами">
       <div class="summary-balance"{% if overview.overdraft or overview.gap %} data-allocation-warning{% endif %}>
@@ -211,16 +198,7 @@
       {% endfor %}
     </div>
   </div>
-  {% include "envelopes/details.html" %}
-  {% include "envelopes/reallocation.html" %}
+  {% include "envelopes/workspace_dialogs.html" %}
   {% include "transactions/coverage.html" with settlement=True %}
-  {% include "envelopes/editor.html" %}
-  <div id="subcategory-picker-source" hidden>{{ subcategory_icon }}</div>
-  {% include "envelopes/change_type.html" %}
   {% include "shared/confirm.html" with dialog_id="discard-dialog" title="Отменить изменения?" description="Несохранённые изменения будут потеряны." submit="Не сохранять" %}
-  <div id="envelope-notice" class="toast" role="status" hidden>
-    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2.5 3.04 6.14 6.78.99-4.91 4.77 1.16 6.75L12 17.96l-6.07 3.19 1.16-6.75-4.91-4.77 6.78-.99Z"/></svg>
-    <p><strong></strong> <span></span></p>
-    <button type="button" aria-label="Скрыть уведомление">×</button>
-  </div>
 {% endblock %}

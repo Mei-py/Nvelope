@@ -63,6 +63,13 @@ function openCoveragePicker({plan, name, amount, url, payload, apply, acknowledg
   find("[data-suggest]").textContent = returning ? "По умолчанию" : "Предложить распределение";
   money(find("[data-limit]"), plan.limit);
   money(find("[data-balance]"), plan.before);
+  const purchase = find("[data-purchase-amount]");
+  if (purchase) purchase.parentElement.hidden = Boolean(settle);
+  const hint = find("[data-settle-hint]");
+  if (hint) hint.hidden = !settle;
+  const expenseHint = find("[data-expense-hint]");
+  if (expenseHint) expenseHint.hidden = Boolean(settle);
+  find(".expense-funding").setAttribute("aria-label", settle ? "Дефицит" : "Расход");
   if (!settle) money(find("[data-purchase-amount]"), amount.replace(/\s/g, "").replace(",", "."));
   consent.checked = Boolean(acknowledged);
   extra.hidden = alert.hidden = retry.hidden = true;

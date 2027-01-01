@@ -156,7 +156,7 @@ def test_desktop_shell(home_page):
     light.click()
     expect(page.locator("html")).to_have_attribute("data-theme", "light")
 
-    month = page.locator(".month output")
+    month = page.locator("form.month output")
     initial = month.inner_text()
     page.get_by_role("button", name="Следующий месяц").click()
     expect(month).not_to_have_text(initial)
@@ -295,7 +295,7 @@ def test_month_waits_for_pending_theme_write(home_page):
     page = home_page
     pending = []
     page.route("**/preferences/theme/", pending.append, times=1)
-    month = page.locator(".month output")
+    month = page.locator("form.month output")
     initial = month.inner_text()
     with page.expect_request("**/preferences/theme/"):
         page.get_by_role("button", name="Тёмная тема").click()

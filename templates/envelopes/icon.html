@@ -1,5 +1,8 @@
-<div class="envelope-icon" aria-hidden="true"
+<span class="envelope-icon" aria-hidden="true"
      style="--light-flap:{{ c.color.light.flap }}; --light-front:{{ c.color.light.front }}; --light-shadow:{{ c.color.light.shadow }}; --dark-flap:{{ c.color.dark.flap }}; --dark-front:{{ c.color.dark.front }}; --dark-shadow:{{ c.color.dark.shadow }}">
+  {% if tile %}
+    <span class="favorite-fold"></span>
+  {% else %}
     <svg viewBox="0 0 68 48" class="envelope-paper">
       <defs>
         <linearGradient id="top-{{ key }}" x2="0" y2="1">
@@ -15,8 +18,9 @@
       <path d="M0 10 24 30Q34 38 44 30L68 10Q68 0 58 0H10Q0 0 0 10Z" fill="url(#top-{{ key }})"/>
       <path d="M1 11 24 30Q34 38 44 30L67 11" fill="none" stroke="white" stroke-opacity=".44" stroke-width="1.2"/>
     </svg>
+  {% endif %}
   <svg class="envelope-glyph" viewBox="0 0 24 24">
     <path d="{{ c.icon }}" stroke="#27354a" stroke-width="3.6"/>
     <path d="{{ c.icon }}" stroke="white" stroke-width="1.85"/>
   </svg>
-</div>
+</span>

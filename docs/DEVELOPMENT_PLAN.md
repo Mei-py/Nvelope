@@ -254,7 +254,15 @@ Branch `feat/0.3.0-reallocation` starts from `9a1f259`. Review [single and multi
 
 ### 6A. Favorite envelopes on Home (D439)
 
-After block 6 review and merge, start a separate branch and PR before block 7. Replace the Home placeholder with the [approved favorites row](UI_UX.md#desktop-home). Reuse saved stars, current balances, the searchable picker, creation and details actions. Keep manual ordering in 1.0.
+Branch `feat/0.3.0-home-favorites` starts from `1580136`. Use a separate PR before block 7.
+
+1. **6A.1 — scope approved.** Replace the Home placeholder with the [approved favorites row](UI_UX.md#desktop-home). Reuse the six existing slots and current balances, including zero and negative balances. D368 governs the seventh-star warning. Keep manual ordering in 1.0.
+   - D74–D77 define the full-width row, settings, empty slots, picker and details. D368 supersedes the older automatic replacement prompt. Apply direct star changes in settings and preserve the editor draft until save (D374).
+   - D454. The Home plus targets that exact slot. Ordinary stars use the first free slot. Reject stale choices without replacing a favorite.
+   - D454. Creation from a plus starts starred, allows opting out and writes nothing on cancel.
+2. **6A.2 — screens approved (D455).** Compare the approved Home references with current envelope cards and dialogs. Review only changed states on desktop and phone, including empty slots, long labels and a full row. [Interactive mockups](design/envelopes-030/favorites.html) approved for desktop and phone. D456 supersedes the original color and icon treatment.
+3. **6A.3 — implemented and verified.** Connect the searchable picker, creation, details, funding, reallocation and expense actions. Use the same favorite state on Home and Envelopes. Archiving releases a slot and restoring does not reclaim it.
+4. **6A.4 — verification passed, owner approved.** Both themes, the 80-color palette, cross-page updates, archive and restore, and delayed requests were verified. The full isolated Linux run passed 1,091 server and 320 browser tests.
 
 **Check.** Verify zero, five and six favorites, the seventh-star warning, removal, archiving, and balance updates after funding, reallocation and spending. Check both themes on desktop and phone.
 
