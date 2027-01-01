@@ -170,6 +170,10 @@ def account_create(request: HttpRequest) -> JsonResponse:
         form.add_error(None, error)
         return JsonResponse({"errors": form.errors.get_json_data()}, status=422)
 
+    if getattr(account, "newly_created", False) and data["opening_amount"]:
+        from envelopes.allocation_views import queue_prompt
+
+        queue_prompt(request, data["opening_amount"], opening=True, revision=revision + 1)
     message = "Счёт создан."
     if request.headers.get("X-Inline-Create") != "1":
         messages.success(request, message)

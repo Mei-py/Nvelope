@@ -28,6 +28,7 @@ from envelopes.services import EnvelopeDraft, create_locked_envelope
 from envelopes.subcategories import TAKEN
 from shared.names import normalized_name
 
+from .bill_payments import purchase_payment
 from .models import ExpenseLine, Submission, SubmissionAction
 from .revisions import record_revision
 
@@ -50,6 +51,7 @@ class IncomePreview(BalancePreview):
 class ExpensePreview(BalancePreview):
     confirmation: str | None
     funding: dict | None = None
+    payment: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -73,6 +75,8 @@ class _Draft:
     defer_coverage: bool = False
     contributions: dict[int, Decimal] | None = None
     confirm_required: bool = False
+    occurrence_id: int | None = None
+    remainder: str = ""
 
     def digest(self) -> str:
         # A retry can arrive after other writes. Revision is only a write precondition.
@@ -107,6 +111,8 @@ class _Draft:
             )
         if self.defer_coverage:
             data.append("defer_coverage")
+        if self.occurrence_id is not None:
+            data.append(["payment", self.occurrence_id, self.remainder])
         return hashlib.sha256(json.dumps(data, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -151,7 +157,13 @@ def _validate(user: User | AnonymousUser, draft: _Draft) -> None:
         ids.append(draft.category_id)
     if draft.income_source_id is not None:
         ids.append(draft.income_source_id)
-    for reference in (draft.envelope_id, draft.subcategory_id):
+    if draft.remainder not in ("", "later", "close") or (
+        draft.remainder and not draft.occurrence_id
+    ):
+        raise ValidationError("Проверьте решение по остатку платежа.")
+    if draft.occurrence_id and (not draft.envelope_id or draft.new_envelope):
+        raise ValidationError("Выберите конверт для платежа.")
+    for reference in (draft.envelope_id, draft.subcategory_id, draft.occurrence_id):
         if reference is not None:
             ids.append(reference)
     if draft.category_id is not None and (
@@ -405,6 +417,15 @@ def _post(
     funding = _purchase_funding(budget, draft)
     if funding and not funding["can_save"]:
         raise ValidationError("Выберите, покрыть расход сейчас или позже.")
+    if draft.occurrence_id:
+        purchase_payment(
+            budget,
+            draft.occurrence_id,
+            draft.envelope_id,
+            -draft.amount,
+            draft.remainder,
+            save=True,
+        )
     child = _inline_child(draft)
     envelope_id = (
         _inline_envelope(budget, draft.new_envelope) if draft.new_envelope else draft.envelope_id
@@ -424,6 +445,7 @@ def _post(
     if draft.action == SubmissionAction.EXPENSE:
         line = ExpenseLine.objects.create(
             movement=movement,
+            occurrence_id=draft.occurrence_id,
             envelope_version=current_version(budget, envelope_id) if envelope_id else None,
             deferred=bool(funding and funding["addition"] < funding["needed"]),
             category_id=draft.category_id,
@@ -437,6 +459,7 @@ def _post(
     account.save(update_fields=["current_balance", "updated_at"])
     record_revision(budget, movement)
     finish_posting(budget, draft.key, draft.action, digest, movement.pk)
+    movement.newly_posted = True
     return movement
 
 
@@ -521,6 +544,8 @@ def preview_expense(
     defer_coverage: bool = False,
     contributions: dict[int, Decimal] | None = None,
     confirm_required: bool = False,
+    occurrence_id: int | None = None,
+    remainder: str = "",
     comment: str = "",
 ) -> ExpensePreview:
     """Allow a live balance before category selection, without issuing confirmation."""
@@ -542,6 +567,8 @@ def preview_expense(
         defer_coverage=defer_coverage,
         contributions=_contributions(contributions),
         confirm_required=confirm_required,
+        occurrence_id=occurrence_id,
+        remainder=remainder,
     )
     _validate(user, draft)
     budget = get_budget(user)
@@ -550,11 +577,17 @@ def preview_expense(
     preview = _expense_preview(budget, draft, today, account.current_balance, projected)
     funding = _purchase_funding(budget, draft)
     _inline_child(draft)
+    payment = purchase_payment(
+        budget, draft.occurrence_id, draft.envelope_id, -draft.amount, draft.remainder, save=False
+    )
+    if funding and payment and not payment["ready"]:
+        funding["can_save"] = False
     return ExpensePreview(
         preview.current_balance,
         preview.projected_balance,
         preview.confirmation,
         funding,
+        payment,
     )
 
 
@@ -577,6 +610,8 @@ def post_expense(
     defer_coverage: bool = False,
     contributions: dict[int, Decimal] | None = None,
     confirm_required: bool = False,
+    occurrence_id: int | None = None,
+    remainder: str = "",
     comment: str = "",
     confirmation: str | None = None,
 ) -> AccountMovement:
@@ -598,5 +633,7 @@ def post_expense(
         defer_coverage=defer_coverage,
         contributions=_contributions(contributions),
         confirm_required=confirm_required,
+        occurrence_id=occurrence_id,
+        remainder=remainder,
     )
     return _post(user, draft, confirmation, retry_only=retry_only)

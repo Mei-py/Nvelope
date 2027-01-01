@@ -17,6 +17,7 @@ function setupExpenseEnvelope(form, { money, formatMoney, setIcon, changed, refr
   const preview = find(".expense-preview");
   const url = new URL(location.href);
   let requested = url.searchParams.get("expense_envelope");
+  const bills = correction ? null : setupBillPayments(form, changed, formatMoney, url.searchParams.get("occurrence"));
   let envelopes = [];
   let selected;
   let child;
@@ -131,12 +132,14 @@ function setupExpenseEnvelope(form, { money, formatMoney, setIcon, changed, refr
         if (!child) selected = undefined;
       }
     }
+    bills.populate(data, selected, reset, initial);
     renderChoice();
     if (reset) trigger.dataset.initialValue = trigger.value;
     invalidate();
   }
 
   function payload(body) {
+    bills.payload(body);
     const coverage = body.get("coverage");
     body.delete("coverage");
     if (coverage === "now") body.set("use_free", "1");
@@ -155,6 +158,7 @@ function setupExpenseEnvelope(form, { money, formatMoney, setIcon, changed, refr
   }
 
   function invalidate(field) {
+    bills.render(selected, field);
     const {amount, account_id, effective_date, effective_time} = form.elements;
     plan = null;
     chooseSources.disabled = true;
@@ -175,7 +179,8 @@ function setupExpenseEnvelope(form, { money, formatMoney, setIcon, changed, refr
     return Boolean(value && !/^0(?:\.0+)?$/.test(value));
   }
 
-  function project(funding) {
+  function project(funding, payment) {
+    bills.project(payment);
     if (!funding || !selected || !childBox.hidden) return;
     money(find("[data-current]"), funding.balance);
     money(find("[data-projected]"), funding.after);

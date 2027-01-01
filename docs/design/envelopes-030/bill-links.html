@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ЖКХ · Платежи и конверты · Nvelope</title>
+<link rel="stylesheet" href="../../../static/shared/theme.css">
+<link rel="stylesheet" href="../../../static/shared/shell.css">
+<link rel="stylesheet" href="../../../static/shared/controls.css">
+<link rel="stylesheet" href="../../../static/shared/dialogs.css">
+<link rel="stylesheet" href="../../../static/shared/envelope_icon.css">
+<link rel="stylesheet" href="../../../static/envelopes/card.css">
+<link rel="stylesheet" href="../../../static/envelopes/editor.css">
+<link rel="stylesheet" href="../../../static/envelopes/subcategories.css">
+<link rel="stylesheet" href="../../../static/shared/palette.css">
+<link rel="stylesheet" href="link-editor.css">
+<link rel="stylesheet" href="link-detail.css">
+<style>
+body{min-height:100dvh;background:var(--page) url(desktop-filled-light.png) top center/cover}
+[data-theme=dark] body{background-image:url(desktop-filled-dark.png)}
+dialog::backdrop{backdrop-filter:blur(6px)}
+body:has(dialog[open]) #review{visibility:hidden}
+#review{background:var(--page);min-height:100dvh;padding:var(--card-padding);display:grid;place-items:center}
+#review section{display:grid;width:min(100%,560px);gap:var(--form-gap);padding:var(--card-padding)}
+#review h1,#review h2,#review p,.links p,.links h3{margin:0}
+#review h1{font-size:1.35rem}
+#review h2,.links h3{font-size:1.05rem}
+#review h2{margin-top:var(--card-gap)}
+#review small,.links small,.links .hint{display:block;color:var(--muted);font-size:.875rem;font-weight:600}
+#review .examples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--action-gap)}
+#review .examples button{padding-inline:6px}
+.links .modal-header h2{flex:1}
+.links .modal-footer,.links .envelope-actions{flex-wrap:wrap}
+.links .modal-body{grid-template-columns:minmax(0,1fr);align-content:start}
+.links .control input{font-weight:650}
+.links .space{display:flex;align-items:center;justify-content:space-between;gap:var(--action-gap);flex-wrap:wrap}
+.links .empty{display:grid;justify-items:center;gap:var(--card-gap);text-align:center;padding:20px var(--form-gap);border-radius:var(--control-radius);background:var(--page)}
+.links .empty svg{color:var(--primary);width:38px;height:38px}
+.links svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.links .house{background:var(--primary);color:var(--on-primary);padding:10px;border-radius:14px;display:grid}
+.links .item{display:flex;align-items:center;gap:var(--form-gap);min-height:62px;padding:var(--card-gap) 0}
+.links .item span{flex:1;overflow-wrap:anywhere;min-width:0}
+.links .item b{font-size:.93rem}
+.links .item+.item{border-top:1px solid var(--border)}
+.links button.item{width:100%;text-align:left;border-radius:0}
+.links .choice{width:100%;white-space:normal}
+.links .line{padding:var(--form-gap);border-radius:var(--control-radius);background:var(--page);font-size:.92rem;font-weight:600;overflow-wrap:anywhere}
+.links .add{color:var(--primary);justify-self:start;padding:0 4px}
+.links progress{display:block;width:100%;height:9px;accent-color:var(--primary);margin-block:var(--card-gap)}
+.links .entry{display:flex;align-items:center;gap:var(--action-gap)}
+.links .entry+.entry{border-top:1px solid var(--border)}
+.links .entry .item{flex:1;min-width:0}
+.links .entry .btn{font-size:.875rem;min-width:112px;padding-inline:8px}
+.links .entry .item b{text-align:right}
+.links .gap{color:var(--warning)}
+.links .enough{color:var(--income)}
+.links .choices{display:grid;gap:var(--card-gap)}
+.links .choices label{border:1px solid var(--border);padding:var(--card-gap);border-radius:var(--control-radius)}
+.links .choices label:has(:checked){border-color:var(--primary);background:var(--page)}
+.links details{border-top:1px solid var(--border);padding-top:var(--card-gap)}
+.links summary{cursor:pointer;font-weight:700}
+.links [hidden]{display:none}
+@media(max-width:680px){
+body{background-image:url(phone-filled-light.png)}
+[data-theme=dark] body{background-image:url(phone-filled-dark.png)}
+.links .modal-footer .btn{flex:1;min-width:0;font-size:.9rem}
+.links .envelope-actions .btn{font-size:.85rem}
+.links small{font-size:.81rem}
+.links .item{gap:var(--card-gap)}
+.links .entry .item{display:block}
+.links .entry .item b{display:block;text-align:left;margin-top:var(--field-gap)}
+.links .entry .btn{min-width:0}
+#review .examples{grid-template-columns:1fr}
+}
+</style>
+<body>
+<main id="review"><section class="card-surface">
+<div class="space"><h1>ЖКХ · Платежи и конверты</h1><small>Макеты 5.3а · 8 марта 2027</small></div>
+<p>Выбери пример. Каждый начинается заново. Данные не сохраняются после закрытия примера.</p>
+<h2>Конверт</h2><div class="examples"><button class="btn" data-view="empty">Без платежей</button><button class="btn" data-view="full">С платежами</button></div>
+<h2>Связи с платежами</h2><div class="examples">
+<button class="btn btn-secondary" data-view="create">Создать конверт</button>
+<button class="btn btn-secondary" data-view="edit">Изменить конверт</button>
+<button class="btn btn-secondary" data-view="pick">Выбрать платежи</button>
+<button class="btn btn-secondary" data-view="new">Новый платёж</button>
+<button class="btn btn-secondary" data-view="unlink">Отвязать платёж</button>
+<button class="btn btn-secondary" data-view="move">Сменить конверт</button>
+<button class="btn btn-secondary" data-view="conflict">Изменить тип</button>
+<button class="btn btn-secondary" data-view="discard">Закрыть без сохранения</button>
+</div><h2>Управление платежом</h2><div class="examples"><button class="btn" data-view="detail">Интернет</button><button class="btn" data-view="menu">Редактирование</button><button class="btn btn-secondary" data-view="partial">Квартплата</button></div>
+<div class="examples"><button id="theme">Сменить тему</button><a class="btn btn-secondary" href="link-gallery.html">Все снимки</a></div>
+</section></main>
+<dialog id="envelope-details" class="modal links envelope-dialog" aria-labelledby="envelope-name">
+<form method="dialog">
+<div class="modal-header"><span class="house"><svg viewBox="0 0 24 24"><path d="M2 11 12 3l10 8M5 9v12h14V9M10 21v-7h4v7"/></svg></span>
+<h2 id="envelope-name"><span id="envTitle">ЖКХ</span><small id="kind">Обязательный</small></h2>
+<button class="modal-close" aria-label="Закрыть">×</button></div>
+<div class="modal-body">
+<section class="card-surface envelope-totals"><div><span>Остаток</span><strong id="balance">4 500 ₽</strong></div><div><span>Потрачено за март</span><strong data-secondary-value id="spent">0 ₽</strong></div></section>
+<div class="envelope-actions"><button type="button" class="btn" data-info>Пополнить</button><button type="button" class="btn btn-secondary" disabled>Перераспределить</button><button type="button" class="btn btn-secondary" data-info>Добавить расход</button></div>
+<div class="space"><h3>Платежи за март</h3><button class="add" id="plus" type="button">＋ Добавить платёж</button></div>
+<section class="empty" id="empty">
+<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-12 5h6m-3-3v6"/></svg>
+<h3>Пока нет платежей</h3>
+<p class="hint">Добавь платёж, чтобы видеть, сколько ещё нужно отложить.</p>
+<button type="button" class="btn" id="empty-add">＋ Добавить платёж</button>
+</section>
+<div id="summary" class="line" hidden></div><div id="rows"></div>
+<details><summary>История движений</summary><p class="hint" id="history"></p></details>
+</div>
+<div class="modal-footer"><button type="button" class="btn btn-secondary" data-info>В архив</button><button type="button" class="btn" id="change">Редактировать</button></div>
+</form></dialog>
+<script src="link-editor.js"></script>
+<script src="link-detail.js"></script>
+<script src="bill-links.js"></script>
+</body></html>

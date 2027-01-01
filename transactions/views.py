@@ -8,13 +8,16 @@ from django.db.models import Count, DateTimeField, ExpressionWrapper, F, Max, Mi
 from django.http import HttpRequest, JsonResponse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
+from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.models import MovementType
 from budgets.selectors import get_budget
+from envelopes.allocation_views import queue_prompt
 from envelopes.funding import choices
 
+from .bill_payments import payment_options
 from .forms import (
     ExpenseForm,
     ExpensePreviewForm,
@@ -32,7 +35,9 @@ from .transfers import post_transfer, preview_transfer
 
 
 @sensitive_variables()
-def _draft(request: HttpRequest, *, transfer: bool = False) -> dict[str, object]:
+def _draft(
+    request: HttpRequest, *, transfer: bool = False, prepare_bills: bool = False
+) -> dict[str, object]:
     budget = get_budget(request.user)
     now = timezone.localtime(timezone=ZoneInfo(budget.timezone))
     accounts = (
@@ -86,10 +91,12 @@ def _draft(request: HttpRequest, *, transfer: bool = False) -> dict[str, object]
         )
         .order_by("-frequency", "-last_use", "-created_at", "-pk")
     )
+    envelopes = choices(budget)
     return {
         **draft,
         "income_key": new_submission_key(),
-        "envelopes": choices(budget),
+        "envelopes": envelopes,
+        "bills": payment_options(budget, now.date(), envelopes, materialize=prepare_bills),
         "sources": [
             {
                 "id": str(source.pk),
@@ -164,6 +171,8 @@ def _preview(request: HttpRequest, form: MovementForm, *, confirm: bool) -> Json
     }
     if preview.funding is not None:
         data["funding"] = preview.funding
+    if preview.payment:
+        data["payment"] = preview.payment
     if confirm:
         return JsonResponse({**data, "confirmation": preview.confirmation}, status=409)
     return JsonResponse(data)
@@ -185,6 +194,8 @@ def _submit(request: HttpRequest, form: ExpenseForm | IncomeForm) -> JsonRespons
             )
         else:
             movement = post_income(request.user, **form.cleaned_data)
+            if getattr(movement, "newly_posted", False):
+                queue_prompt(request, movement.amount)
     except ValidationError as error:
         if "confirmation" in getattr(error, "error_dict", {}) and not confirmation:
             return _preview(request, form, confirm=True)
@@ -205,6 +216,14 @@ def expense(request: HttpRequest) -> JsonResponse:
     if request.method == "GET":
         return JsonResponse(_draft(request))
     return _submit(request, ExpenseForm(request.POST))
+
+
+@never_cache
+@login_required
+@require_POST
+@csrf_protect
+def expense_open(request: HttpRequest) -> JsonResponse:
+    return JsonResponse(_draft(request, prepare_bills=True))
 
 
 @never_cache

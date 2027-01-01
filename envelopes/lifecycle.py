@@ -19,7 +19,7 @@ from budgets.transactions import advance_revision, budget_transaction, check_rev
 from categories.models import ExpenseCategory
 from shared.names import normalize_name
 
-from .models import Envelope, EnvelopeVersion
+from .models import Envelope, EnvelopeVersion, PaymentSchedule
 from .services import _CONFLICTS, _NAME_TAKEN, _lookup, _name_taken, _save
 
 _DELETE_BLOCKED = "Конверт используется. Вместо удаления отправьте его в архив."
@@ -46,6 +46,8 @@ def deletion_reason(envelope: Envelope) -> str:
         return "Сначала удалите категории, включая архивные, или перенесите конверт в архив."
     if envelope.default_categories.exists():
         return "Конверт связан с прежними категориями. Вместо удаления перенесите его в архив."
+    if PaymentSchedule.objects.filter(envelope=envelope).exists():
+        return "Сначала отвяжите платежи или отправьте конверт в архив."
     return ""
 
 
@@ -175,6 +177,7 @@ def _archive(envelope: Envelope, links: list[ExpenseCategory], at: datetime) -> 
         envelope.budget.expense_categories.bulk_update(
             links, ["default_envelope", "exclude_from_parent", "updated_at"]
         )
+    PaymentSchedule.objects.filter(budget=envelope.budget, envelope=envelope).update(envelope=None)
     envelope.archived_at = at
     envelope.favorite_slot = None
     _save(envelope.budget, envelope, at=at, changed={"archived_at", "favorite_slot"})

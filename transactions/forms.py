@@ -68,7 +68,22 @@ class CoverageForm(forms.Form):
         return parse_choices(raw, allow_free=True) if raw else None
 
 
-class ExpensePreviewForm(MovementForm, CoverageForm):
+class BillDecisionForm(forms.Form):
+    remainder = forms.ChoiceField(
+        choices=(("later", "Доплачу позже"), ("close", "Закрыть платёж")), required=False
+    )
+
+    def clean(self) -> dict:
+        data = super().clean()
+        if hasattr(self.data, "getlist") and any(
+            len(self.data.getlist(key)) > 1 for key in ("occurrence_id", "remainder")
+        ):
+            raise forms.ValidationError("Выберите один платёж и одно решение по остатку.")
+        return data
+
+
+class ExpensePreviewForm(MovementForm, CoverageForm, BillDecisionForm):
+    occurrence_id = forms.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
     envelope_id = forms.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
     subcategory_id = forms.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
     new_envelope = forms.JSONField(required=False)

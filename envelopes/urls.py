@@ -1,9 +1,15 @@
-from django.urls import path
+from django.urls import include, path
 
-from . import views
+from . import allocation_views, views
 from .settlement import settle_deficit
 
 urlpatterns = [
+    path("bills/", include("envelopes.bill_urls")),
+    path("allocate/", allocation_views.page, name="allocation"),
+    path("allocate/draft/", allocation_views.draft, name="allocation_draft"),
+    path("allocate/confirm/", allocation_views.confirm, name="allocation_confirm"),
+    path("allocate/prompt/", allocation_views.prompt, name="allocation_prompt"),
+    path("allocate/warnings/", allocation_views.warnings, name="allocation_warnings"),
     path("<int:envelope_id>/settle/", settle_deficit, name="settle_deficit"),
     path("", views.overview, name="envelopes"),
     path("create/", views.save, name="envelope_create"),

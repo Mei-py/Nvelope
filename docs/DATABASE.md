@@ -38,6 +38,36 @@ Use PostgreSQL locally and in deployment. Store RUB amounts in numeric(12,2) acr
 | Reserve envelope | Optional target and emergency fund designation. At most one active emergency fund per budget, with a fixed target in the MVP. |
 | Submission | Use a separate table for posting retries in 0.2.0 (D297). Account creation keeps its existing key and digest (D268). |
 
+## Recurring bill storage (stage 5.2)
+
+**Accepted (D426).** Store a budget-owned bill schedule, effective-dated amount revisions and individual occurrences. Use the schedule and original due date as a unique occurrence key. Generate missing occurrences through the requested period, including missed dates since the schedule began. Keep the original day when a month is shorter. Preserve paid amounts, overdue bills and explicit overrides under D423–D424. The D425 display window never deletes a bill.
+
+Link actual expenses separately (D421). Generating a bill never moves money. Reuse existing occurrences when a period is reopened. Allow multiple expenses per occurrence. Store an explicit close-for-less flag on the occurrence and derive paid amounts from active links (D427).
+
+**D428.** Add a nullable foreign key from `ExpenseLine` to the occurrence in the same budget. Several lines may reference one occurrence. Block 7 groups lines under one `AccountMovement`. The line amount is the payment contribution.
+
+**D430.** Apply [shared envelope coverage](BUSINESS_LOGIC.md#envelopes-and-commitments) on read. Store no per-bill reservations.
+
+### Approved field layout (D431)
+
+- `PaymentSchedule` belongs to a budget with an optional default envelope, name, frequency, start date, original monthly day and exclusive end date.
+- `PaymentScheduleVersion` stores an amount from an effective date unique within the schedule.
+- `PaymentOccurrence` references the schedule and amount version. Store the original due date, optional revised date, optional individual amount, cancellation marker and close-for-less flag. Enforce schedule and version consistency. Use the override if present, otherwise the referenced amount. Keep paid and earlier occurrences on their prior versions.
+- Add the optional occurrence link to `ExpenseLine` and the last period type to `UserPreferences`. Keep actual cash and funding journals unchanged. Revalidate ownership and revision at confirmation and include bill links in correction snapshots.
+
+**D429.** Persist individual cancellations so on-demand generation cannot recreate them. End a series with an exclusive cutoff starting at the selected occurrence. Apply cancellation to already generated unpaid occurrences in scope, preserve completed ones and close partial ones under D427. Retain history and linked expenses.
+
+**D435 implementation requirement.** Preserve prior names, individual date and name overrides, and the original monthly day across shorter months. Account for effective-dated name and schedule changes alongside amount versions before generating migrations. Changing repetition must not duplicate existing bills or alter confirmed expenses.
+
+**Block 5 implementation.** [Schedule models](../envelopes/payment_models.py) store versioned name, monthly day, frequency and amount. The composite occurrence reference prevents using another schedule's version. The `cancelled_by_frequency` marker distinguishes suppressed repeats from explicit cancellations when a monthly series restarts. [Payment services](../envelopes/payments.py) keep the original identity through date changes. [Expense lines](../transactions/models.py) reference occurrences optionally. The preference is in [access](../access/models.py). Apply access 0003, envelopes 0006–0007 and transactions 0007 using Django's dependency graph. Rollback guards protect existing schedules and expense links.
+
+### Approved block 5 upgrade sequence
+
+1. Rehearse on an isolated restored copy and test a fresh installation. Verify the migration baseline and run `verify_balances`. Capture existing movement and line IDs, amounts, journal entries and per-budget totals.
+2. Create the empty schedule, version and occurrence tables in dependency order. Add the nullable occurrence foreign key to expense lines. Preserve the single-line constraint until block 7. Default the period type to 30 days for existing and new preferences, including users without a saved preference.
+3. Do not infer bills or links from historical expenses. Compare the baseline, verify all old links are null, run migration checks and `verify_balances`. On the copy, test new bills, corrections and repeat generation without duplicate expenses.
+4. After owner review and merge, pause writes, take a fresh backup and repeat the verified upgrade and comparisons before reopening writes. If validation fails, keep writes paused. Before new writes, recover the pre-upgrade data and matching application together if necessary. After writes resume, preserve new records and use a compatible fix.
+
 ## Envelopes in 0.3.0
 
 **Stage 1.3 (D370).** The [envelope schema](ENVELOPE_DESIGN.md) separates current settings from historical names, types and goals. The [initial migration](../envelopes/migrations/0001_initial.py) creates both tables empty. Reversal requires both tables to be empty. PR #19 added the [purchase funding journal](#r4r6-transition-contract) separately.

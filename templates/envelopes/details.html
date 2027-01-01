@@ -47,6 +47,20 @@
         <span class="envelope-hint" data-spent-label hidden></span>
         <ul class="subcategory-list" hidden></ul>
       </section>
+      {% if not archived %}
+        <section class="bill-panel" hidden aria-labelledby="bill-heading">
+          <div class="card-heading">
+            <h2 id="bill-heading">Платежи</h2>
+            <button type="button" data-bill-add aria-haspopup="dialog">＋ Добавить платёж</button>
+          </div>
+          <div class="bill-month">
+            <button type="button" data-bill-prev aria-label="Платежи месяцем ранее">‹</button>
+            <strong></strong>
+            <button type="button" data-bill-next aria-label="Платежи месяцем позже">›</button>
+          </div>
+          <div class="bill-list" aria-live="polite"></div>
+        </section>
+      {% endif %}
       <section class="envelope-history" aria-labelledby="envelope-history-title">
         <div class="card-heading">
           <h2 id="envelope-history-title">История движений</h2>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Оплата обязательств · Nvelope</title>
+<link rel="stylesheet" href="../../../static/shared/theme.css">
+<link rel="stylesheet" href="../../../static/shared/shell.css">
+<link rel="stylesheet" href="../../../static/shared/controls.css">
+<link rel="stylesheet" href="../../../static/shared/dialogs.css">
+<link rel="stylesheet" href="../../../static/transactions/expense.css">
+<link rel="stylesheet" href="pay-correct.css">
+<link rel="stylesheet" href="pay.css">
+<body>
+<main id="examples"><section class="card-surface">
+<h1>Расходы · ЖКХ</h1>
+<p>Примеры на 10 марта 2027 года. Каждая форма открывается с тестовыми данными. Деньги не списываются.</p>
+<div id="routes">
+<button class="btn btn-secondary" data-view="match">Предложение по сумме</button>
+<button class="btn btn-secondary" data-view="picker">Выбор платежа вручную</button>
+<button class="btn btn-secondary" data-view="plain">Расход без привязки</button>
+<button class="btn btn-secondary" data-view="net">Оплата из конверта</button>
+<button class="btn btn-secondary" data-view="rent">Доплата за квартплату</button>
+<button class="btn btn-secondary" data-view="partial">Частичная оплата</button>
+<button class="btn btn-secondary" data-view="later">Доплатить позже</button>
+<button class="btn btn-secondary" data-view="close">Закрыть меньшей суммой</button>
+<button class="btn btn-secondary" data-view="over">Переплата</button>
+<button class="btn btn-secondary" data-view="edit">Исправление оплаты</button>
+<button class="btn btn-secondary" data-view="delete">Удаление расхода</button>
+</div>
+<button id="theme">Сменить тему</button>
+<a class="btn" href="pay-gallery.html">Все снимки</a>
+</section></main>
+<dialog id="expense-dialog" class="modal expense" aria-labelledby="expense-title">
+<form id="expense-form">
+<div class="modal-header"><h2 id="expense-title" tabindex="-1">Добавить расход</h2><button class="modal-close" type="button" aria-label="Закрыть" data-exit>×</button></div>
+<div class="modal-body">
+<div class="entry-row">
+<label class="expense-amount">Сумма<span class="expense-field"><input type="text" inputmode="decimal" id="amount" aria-label="Сумма в рублях" autocomplete="off" placeholder="0" required><b>₽</b></span></label>
+<label class="expense-account">Счёт списания<span class="expense-field"><select id="account" aria-label="Счёт списания"><option>Основная карта</option><option>Наличные</option></select><strong>Основная карта</strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></label>
+</div>
+<section class="expense-purpose">
+<h3>Конверт</h3>
+<button id="category" type="button" data-choice aria-expanded="false">
+<span class="expense-icon"><svg viewBox="0 0 24 24"><path d="M2 11 12 3l10 8M5 9v12h14V9M10 21v-7h4v7"/></svg></span>
+<span>ЖКХ<small id="sub">Коммунальные услуги</small></span></button>
+<div id="categories" hidden><button type="button">Коммунальные услуги</button><button type="button">Содержание жилья</button><button type="button">Без категории</button></div>
+</section>
+<section id="binding">
+<div class="between"><h3>Обязательный платёж</h3><span id="origin"></span></div>
+<div id="linked">
+<div class="between"><div><strong id="billName"></strong><small id="due"></small></div><b id="billAmount"></b></div>
+<div class="between" id="linkActions"><button type="button" data-pick>Изменить</button><button type="button" id="detach">Не связывать</button></div>
+</div>
+<button id="choose" class="btn btn-secondary" type="button" data-pick hidden>Выбрать платёж</button>
+<div id="difference" hidden>
+<div class="between"><b id="deltaLabel"></b><b id="delta"></b></div>
+<fieldset id="decision"><legend>Что сделать с остатком?</legend>
+<label class="choice"><input type="radio" name="remaining" value="later">Доплачу позже</label>
+<label class="choice"><input type="radio" name="remaining" value="close">Закрыть платёж</label></fieldset>
+<small id="effect" aria-live="polite"></small>
+</div>
+</section>
+<details id="more"><summary>Доп. настройки</summary>
+<div class="expense-pair"><label>Дата<span class="expense-field"><input type="date" value="2027-03-10"></span></label><label>Время<span class="expense-field"><input type="time" value="12:30"></span></label></div>
+<label>Комментарий<input class="expense-comment" maxlength="160" placeholder="Необязательно"></label>
+</details>
+<div class="expense-preview"><h3>ЖКХ после покупки</h3><div class="expense-balances"><div><span>Сейчас</span><strong>4 500 ₽</strong></div>
+<svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+<div><span>Будет</span><strong data-projected></strong></div></div></div>
+<p role="alert" hidden id="limit"></p>
+</div>
+<div class="modal-footer"><button type="button" class="btn btn-secondary" data-exit>Отмена</button><button type="submit" class="btn" value="save">Сохранить</button><button type="submit" class="btn btn-secondary expense-again" value="again">Сохранить и добавить ещё</button></div>
+</form></dialog>
+<dialog class="modal" id="pick" aria-labelledby="pick-title"><form method="dialog">
+<div class="modal-header"><h2 id="pick-title">Выбрать платёж</h2><button class="modal-close" aria-label="Закрыть">×</button></div>
+<div class="modal-body"><div class="field"><div class="control"><input type="search" id="search" placeholder="Найти платёж" aria-label="Найти платёж"></div></div>
+<div class="between"><b>ЖКХ · Март 2027</b><small>Осталось оплатить</small></div>
+<div id="options"></div><small id="empty" hidden>Нет подходящих платежей</small></div>
+<div class="modal-footer"><button class="btn btn-secondary">Назад</button></div>
+</form></dialog>
+<dialog class="modal" id="saved"><form method="dialog"><div class="modal-header"><h2>Итог примера</h2><button class="modal-close" aria-label="Закрыть">×</button></div><div class="modal-body" id="outcome"></div><div class="modal-footer"><button class="btn">К примерам</button></div></form></dialog>
+<script src="pay-correct.js"></script>
+<script src="pay.js"></script></body></html>

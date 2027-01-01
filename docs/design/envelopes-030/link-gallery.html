@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru" data-theme="light"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Конверты и платежи · Макеты Nvelope</title>
+<link rel="stylesheet" href="../../../static/shared/theme.css">
+<link rel="stylesheet" href="../../../static/shared/shell.css">
+<link rel="stylesheet" href="../../../static/shared/controls.css">
+<style>
+main{width:min(1210px,94%);margin:24px auto}
+h1{font-size:clamp(22px,3vw,32px);margin:0}
+h2{font-size:1.35rem}
+h3{margin:0}
+p{color:var(--muted)}
+section{padding:var(--card-padding);margin-bottom:20px}
+header{display:flex;align-items:center;justify-content:space-between;gap:var(--action-gap);flex-wrap:wrap;margin-bottom:12px}
+.tools{position:sticky;top:0;background:var(--page);display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0}
+.tools select{background:var(--surface);color:var(--text);font:inherit;min-height:44px;min-width:0;max-width:100%;border:1px solid var(--border);border-radius:12px;padding:0 10px}
+.grid{display:grid;grid-template-columns:2.48fr 1fr;gap:var(--form-gap)}
+img{display:block;width:100%;border-radius:12px}
+@media(max-width:680px){.grid{grid-template-columns:1fr}.tools{position:static}}
+</style>
+<main><h1>ЖКХ · Конверты и платежи</h1>
+<p>Макеты 5.3а · Март 2027. Снимки открываются в полном размере. В примерах используются вымышленные данные.</p>
+<div class="tools"><select id="group" aria-label="Группа макетов"><option value="">Все 13 состояний</option>
+<option value="0">Конверт «ЖКХ»</option>
+<option value="1">Создание и редактирование конверта</option>
+<option value="2">Управление платежом</option></select>
+<button class="btn btn-secondary" id="toggle">Тёмная тема</button>
+<a class="btn" href="bill-links.html">Прототип</a></div>
+<article data-group="0"><h2>1. Конверт «ЖКХ»</h2>
+<section class="card-surface"><header><h3>Без платежей</h3><a href="bill-links.html?view=empty">Открыть пример →</a></header>
+<div class="grid"><a href="bill-links/empty-desktop-light.png"><img alt="Без платежей · Компьютер" src="bill-links/empty-desktop-light.png"></a><a href="bill-links/empty-phone-light.png"><img alt="Без платежей · Телефон" src="bill-links/empty-phone-light.png"></a></div></section>
+<section class="card-surface"><header><h3>С платежами · нажми на название для просмотра</h3><a href="bill-links.html?view=full">Открыть пример →</a></header>
+<div class="grid"><a href="bill-links/full-desktop-light.png"><img alt="С платежами · нажми на название для просмотра · Компьютер" src="bill-links/full-desktop-light.png"></a><a href="bill-links/full-phone-light.png"><img alt="С платежами · нажми на название для просмотра · Телефон" src="bill-links/full-phone-light.png"></a></div></section></article>
+<article data-group="1"><h2>2. Создание и редактирование конверта</h2>
+<section class="card-surface"><header><h3>Создание конверта</h3><a href="bill-links.html?view=create">Открыть пример →</a></header>
+<div class="grid"><a href="bill-links/create-desktop-light.png"><img alt="Создание конверта · Компьютер" src="bill-links/create-desktop-light.png"></a><a href="bill-links/create-phone-light.png"><img alt="Создание конверта · Телефон" src="bill-links/create-phone-light.png"></a></div></section>
+<section class="card-surface"><header><h3>Редактирование конверта</h3><a href="bill-links.html?view=edit">Открыть пример →</a></header>
+<div class="grid"><a href="bill-links/edit-desktop-light.png"><img alt="Редактирование конверта · Компьютер" src="bill-links/edit-desktop-light.png"></a><a href="bill-links/edit-phone-light.png"><img alt="Редактирование конверта · Телефон" src="bill-links/edit-phone-light.png"></a></div></section>
+<section class="card-surface"><header><h3>Выбор существующих платежей</h3><a href="bill-links.html?view=pick">Открыть пример →</a></header>
+<div class="grid"><a href="bill-links/pick-desktop-light.png"><img alt="Выбор существующих платежей · Компьютер" src="bill-links/pick-desktop-light.png"></a><a href="bill-links/pick-phone-light.png"><img alt="Выбор существующих платежей · Телефон" src="bill-links/pick-phone-light.png"></a></div></section>
+<section class="card-surface"><header><h3>Создание платежа во время выбора</h3><a href="bill-links.html?view=new">Открыть пример →</a></header>
+<div class="grid"><a href="bill-links/new-desktop-light.png"><img alt="Создание платежа во время выбора · Компьютер" src="bill-links/new-desktop-light.png"></a><a href="bill-links/new-phone-light.png"><img alt="Создание платежа во время выбора · Телефон" src="bill-links/new-phone-light.png"></a></div></section>
+<section class="card-surface"><header><h3>Смена конверта по умолчанию</h3><a href="bill-links.html?view=move">Открыть пример →</a></header>
+<div class="grid"><a href="bill-links/move-desktop-light.png"><img alt="Смена конверта по умолчанию · Компьютер" src="bill-links/move-desktop-light.png"></a><a href="bill-links/move-phone-light.png"><img alt="Смена конверта по умолчанию · Телефон" src="bill-links/move-phone-light.png"></a></div></section>
+<section class="card-surface"><header><h3>Отвязка платежа</h3><a href="bill-links.html?view=unlink">Открыть пример →</a></header>
+<div class="grid"><a href="bill-links/unlink-desktop-light.png"><img alt="Отвязка платежа · Компьютер" src="bill-links/unlink-desktop-light.png"></a><a href="bill-links/unlink-phone-light.png"><img alt="Отвязка платежа · Телефон" src="bill-links/unlink-phone-light.png"></a></div></section>
+<section class="card-surface"><header><h3>Смена типа конверта</h3><a href="bill-links.html?view=conflict">Открыть пример →</a></header>
+<div class="grid"><a href="bill-links/conflict-desktop-light.png"><img alt="Смена типа конверта · Компьютер" src="bill-links/conflict-desktop-light.png"></a><a href="bill-links/conflict-phone-light.png"><img alt="Смена типа конверта · Телефон" src="bill-links/conflict-phone-light.png"></a></div></section>
+<section class="card-surface"><header><h3>Выход без сохранения конверта</h3><a href="bill-links.html?view=discard">Открыть пример →</a></header>
+<div class="grid"><a href="bill-links/discard-desktop-light.png"><img alt="Выход без сохранения конверта · Компьютер" src="bill-links/discard-desktop-light.png"></a><a href="bill-links/discard-phone-light.png"><img alt="Выход без сохранения конверта · Телефон" src="bill-links/discard-phone-light.png"></a></div></section></article>
+<article data-group="2"><h2>3. Управление платежом</h2>
+<section class="card-surface"><header><h3>Интернет · история оплат</h3><a href="bill-links.html?view=detail">Открыть пример →</a></header>
+<div class="grid"><a href="bill-links/detail-desktop-light.png"><img alt="Интернет · история оплат · Компьютер" src="bill-links/detail-desktop-light.png"></a><a href="bill-links/detail-phone-light.png"><img alt="Интернет · история оплат · Телефон" src="bill-links/detail-phone-light.png"></a></div></section>
+<section class="card-surface"><header><h3>Квартплата · частичная оплата</h3><a href="bill-links.html?view=partial">Открыть пример →</a></header>
+<div class="grid"><a href="bill-links/partial-desktop-light.png"><img alt="Квартплата · частичная оплата · Компьютер" src="bill-links/partial-desktop-light.png"></a><a href="bill-links/partial-phone-light.png"><img alt="Квартплата · частичная оплата · Телефон" src="bill-links/partial-phone-light.png"></a></div></section>
+<section class="card-surface"><header><h3>Меню редактирования</h3><a href="bill-links.html?view=menu">Открыть пример →</a></header>
+<div class="grid"><a href="bill-links/menu-desktop-light.png"><img alt="Меню редактирования · Компьютер" src="bill-links/menu-desktop-light.png"></a><a href="bill-links/menu-phone-light.png"><img alt="Меню редактирования · Телефон" src="bill-links/menu-phone-light.png"></a></div></section></article>
+</main>
+<script>
+document.querySelector("#group").onchange=function(){
+  document.querySelectorAll("article").forEach(a=>a.hidden=!!this.value&&a.dataset.group!==this.value);
+  window.scrollTo(0,0);
+};
+document.querySelector("#toggle").onclick=function(){
+  const root=document.documentElement;
+  const theme=root.dataset.theme==="light"?"dark":"light";
+  root.dataset.theme=theme;
+  this.textContent=theme==="dark"?"Светлая тема":"Тёмная тема";
+  document.querySelectorAll("img").forEach(img=>img.src=img.parentElement.href=img.src.replace(/(dark|light)\.png$/,theme+".png"));
+  document.querySelectorAll("a[href*='bill-links.html']").forEach(a=>{
+    const url=new URL(a.href);
+    url.searchParams.set("theme",theme);
+    a.href=url;
+  });
+};
+</script></html>

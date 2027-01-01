@@ -71,6 +71,8 @@ def snapshot(budget: Budget, movement: AccountMovement) -> dict:
                 id=line.pk,
                 amount=_money(line.amount),
                 category_id=line.category_id,
+                occurrence_id=line.occurrence_id,
+                closed_for_less=line.occurrence.closed_for_less if line.occurrence_id else None,
                 envelope_id=line.envelope_id,
                 subcategory_id=line.subcategory_id,
                 envelope_version_id=line.envelope_version_id,
@@ -81,7 +83,9 @@ def snapshot(budget: Budget, movement: AccountMovement) -> dict:
                 deferred=line.deferred,
                 funding=_funding(budget, list(line.funding_events.order_by("pk"))),
             )
-            for line in movement.expense_lines.select_related("envelope_version").order_by("pk")
+            for line in movement.expense_lines.select_related(
+                "envelope_version", "occurrence"
+            ).order_by("pk")
         ]
     elif kind == MovementType.TRANSFER_OUT:
         # Re-read after editing: a cached transfer can still reference a removed fee.

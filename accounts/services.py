@@ -187,6 +187,7 @@ def _create_locked(account: Account, amount: Decimal, day: date, revision: int) 
     account.save(force_insert=True)
     _post_opening(account, amount, day)
     _finish_change(budget)
+    account.newly_created = True
     return account
 
 

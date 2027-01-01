@@ -39,6 +39,13 @@ def allocate(
     return _post(user, key, revision, SubmissionAction.ALLOCATION, {envelope_id: amount})
 
 
+def distribute(
+    user: User | AnonymousUser, *, destinations: dict[int, Money], key: UUID, revision: int
+) -> FundingEvent:
+    """Commit a reviewed group of independent assignments as one journal event."""
+    return _post(user, key, revision, SubmissionAction.ALLOCATION, destinations)
+
+
 def opening_savings(
     user: User | AnonymousUser, *, destinations: dict[int, Money], key: UUID, revision: int
 ) -> FundingEvent:

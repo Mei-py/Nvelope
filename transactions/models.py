@@ -14,6 +14,13 @@ from shared.models import TimestampedModel
 
 
 class ExpenseLine(TimestampedModel):
+    occurrence = models.ForeignKey(
+        "envelopes.PaymentOccurrence",
+        related_name="expense_lines",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+    )
     movement = models.ForeignKey(
         AccountMovement, on_delete=models.PROTECT, related_name="expense_lines", db_index=False
     )
@@ -53,6 +60,11 @@ class ExpenseLine(TimestampedModel):
 
     class Meta:
         constraints = [
+            models.CheckConstraint(
+                condition=Q(occurrence__isnull=True)
+                | Q(envelope__isnull=False, outside_budget=False),
+                name="expense_payment_needs_envelope",
+            ),
             models.CheckConstraint(
                 condition=Q(category__isnull=False, envelope__isnull=True, subcategory__isnull=True)
                 | Q(category__isnull=True, envelope__isnull=False),
@@ -103,6 +115,22 @@ class ExpenseLine(TimestampedModel):
             raise ValidationError({"amount": "Сумма должна совпадать с суммой списания."})
 
         budget_id = movement["account__budget_id"]
+        if self.occurrence_id:
+            from envelopes.models import PaymentOccurrence
+
+            choices = PaymentOccurrence.objects.filter(
+                pk=self.occurrence_id, schedule__budget_id=budget_id
+            )
+            # Keep historical links after the schedule is reassigned or detached.
+            if (
+                self._state.adding
+                or not ExpenseLine.objects.filter(
+                    pk=self.pk, occurrence_id=self.occurrence_id, envelope_id=self.envelope_id
+                ).exists()
+            ):
+                choices = choices.filter(schedule__envelope_id=self.envelope_id, cancelled=False)
+            if not self.envelope_id or not choices.exists():
+                raise ValidationError({"occurrence": "Проверьте выбранный платёж."})
         if self.envelope_id:
             from envelopes.models import Envelope
 

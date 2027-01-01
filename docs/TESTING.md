@@ -23,7 +23,7 @@ Use the [Linux checks](ENGINEERING.md#full-linux-checks-before-push) with an iso
 | History | [Revision tests](../tests/test_revision_history.py) cover every root operation, earlier classifications, removed fees, failed inserts, unchanged saves, archived envelopes and the exact expiry boundary. Run the [cleanup command](DEPLOYMENT.md#transaction-revision-expiry) twice and check that original keys still prevent duplicate posting. |
 | Interface | [Envelopes](../tests/test_envelope_overview_browser.py) covers both warning paths and removal after income. [Entry](../tests/test_expense_form.py) and [correction](../tests/test_correction_coverage_browser.py) cover the projection, signed choices, keyboard focus, a failed refresh, both themes and narrow viewports. |
 
-General distribution and reallocation screens remain in blocks 5 and 6. The tests use controlled writes until those screens are available.
+The original block 3 tests use controlled writes. Block 5 now exercises real distributions. Manual reallocation belongs to block 6.
 
 **Restore rehearsal.** A full PostgreSQL custom-format dump of the synthetic PR #19 fixture was restored into a separate empty test database. Source and restored data and sequence values matched. The pending migrations and [activation procedure](DEPLOYMENT.md#envelope-transition-030) advanced revision 6 to 7 once. A second activation returned the original boundary. Verification reported two accounts and no mismatches. The cleanup command found no expired revisions. This exercise used no working database records.
 
@@ -463,6 +463,21 @@ The isolated Compose image loaded both JSON catalogues (15 groups, 482 icons and
 - Approve a zero-income plan with 5,000 RUB planned spending after a 5,000 RUB shortfall warning. Verify approval leaves existing cash and allocations intact. In a separate month plan 5,000 RUB for transport and spend 5,500 RUB. Expect a red −500 RUB remainder in the expense table.
 
 ## Allocation review
+
+### Block 5 implementation checks
+
+Use [isolated Linux checks](ENGINEERING.md#full-linux-checks-before-push). For a focused run on disposable PostgreSQL use `python -m pytest -q tests/test_payment_schedules.py tests/test_bill_management.py tests/test_bill_expenses.py tests/test_distribution.py tests/test_distribution_prompts.py tests/test_allocation_warnings.py`. Use `--browser-channel msedge` when testing with Edge on Windows. Set `ALLOCATION_SCREENSHOTS` to an output directory to capture the synthetic examples.
+
+- Verify the schedule, occurrence and preference migrations, guarded reversal, ownership, month ends, recurrence changes, retained overrides, partial and excess payments and expense corrections. GET cannot create occurrences. Compare the expense match before and after viewing future months.
+- Check the receipt threshold, positive opening and retry, warning priority, manual zeros, explicit deficit settlement, optional links, equal-date shares, projected balances, signed review, stale submissions, repeat confirmation and both themes at phone and desktop widths.
+- **Restore rehearsal.** A synthetic pre-block-5 schema with a 12,000 RUB account, 4,500 RUB allocation and 800 RUB purchase was dumped in PostgreSQL custom format. A separate empty database restored with `pg_restore -e` passed `verify_balances` before and after migration. The account, two movements, two envelope entries, two funding events, one expense line and two transaction revisions matched. No schedule was inferred. The old expense had a null link. This rehearsal used no working records.
+
+The focused block 5 suite covers 39 cases, including 11 browser scenarios. Run the full Linux suite on the final tree before pushing.
+
+
+**Partial payments (D427).** Pay 4,000, 2,000 and 1,000 RUB against a 7,000 RUB bill. Delete the middle expense and verify 5,000 paid and 2,000 outstanding. Separately close for 4,000 or pay 7,500. Neither case alters the next bill or creates a second debit.
+
+**Autofill period (D425).** On January 25 the default includes February 23 and excludes February 24. Include an overdue unpaid bill and skip paid bills. Check both month-end choices across December and leap February. Reopen a custom period and verify that the type persists without the date. Manual funding remains available outside the window.
 
 - In the MVP, record 999 RUB and then 1,000 RUB. Only the latter triggers the prompt. Defer and verify both receipts remain available.
 - On April 1 in calendar mode, start with 3,000 RUB unallocated, 1,000 RUB in utilities, 5,000 RUB in groceries and 2,000 RUB in transport. Receive 100,000 RUB. With 40,000 RUB still due for required payments this month and no other activity, verify 103,000 RUB is available for allocation. Draft 40,000 RUB to required payments, 23,000 RUB to everyday spending, 7,000 RUB to discretionary spending and 33,000 RUB to savings. Expect zero unallocated after confirmation. The whole-ruble daily preview stays at 2,333 RUB after required funding and falls to 1,233 RUB after savings.

@@ -249,7 +249,7 @@ def two_accounts(owner, account):
 def test_home_actions_and_warnings(two_accounts, home_page, expected_gap, expected_rows):
     actions = home_page.locator(".home-actions")
     expect(actions.get_by_role("button", name="Перевод")).to_be_enabled()
-    expect(actions.get_by_role("button", name="Распределить")).to_be_disabled()
+    expect(actions.get_by_role("button", name="Распределить")).to_be_enabled()
     warnings = home_page.locator('[data-home-placeholder="warnings"]')
     payments = home_page.locator('[data-home-placeholder="payments"]')
     expect(warnings).to_be_visible()

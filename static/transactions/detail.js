@@ -98,6 +98,12 @@
   }
 
   function renderImpact(data, deleting) {
+    const bill = find("[data-bill-impact]");
+    if (bill) {
+      bill.hidden = !data.payment;
+      find("[data-bill-unlinked]").hidden = !data.payment?.removed;
+      showBillDifference(find("[data-bill-difference]"), data.payment, expenseDisplay().formatMoney);
+    }
     showCoverage(deleting ? null : data.coverage);
     showReceipt(deleting ? null : data.receipt_funding);
     find(".transfer-preview").hidden = false;
@@ -113,6 +119,10 @@
       row.append(name);
       for (const value of [before, after]) {
         const cell = row.insertCell();
+        if (value === null) {
+          cell.textContent = "—";
+          continue;
+        }
         cell.textContent = money.format(value.replace(/\s/g, "").replace(",", ".") || "0") + " ₽";
         cell.classList.toggle("negative", value.startsWith("-"));
       }
@@ -190,6 +200,7 @@
       contributions = plan = null;
       if (chooseSources) chooseSources.hidden = true;
       showCoverage(null);
+      for (const radio of form.querySelectorAll("[name=remainder]")) radio.checked = false;
       showReceipt(null);
       submit.disabled = false;
       overdraft.checked = false;
@@ -215,6 +226,7 @@
       if (deleting) {
         // Deletion uses only saved values, even when the editor contains an invalid draft.
         body.delete("coverage");
+        body.delete("remainder");
         for (const field of editor.querySelectorAll("[name]")) body.delete(field.name);
       } else {
         if (contributions) writeCoverage(body, contributions);
@@ -286,7 +298,8 @@
             : contributions ? "Изменить распределение" : "Выбрать источники";
         }
         confirmation = data.confirmation;
-        submit.disabled = !confirmation || data.receipt_funding?.ready === false || plan?.ready === false;
+        submit.disabled = !confirmation || data.receipt_funding?.ready === false ||
+          data.payment?.ready === false || plan?.ready === false;
         if (!refresh) changeStage(deleting, true);
         else if (receipt) {
           if (!find("[data-receipt-warning]").hidden) find("[data-receipt-warning]").focus();
@@ -314,6 +327,7 @@
     });
     cancel.addEventListener("click", back);
     remove.addEventListener("click", () => send(true));
+    find("[data-bill-impact]")?.addEventListener("change", () => send(false, true));
     find("[data-correction-coverage]")?.addEventListener("change", () => {
       contributions = null;
       send(false, true);

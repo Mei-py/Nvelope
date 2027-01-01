@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ЖКХ · Обязательные платежи · Nvelope</title>
+<link rel="stylesheet" href="../../../static/shared/theme.css">
+<link rel="stylesheet" href="../../../static/shared/shell.css">
+<link rel="stylesheet" href="../../../static/shared/controls.css">
+<link rel="stylesheet" href="../../../static/shared/dialogs.css">
+<link rel="stylesheet" href="../../../static/envelopes/editor.css">
+<style>
+body{min-height:100dvh;background:var(--page) url(desktop-filled-light.png) center top/cover}
+dialog::backdrop{backdrop-filter:blur(5px)}
+[data-theme=dark] body{background-image:url(desktop-filled-dark.png)}
+#menu{position:fixed;inset:0;display:grid;place-content:center;background:#10223380}
+#menu section{display:grid;gap:var(--form-gap);padding:24px}
+h1,h3,p{margin:0}h1{font-size:1.25rem}
+.modal-body>*{min-width:0}
+.row,.title,.tools{display:flex;align-items:center;gap:var(--action-gap)}
+.title{justify-content:space-between;flex-wrap:wrap}
+.title h3{font-size:1.1rem}
+.home-icon{display:grid;place-items:center;background:var(--primary);color:var(--on-primary);border-radius:14px;width:48px;height:48px;flex:none}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.modal-header h2{flex:1}
+small,.hint,.caption{display:block;color:var(--muted);font-size:.875rem;font-weight:600}
+.tools button{padding:0 6px;color:var(--primary)}
+.title button{color:var(--primary);padding:0 6px;font-size:.94rem}
+.summary{display:grid;gap:var(--card-gap);background:var(--page);border-radius:var(--control-radius);padding:var(--form-gap)}
+.summary .title{font-size:.9rem;font-weight:700}
+progress{display:block;appearance:none;border:0;width:100%;height:8px;border-radius:20px;overflow:hidden;background:var(--border)}
+progress::-webkit-progress-bar{background:var(--border)}
+progress::-webkit-progress-value{background:var(--primary);border-radius:20px}
+.warn{color:var(--warning)}.late{color:var(--expense)}.ok{color:var(--income)}
+.bill{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) 114px;align-items:center;gap:var(--action-gap);padding:10px 0}
+.bill + .bill{border-top:1px solid var(--border)}
+.bill b{overflow-wrap:anywhere}
+.bill .btn{font-size:.9rem;padding-inline:8px}
+.bill small{margin-top:3px}
+.bill output{text-align:right;font-size:.93rem;font-weight:800}
+.bill output small{font-size:.82rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--form-gap)}
+.pair>*{min-width:0}
+#bill .control input,#bill select{font-weight:700}
+#bill .currency{position:absolute;right:14px;top:50%;transform:translateY(-50%);pointer-events:none}
+#cost{padding-right:34px}
+#bill .hint{margin-top:var(--field-gap)}
+#bill .summary{font-size:.9rem}
+#bill .summary b{color:var(--primary)}
+#bill .modal-footer{flex-wrap:wrap}
+#bill .modal-footer .btn{flex-shrink:1}
+#envelope-details .modal-body{display:flex;flex-direction:column}
+#envelope-details .modal-body>*{flex:none}
+.modal-body details{border-top:1px solid var(--border);padding-block:var(--card-gap)}
+summary{cursor:pointer;font-weight:750}
+@media(max-width:680px){
+body{background-image:url(phone-filled-light.png)}
+[data-theme=dark] body{background-image:url(phone-filled-dark.png)}
+.bill{grid-template-columns:minmax(0,1fr) auto}
+.bill output{grid-row:2;text-align:left;font-size:.875rem}
+.bill .btn{grid-column:2;grid-row:1/3}
+.bill small{font-size:.81rem}
+.bill output small{display:block}
+.home-icon{width:40px;height:40px}
+.title h3{font-size:1rem}
+.tools{gap:0}
+.pair{grid-template-columns:1fr}
+#envelope-details .envelope-actions{flex-wrap:wrap}
+#envelope-details .envelope-actions .btn{font-size:.82rem}
+}
+</style>
+<body>
+<div id="menu"><section class="card-surface">
+<h1>ЖКХ · Макеты 5.3а</h1>
+<button class="btn" onclick="openView(env)">Открыть конверт</button>
+<button class="btn btn-secondary" onclick="openView(bill)">Создать платёж</button>
+<a class="btn btn-secondary" href="bill-series.html">Изменить или отменить платёж</a>
+<button onclick="toggleTheme()">Сменить тему</button>
+<small>Тестовые данные · 8 января 2027</small>
+</section></div>
+<dialog class="modal envelope-dialog" id="envelope-details" aria-labelledby="envelope-name">
+<form method="dialog">
+<div class="modal-header">
+<span class="home-icon"><svg viewBox="0 0 24 24"><path d="M2 11 12 3l10 8M5 9v12h14V9M10 21v-7h4v7"/></svg></span>
+<h2 id="envelope-name">ЖКХ<small>Обязательный</small></h2>
+<button class="modal-close" aria-label="Закрыть">×</button></div>
+<div class="modal-body">
+<section class="card-surface envelope-totals">
+<div><span>Остаток</span><strong>4 500 ₽</strong></div>
+<div><span>Потрачено за январь</span><strong data-secondary-value>4 000 ₽</strong></div>
+</section>
+<div class="envelope-actions"><button type="button" class="btn" data-demo>Пополнить</button><button type="button" class="btn btn-secondary" disabled>Перераспределить</button><button type="button" class="btn btn-secondary" data-demo>Добавить расход</button></div>
+<section>
+<div class="title"><h3>Платежи за январь</h3><button type="button" id="add">＋ Добавить платёж</button></div>
+<div class="summary">
+<div class="title"><span>Осталось оплатить</span><b id="due"></b></div>
+<progress aria-label="Доля отложенных средств"></progress>
+<div class="title"><span>Отложено 4 500 ₽</span><b class="warn" id="gap"></b></div>
+</div>
+<div id="bills"></div>
+</section>
+<details><summary>История движений</summary><div class="title">5 января · Квартплата <b>−4 000 ₽</b></div></details>
+</div>
+<div class="modal-footer"><button type="button" class="btn btn-secondary" data-demo>В архив</button><button type="button" class="btn" data-demo>Редактировать</button></div>
+</form></dialog>
+<dialog class="modal" id="bill" aria-labelledby="heading">
+<form id="newBill">
+<div class="modal-header"><h2 id="heading">Новый обязательный платёж</h2><button type="button" class="modal-close" aria-label="Закрыть" onclick="bill.close()">×</button></div>
+<div class="modal-body">
+<div class="field"><label for="label">Название платежа</label><div class="control"><input id="label" required maxlength="70" value="Газ" placeholder="Например, интернет"></div></div>
+<div class="field"><label for="target">Конверт</label><div class="control"><select id="target"><option>ЖКХ</option></select></div></div>
+<div class="pair">
+<div class="field"><label for="cost">Сумма</label><div class="control"><input inputmode="decimal" id="cost" required pattern="[0-9]{1,9}([,.][0-9]{1,2})?" value="650"><b class="currency">₽</b></div></div>
+<div class="field"><label for="day" id="dateLabel">Первый платёж</label><div class="control"><input type="date" id="day" value="2027-01-25" required></div></div>
+</div>
+<div class="field"><label for="repeat">Повторять</label><div class="control"><select id="repeat"><option>Не повторять</option><option selected>Ежемесячно</option></select></div></div>
+<div class="summary"><b id="next"></b><span>Деньги спишутся только после сохранения расхода.</span></div>
+</div>
+<div class="modal-footer"><button class="btn btn-secondary" type="button" onclick="bill.close()">Отмена</button><button type="submit" class="btn">Создать</button></div>
+</form></dialog>
+<dialog id="note" class="modal"><form method="dialog"><div class="modal-body"><p id="message"></p></div><div class="modal-footer"><button class="btn">Понятно</button></div></form></dialog>
+<script src="bills.js"></script>
+</body></html>

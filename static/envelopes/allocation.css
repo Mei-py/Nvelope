@@ -1,0 +1,61 @@
+#distribution{margin:auto;padding-bottom:32px;display:grid;gap:var(--form-gap);grid-template-columns:100%}
+#distribution :is(h1,h2,p){margin:0}
+#distribution h1{font-size:clamp(1.35rem,3vw,2rem)}
+#distribution a,#distribution button:not(.btn){color:var(--primary)}
+#unlinked summary{cursor:pointer;color:var(--primary);font-weight:700}
+#unlinked .allocation-spread{margin-top:var(--card-gap);overflow-wrap:anywhere}
+#distribution .deficit .btn{width:100%;padding-inline:var(--action-gap);white-space:normal}
+#distribution .deficit{overflow-wrap:anywhere;min-width:0}
+.allocation-spread,.allocation-banner,.allocation-totals{display:flex;align-items:center;justify-content:space-between;gap:var(--action-gap);flex-wrap:wrap}
+.allocation-banner{background:linear-gradient(115deg,var(--banner-start),var(--banner-end));border-radius:var(--card-radius);color:var(--banner-text);justify-content:flex-start;column-gap:var(--section-column-gap);padding:0 var(--card-padding)}
+.allocation-banner img{width:148px;height:110px;object-fit:contain}
+.allocation-banner div{flex:1}
+.allocation-banner strong{font-size:1.25rem}
+#distribution .allocation-totals{position:sticky;top:0;z-index:2;background:var(--surface);padding:var(--form-gap) var(--card-padding);color:var(--muted);font-size:.9rem}
+.allocation-totals b{display:block;color:var(--text);font-size:1.3rem}
+#distribution .bad,.bad b{color:var(--expense)}
+#distribution :is(select,input:not([type=checkbox])){font:inherit;font-weight:650;min-width:0;max-width:100%;height:var(--control-height);border:1px solid var(--muted);border-radius:var(--control-radius);background:var(--surface);color:var(--text);padding:0 10px}
+#distribution small{display:block;color:var(--muted)}
+#distribution select{flex:1}
+#groups{display:grid;gap:var(--section-row-gap);grid-template-columns:100%}
+#groups .card-heading{justify-content:space-between;flex-wrap:wrap}
+#groups h2 button{padding:0;text-align:left}
+.allocation-line{display:grid;grid-template-columns:1.45fr repeat(3,1fr) 1.15fr 1.15fr;align-items:center;gap:var(--card-gap);text-align:right}
+.allocation-line>:first-child{text-align:left}
+.allocation-entry{border-top:1px solid var(--border);padding-block:var(--card-gap)}
+.allocation-entry input{width:100%;text-align:right}
+.allocation-entry strong{color:var(--primary)}
+.allocation-entry button{padding:0}
+.allocation-entry details{grid-column:1/-1;background:var(--panel);border-radius:var(--control-radius);padding:var(--form-gap);text-align:left}
+.allocation-entry summary{cursor:pointer;color:var(--primary);font-weight:700}
+.allocation-entry details div{padding-top:var(--card-gap);font-size:.9rem}
+#distribution [hidden]{display:none}
+@media(max-width:860px){
+.allocation-line.list-heading{display:none}
+.allocation-banner{padding:var(--form-gap)}
+.allocation-banner img{width:22%;height:86px}
+.allocation-banner strong{font-size:1rem}
+.allocation-banner p{font-size:.875rem}
+#distribution .allocation-totals{display:grid;grid-template-columns:repeat(3,1fr);font-size:clamp(.65rem,3vw,.86rem);padding:var(--card-gap)}
+.allocation-totals b{font-size:clamp(.8rem,3.8vw,1.1rem)}
+.allocation-totals button,.allocation-entry>:first-child{grid-column:1/-1}
+.setup :is(select,button,input[type=date]){width:100%;flex-basis:100%}
+.allocation-line{grid-template-columns:repeat(2,minmax(0,1fr));text-align:left}
+.allocation-line [data-title]:before{content:attr(data-title);display:block;color:var(--muted);font-size:.8rem}
+.allocation-entry input{text-align:left}
+.allocation-entry>strong{grid-column:2}
+.allocation-entry>label,.allocation-entry>.deficit{grid-row:3/5;grid-column:1;align-self:start}
+.allocation-entry>span:nth-child(4){grid-column:2}
+#groups h2 button{font-size:1rem}
+#groups .card-heading>button{padding:0;font-size:.85rem}
+}
+#distribution .allocation-line input {scroll-margin-top: 170px}
+#distribution .allocation-entry:focus-within {border-color:var(--primary)}
+#distribution .allocation-entry small {overflow-wrap:anywhere}
+#distribution .allocation-entry b {overflow-wrap:anywhere}
+#distribution .allocation-totals div {min-width:0;overflow-wrap:anywhere}
+#distribution .allocation-line span, #distribution .allocation-line strong {overflow-wrap:anywhere}
+#distribution .allocation-totals b {overflow-wrap:anywhere}
+#distribution .allocation-spread button {max-width:100%}
+#distribution .allocation-line [aria-invalid=true]{border-color:var(--expense)}
+#distribution .allocation-line details span{overflow-wrap:anywhere;max-width:100%}

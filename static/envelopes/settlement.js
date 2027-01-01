@@ -1,6 +1,6 @@
 for (const trigger of document.querySelectorAll("[data-settle-deficit]")) {
   const parent = trigger.closest("dialog");
-  const region = parent || trigger.closest(".summary-balance");
+  const region = parent || trigger.closest(".summary-balance, .allocation-entry");
   const target = region.querySelector("[data-deficit-target]");
   const alert = region.querySelector("[data-settlement-error]");
   trigger.addEventListener("click", async () => {

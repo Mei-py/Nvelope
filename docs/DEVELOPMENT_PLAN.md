@@ -221,10 +221,10 @@ Branch `feat/0.3.0-envelope-spending`. Stage 4.5 verified locally. The owner app
 
 ### 5. Distribution of received funds
 
-Branch `feat/0.3.0-allocation`. Review the [receipt prompt, distribution page and confirmation](UI_UX.md#funding-suggestions).
+Branch `feat/0.3.0-allocation` starts from `4a75d18`. Stage 5.1 product decisions are complete (D420–D425). Stage 5.2 design is approved. [Recurring bill storage](DATABASE.md#recurring-bill-storage-stage-52) is accepted (D426). Partial payment handling is accepted (D427). D428 links each expense line to at most one bill. Cancellation is accepted (D429). Shared coverage is calculated (D430). The schema is approved (D431). The [upgrade sequence](DATABASE.md#approved-block-5-upgrade-sequence) is approved (D432). Stage 5.3 [screen review](UI_UX.md#block-5-screen-review) is complete. D433–D435 cover populated envelope details and bill dialogs. [Empty details, bill management and payment links](design/envelopes-030/link-gallery.html) were approved with Categories retained (D436). Stage 5.3b expense previews were approved (D437). The [funding previews](UI_UX.md#funding-suggestions) were approved (D438). Stage 5.4 is implemented on the feature branch. [Local checks and restore rehearsal](TESTING.md#block-5-implementation-checks) use disposable data. The owner approved the implementation for pull request review. Merge and a separately authorized working upgrade are pending.
 
 1. Enable “Распределить” on Home and Envelopes, and “Создать и пополнить” with the new envelope selected. Offer distribution after a positive opening and for each receipt of at least 1,000 RUB. Include previously unallocated funds. Deferral keeps the receipt. Canceling initial funding keeps the envelope at zero.
-2. Build grouped editable amounts, suggested top-ups, required-payment fill by due date, explicit zeros, clear and reset actions, a pinned remainder and projected balances. Respect [funding rules](BUSINESS_LOGIC.md#suggested-envelope-funding) and the input decision below. Keep the draft only until confirmation or departure.
+2. Build grouped editable amounts, suggested top-ups, required-payment fill by due date, explicit zeros, clear and reset actions, a pinned remainder and projected balances. Use dated payment inputs (D420) and the [funding rules](BUSINESS_LOGIC.md#suggested-envelope-funding). Keep the draft only until confirmation or departure.
 3. Block over-allocation. Review totals by group and revalidate under lock. Record assignments in envelope histories. Recheck blocks 3 and 4 with real allocations. Verify manual warning navigation, with deficits taking priority over unallocated funds.
 
 **Check.** Record 999 RUB, then 1,000 RUB. Only the second prompts. Both are available. Confirm that explicit zeros survive autofill, stale confirmation cannot overspend and repeated submission cannot allocate twice. See [allocation review](TESTING.md#allocation-review).
@@ -243,7 +243,7 @@ Branch `feat/0.3.0-reallocation`. Review [single and multiple destinations](UI_U
 Branch `feat/0.3.0-split-purchases`. Review [split entry](UI_UX.md#split-purchases-and-expense-defaults), the multi-deficit dialog, [linked history rows and line corrections](UI_UX.md#history).
 
 1. Prepare Home, history, filters, editing, retry handling and `verify_balances` for several lines per purchase. Replace the [one-line constraint](DATABASE.md#cash-movements-in-020) with an index. Preserve existing line IDs and validate the combined amount against one debit. Test the upgrade and recovery path before enabling split writes.
-2. Start with two editable lines. Keep one paying account, date, time and comment. Require a category and funding choice per line, allow repeated categories and show one projected balance per envelope. Validate shared sources across all deficits. Confirm before discarding filled lines.
+2. Start with two editable lines. Keep one paying account, date, time and comment. Require a category and funding choice per line, allow repeated categories and show one projected balance per envelope. Validate shared sources across all deficits. Confirm before discarding filled lines. Support selecting multiple bills to populate editable lines (D428).
 3. Link rows in Transactions. Count only matching lines in filtered spending, including across the 50-row page boundary. Keep one debit in account history. Edit one line, preview shared changes and explicitly choose line or whole-purchase deletion. Preserve siblings, unrelated reallocations and the last surviving line as an ordinary expense.
 
 **Check.** Split 5,000 RUB into 3,000 for groceries, 1,200 for home and 800 from unallocated funds for pets. Verify three rows, one debit and correct filtered totals. Edit and delete a line, then repeat with whole-purchase deletion.
@@ -252,14 +252,14 @@ Branch `feat/0.3.0-split-purchases`. Review [split entry](UI_UX.md#split-purchas
 
 | When | Open question for the owner |
 | --- | --- |
-| Before block 5 | What supplies the outstanding amounts and due dates for required-payment fill (D123) before monthly planning and recurring schedules ship? Review a minimal dated payment input versus connecting autofill when those records exist. Keep manual allocation available without a plan. |
+| Stage 5.1 | Resolved in D420–D425. Dated bills, expense links, equal-date funding, monthly repetition, amount edits and the autofill period are agreed. |
 | Before block 7 | When two lines use one envelope, how much of their shared deficit coverage should be reversed on deleting just one line? Agree on a worked example before storing the relationship (D44, D131). |
 
 ### Release verification and boundaries
 
 - Check [ownership](SECURITY.md#approved-mvp-requirements-q1044q1052) on every page, fragment, preview and write. Use exact kopecks, lock the budget first and validate references, balances and revision again at confirmation. Commit linked changes once. Test a second user, stale tabs, cancellation, forced rollback, lost responses and intentional identical purchases. Verify allocation integrity after each financial operation.
 - Run the full suite on a fresh database and test an upgrade from populated 0.2.0. Reconcile accounts, envelope histories, Home and Transactions after corrections and month changes. Carry positive balances into the next month without posting new movements. In the [grocery example](BUSINESS_LOGIC.md#plans-funding-and-spending), allocating 15,000 RUB and spending 12,000 RUB leaves 3,000 RUB. The 8,000 RUB variance belongs to the separate 20,000 RUB plan comparison.
-- Keep monthly planning in 0.4.0, the dedicated savings workflow in 0.5.0, the daily allowance and recurring activity in 0.6.0, and the full dashboard and reports in 0.7.0. Do not invent plan figures, due dates or allowance values. List views, manual ordering, tags, saved allocation drafts and adding lines to saved purchases remain in 1.0.
+- Keep monthly planning in 0.4.0, the dedicated savings workflow in 0.5.0, the daily allowance and broader recurring activity beyond D423 in 0.6.0, and the full dashboard and reports in 0.7.0. Do not invent plan figures, due dates or allowance values. List views, manual ordering, tags, saved allocation drafts and adding lines to saved purchases remain in 1.0.
 - Record actual results and outstanding gaps in [Testing](TESTING.md). Review the end-to-end workflow with the owner before marking 0.3.0 complete.
 
 ## 0.4.0 · Planning
@@ -275,7 +275,7 @@ Branch `feat/0.3.0-split-purchases`. Review [split entry](UI_UX.md#split-purchas
 ## 0.6.0 · Allowance and scheduled activity
 
 1. Implement calendar and payday horizons, eligibility, reservations, shortfalls and same-day recalculation. Verify rounding, leap days and overlapping months against the [financial rules](BUSINESS_LOGIC.md#daily-allowance).
-2. Add recurring occurrences, reminders, confirmation and rescheduling. Run due work with scheduled Django commands. Test duplicate runs, missed payments and partial receipts.
+2. Extend the monthly bills from D423 with broader recurrence, reminders, confirmation and rescheduling. Run due work with scheduled Django commands. Test duplicate runs, missed payments and partial receipts.
 
 ## 0.7.0 · Home and reports
 

@@ -285,3 +285,9 @@ class EnvelopeVersion(models.Model):
 
 
 from .funding_models import EnvelopeEntry, FundingEvent  # noqa: E402, F401
+from .payment_models import (  # noqa: E402, F401
+    PaymentFrequency,
+    PaymentOccurrence,
+    PaymentSchedule,
+    PaymentScheduleVersion,
+)

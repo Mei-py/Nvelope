@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru" data-theme="light"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Распределение · Nvelope</title>
+<link rel="stylesheet" href="../../../static/shared/theme.css">
+<link rel="stylesheet" href="../../../static/shared/shell.css">
+<link rel="stylesheet" href="../../../static/shared/controls.css">
+<link rel="stylesheet" href="../../../static/shared/dialogs.css">
+<link rel="stylesheet" href="fund.css">
+<body><main id="distribution">
+<header class="spread"><a href="fund-gallery.html">‹ Все макеты</a><strong>Nvelope · Конверты</strong><button id="theme">Тёмная тема</button></header>
+<h1>Распределить деньги</h1>
+<section class="hero"><img src="../../../static/envelopes/baksik-calculator.png" alt="Баксик с калькулятором"><div><strong id="tip"></strong><p id="hint"></p></div></section>
+<section class="card-surface totals" aria-live="polite">
+<div>Свободно<b id="free"></b></div><div>Распределено<b id="used"></b></div><div id="rest">Останется<b id="left"></b></div>
+<button class="btn" id="review">Проверить</button></section>
+<section class="card setup">
+<div class="card-heading"><h2>Период для обязательных платежей</h2></div>
+<div class="spread"><select id="period" aria-label="Период"><option>На ближайшие 30 дней</option><option>До конца текущего месяца</option><option>До конца следующего месяца</option><option>До выбранной даты</option></select>
+<input type="date" aria-label="Последний день" id="end" min="2027-03-10" max="2027-04-30" hidden>
+<button class="btn btn-secondary" id="fill">Заполнить обязательные</button></div>
+<small id="range"></small>
+<label id="replace" hidden><input type="checkbox" id="overwrite"> Заменить введённые вручную суммы</label>
+</section>
+<div id="groups"></div>
+<footer class="spread"><a href="fund-gallery.html">Вернуться к макетам</a><button id="reset">Сбросить всё</button></footer>
+</main>
+<dialog class="modal" id="clear"><form method="dialog"><div class="modal-header"><h2>Сбросить все суммы?</h2></div><div class="modal-body">Введённые суммы будут очищены.</div><div class="modal-footer"><button class="btn btn-secondary">Отмена</button><button class="btn" value="yes">Сбросить</button></div></form></dialog>
+<script src="fund-dialogs.js"></script><script src="fund.js"></script></body></html>

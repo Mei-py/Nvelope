@@ -1,0 +1,14 @@
+#fund-dialog dl, #fund-dialog p { margin: 0; }
+#fund-dialog dl { display: grid; gap: var(--form-gap); }
+#fund-dialog dl div { display: flex; justify-content: space-between; gap: var(--card-gap); }
+#fund-dialog dt { overflow-wrap: anywhere; }
+#fund-dialog dd { margin: 0; font-weight: 700; white-space: nowrap; }
+#fund-dialog .fund-total {
+  padding-top: var(--form-gap); border-top: 1px solid var(--border);
+  color: var(--primary); font-weight: 700;
+}
+#fund-dialog p { color: var(--muted); font-size: .94rem; }
+#fund-dialog .modal-footer { flex-wrap: wrap; }
+@media (max-width: 410px) {
+  #fund-dialog .modal-footer .btn { flex: 1 1 100%; }
+}

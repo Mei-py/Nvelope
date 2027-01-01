@@ -1,0 +1,52 @@
+.bill-binding, .bill-difference {
+  display: grid;
+  min-width: 0;
+  gap: var(--card-gap);
+  overflow-wrap: anywhere;
+}
+.bill-binding h3 { margin: 0; }
+.bill-binding small, .bill-difference small, #expense-bill-picker small {
+  display: block;
+  color: var(--muted);
+}
+.bill-binding [data-match], .bill-binding button:not(.btn) {
+  color: var(--primary);
+  padding-inline: 0;
+}
+.bill-binding [data-bill-selected] {
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  padding: var(--form-gap) var(--form-gap) 0;
+}
+.bill-difference {
+  background: var(--panel);
+  border-radius: var(--control-radius);
+  padding: var(--form-gap);
+}
+.bill-difference [data-difference-title] { color: var(--warning); }
+.bill-difference fieldset {
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--section-column-gap);
+}
+.bill-difference legend { font-weight: 700; padding: 0; }
+.bill-difference small:empty, .bill-difference[hidden], .bill-difference [hidden],
+#expense-bill-picker [hidden] { display: none; }
+#expense-bill-picker [data-bill-options] button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: var(--form-gap) 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#expense-bill-picker [data-bill-options] b { white-space: nowrap; }
+#expense-bill-picker [data-bill-options] button + button { border-top: 1px solid var(--border); }
+#expense-bill-picker .late, #expense-bill-picker .late small { color: var(--expense); }
+@media (max-width: 540px) {
+  .bill-difference label { width: 100%; }
+}

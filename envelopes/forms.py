@@ -103,6 +103,20 @@ class EnvelopeForm(RevisionForm):
         required=False, max_length=128, empty_value=None, strip=False, widget=forms.HiddenInput
     )
     subcategories = SubcategoriesField(required=False, widget=forms.HiddenInput)
+    bill_links = forms.CharField(required=False, widget=forms.HiddenInput, max_length=100_000)
+
+    def clean_bill_links(self) -> list | None:
+        if hasattr(self.data, "getlist") and len(self.data.getlist("bill_links")) > 1:
+            raise forms.ValidationError("Повторяющееся поле.")
+        if not self.cleaned_data["bill_links"]:
+            return None
+        try:
+            rows = json.loads(self.cleaned_data["bill_links"])
+        except (ValueError, RecursionError):
+            raise forms.ValidationError("Проверьте выбранные платежи.") from None
+        if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+            raise forms.ValidationError("Проверьте выбранные платежи.")
+        return rows
 
     def clean_subcategories(self) -> list[dict] | None:
         if hasattr(self.data, "getlist") and len(self.data.getlist("subcategories")) > 1:

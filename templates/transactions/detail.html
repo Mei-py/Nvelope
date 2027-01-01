@@ -9,6 +9,7 @@
   </div>
   <div class="modal-body">
     <dl data-details>
+      {% if bill %}<div><dt>Платёж</dt><dd>{{ bill.name }} · {{ bill.due_date|date:"j E Y" }}</dd></div>{% endif %}
       <div><dt>Сумма</dt><dd>{% if kind == "transfer" %}{{ amount|rub }}{% else %}{% if movement.amount > 0 %}+{% endif %}{{ movement.amount|rub }}{% endif %}</dd></div>
       {% if fee %}
         <div><dt>Комиссия</dt><dd>{{ fee|rub }}</dd></div>
@@ -58,6 +59,7 @@
         {% if kind == "expense" %}
           <section class="expense-purpose detail-wide" aria-labelledby="correction-purpose-title">
             <h3 id="correction-purpose-title">Конверт</h3>
+            {% if bill %}<small>Платёж «{{ bill.name }}» · {{ bill.due_date|date:"j E Y" }}. Если сменить конверт, связь с платежом снимется.</small>{% endif %}
             {{ purposes|json_script:"correction-options" }}
             <input type="hidden" name="{% if category_id %}category_id{% else %}purpose{% endif %}" data-purpose-value>
             <button type="button" data-choice aria-controls="correction-picker" aria-expanded="false"></button>
@@ -120,6 +122,13 @@
             <div class="feedback-warning" data-receipt-warning hidden tabindex="-1" role="status"></div>
           </section>
         {% elif kind == "expense" %}
+          {% if bill %}
+            <section data-bill-impact hidden>
+              <strong>{{ bill.name }} · {{ bill.due_date|date:"j E Y" }}</strong>
+              <p data-bill-unlinked hidden>Расход больше не будет учитываться в оплате этого платежа.</p>
+              {% include "transactions/bill_difference.html" %}
+            </section>
+          {% endif %}
           <section class="expense-funding funding-warning" data-correction-coverage hidden>
             <div class="funding-row"><span>Не хватает в конверте</span><b data-needed></b></div>
             <div class="coverage-pick" role="radiogroup" aria-label="Когда покрыть нехватку">

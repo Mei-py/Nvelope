@@ -19,12 +19,14 @@
   <script defer src="{% static 'categories/source_form.js' %}"></script>
   <script defer src="{% static 'shared/disclosure.js' %}?v=ui-020-8"></script>
   {% include "transactions/coverage_assets.html" %}
-  <script defer src="{% static 'transactions/expense_envelope.js' %}?v=ui-042-1"></script>
-  <script defer src="{% static 'transactions/expense.js' %}?v=ui-043-1"></script>
+  <link rel="stylesheet" href="{% static 'transactions/bill_payments.css' %}?v=ui-05-1">
+  <script defer src="{% static 'transactions/bill_payments.js' %}?v=ui-05-2"></script>
+  <script defer src="{% static 'transactions/expense_envelope.js' %}?v=ui-05-1"></script>
+  <script defer src="{% static 'transactions/expense.js' %}?v=ui-05-2"></script>
   <script defer src="{% static 'transactions/income.js' %}"></script>
   <script defer src="{% static 'transactions/inline.js' %}?v=ui-038-1"></script>
   {% include "transactions/transfer_assets.html" %}
   {% if not from_accounts %}
     <link rel="stylesheet" href="{% static 'transactions/detail.css' %}?v=ui-receipt-2">
-    <script defer src="{% static 'transactions/detail.js' %}?v=ui-044-1"></script>
+    <script defer src="{% static 'transactions/detail.js' %}?v=ui-05-1"></script>
   {% endif %}

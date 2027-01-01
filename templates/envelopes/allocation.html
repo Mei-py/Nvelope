@@ -1,0 +1,90 @@
+{% extends "shared/shell.html" %}
+{% load static account_display %}
+{% block styles %}
+  {% if deficits %}
+    <link rel="stylesheet" href="{% static 'transactions/expense.css' %}?v=ui-coverage-1">
+    {% include "transactions/coverage_assets.html" %}
+    <script defer src="{% static 'envelopes/settlement.js' %}?v=ui-050-1"></script>
+  {% endif %}
+  <link rel="stylesheet" href="{% static 'envelopes/allocation.css' %}?v=ui-050-1">
+  <script defer src="{% static 'envelopes/allocation.js' %}?v=ui-050-1"></script>
+{% endblock %}
+{% block content %}
+<form id="distribution" method="post" action="{% url 'allocation_draft' %}" data-confirm="{% url 'allocation_confirm' %}"
+      data-free="{{ available|stringformat:'d' }}" data-selected="{{ selected }}" autocomplete="off">
+  {% csrf_token %}
+  <input type="hidden" name="key" value="{{ key }}">
+  <input type="hidden" name="revision" value="{{ revision }}">
+  <a href="{% url 'envelopes' %}">‹ К конвертам</a>
+  <section class="allocation-banner">
+    <img src="{% static 'envelopes/baksik-calculator.png' %}" alt="">
+    <div aria-live="polite"><strong id="tip">{% if blocked %}Распределение приостановлено{% elif not groups %}Создай первый конверт{% elif not available %}Нет свободных денег{% else %}Проверяю платежи…{% endif %}</strong>
+    <p id="hint">{% if blocked %}Проверь остатки на счетах и в конвертах.{% elif not groups %}После создания можно выбрать «Создать и пополнить».{% endif %}</p></div>
+  </section>
+  {% if groups and not blocked and available %}
+  <section class="card-surface allocation-totals" aria-live="polite">
+    <div>Свободно<b id="free"></b></div><div>Распределено<b id="used"></b></div><div id="rest">Останется<b id="left"></b></div>
+    <button class="btn" type="submit" id="review" disabled>Проверить</button>
+  </section>
+  <section class="card setup">
+    <div class="card-heading"><h2>Период для обязательных платежей</h2></div>
+    <div class="allocation-spread">
+      <select id="period" name="period" aria-label="Период">
+        {% for code,label in periods %}<option value="{{ code }}"{% if code == period %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <input type="date" aria-label="Последний день" name="end" id="end" min="{{ today }}" hidden>
+      <button type="button" class="btn btn-secondary" id="fill" disabled>Заполнить обязательные</button>
+    </div>
+    <small id="range"></small>
+    <details id="unlinked" hidden><summary></summary><div></div></details>
+    <label id="replace" hidden><input type="checkbox" id="overwrite"> Заменить введённые вручную суммы</label>
+  </section>
+  <div id="groups">
+    {% for group in groups %}
+    <section class="card">
+      <div class="card-heading">
+        <h2><button type="button" aria-expanded="true">{{ group.name }} <span aria-hidden="true">⌃</span></button></h2>
+        <button type="button" data-clear>Сбросить</button>
+      </div>
+      <div>
+        <div class="allocation-line list-heading" aria-hidden="true"><span>Конверт</span>
+          <span>{% if group.code == "savings" %}Внесено за месяц{% else %}Потрачено{% endif %}</span>
+          <span>Сейчас</span><span>К пополнению</span><span>Распределить, ₽</span><span>После распределения</span>
+        </div>
+        {% for card,activity in group.cards %}
+        <div class="allocation-entry allocation-line" data-type="{{ group.code }}" data-id="{{ card.id|stringformat:'d' }}" data-balance="{{ card.kopecks|stringformat:'d' }}">
+          <b>{{ card.name }}</b>
+          <span data-title="{% if card.type_code == 'savings' %}Внесено{% else %}Потрачено{% endif %}">{{ activity|rub }}</span>
+          <span data-title="Сейчас">{{ card.balance|rub }}</span>
+          <span data-title="К пополнению" data-need>—</span>
+          {% if card.balance < 0 %}
+          <div class="deficit">
+            <input type="hidden" disabled>
+            <button type="button" class="btn btn-secondary" data-settle-deficit="{% url 'settle_deficit' card.id %}" aria-haspopup="dialog">Покрыть дефицит</button>
+            <small>После покрытия черновик сбросится.</small>
+            <p data-settlement-error role="alert" hidden></p>
+          </div>
+          {% else %}
+          <label data-title="Распределить, ₽">
+            <input name="amount_{{ card.id|stringformat:'d' }}" inputmode="decimal" maxlength="16" placeholder="0" aria-label="Распределить · {{ card.name }}">
+            <small></small>
+          </label>
+          {% endif %}
+          <strong data-title="Будет">{{ card.balance|rub }}</strong>
+          <details hidden><summary></summary><section></section></details>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+  <div class="allocation-spread"><a href="{% url 'envelopes' %}">Отмена</a><button type="button" id="reset">Сбросить всё</button></div>
+  {% endif %}
+</form>
+{% if deficits %}{% include "transactions/coverage.html" with settlement=True %}{% endif %}
+<dialog class="modal" id="clear"><form method="dialog">
+  <div class="modal-header"><h2>Сбросить все суммы?</h2></div>
+  <div class="modal-body">Введённые суммы будут очищены.</div>
+  <div class="modal-footer"><button class="btn btn-secondary">Отмена</button><button class="btn" value="yes">Сбросить</button></div>
+</form></dialog>
+{% endblock %}

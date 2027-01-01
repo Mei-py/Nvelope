@@ -15,7 +15,7 @@ from shared.months import month_navigation, selected_month
 from .forms import AddChildForm, EnvelopeForm, FavoriteForm, LifecycleForm, RevisionForm
 from .history import HISTORY_TYPES, movement_history
 from .lifecycle import confirm_lifecycle, preview_lifecycle
-from .models import FAVORITE_LIMIT, Envelope
+from .models import FAVORITE_LIMIT, Envelope, PaymentSchedule
 from .selectors import (
     archived_envelopes,
     envelope_details,
@@ -50,6 +50,11 @@ def overview(request: HttpRequest) -> HttpResponse:
             "month_picker": month_navigation(first),
             "month_name": date_format(first, "F").lower(),
             "overview": cards,
+            "check_required": budget.payment_schedules.filter(
+                envelope__budget=budget,
+                envelope__archived_at=None,
+                envelope__envelope_type="required",
+            ).exists(),
             "deficits": [
                 {"id": card.id, "name": card.name, "amount": -card.balance}
                 for group in cards.groups
@@ -94,8 +99,15 @@ def archive(request: HttpRequest) -> HttpResponse:
 def _result(envelope: Envelope, *, status: int = 200) -> JsonResponse:
     # Keep the budget instance returned by the service. A fresh query could give
     # this draft a newer revision than the settings the user actually saw.
+    details = envelope_details(envelope)
+    details["bill_ids"] = [
+        str(pk)
+        for pk in PaymentSchedule.objects.filter(budget=envelope.budget, envelope=envelope)
+        .order_by("pk")
+        .values_list("pk", flat=True)
+    ]
     return JsonResponse(
-        {"revision": str(envelope.budget.revision), "envelope": envelope_details(envelope)},
+        {"revision": str(envelope.budget.revision), "envelope": details},
         status=status,
     )
 
@@ -187,6 +199,10 @@ def lifecycle(request: HttpRequest, pk: int) -> JsonResponse:
                     "revision": str(data["revision"]),
                     "envelope": envelope_details(proposal.envelope),
                     "name_conflict": proposal.name_conflict,
+                    "unlink_bills": data["action"] == "archive"
+                    and PaymentSchedule.objects.filter(
+                        budget=proposal.envelope.budget, envelope=proposal.envelope
+                    ).exists(),
                     "confirmation": proposal.confirmation,
                 }
             )

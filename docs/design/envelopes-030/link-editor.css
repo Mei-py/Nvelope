@@ -1,0 +1,41 @@
+@import url("../../../static/shared/icon_picker.css");
+
+#link-editor .editor-design { gap: var(--form-gap); }
+#link-editor .editor-design .icon-trigger { display: flex; gap: var(--action-gap); }
+#link-editor .editor-design .icon-trigger svg,
+#link-editor .envelope-pin svg { width: 24px; height: 24px; }
+#link-editor svg { stroke: currentColor; fill: none; stroke-linejoin: round; stroke-linecap: round; stroke-width: 1.8; }
+#link-editor .envelope-paper { stroke: none; }
+#link-editor .envelope-card p { margin: 0; }
+#link-editor .envelope-title h3 { overflow-wrap: anywhere; }
+#link-editor .editor-fields > *, #link-editor .editor-design > * { min-width: 0; }
+#link-editor .subcategories { --light-front:var(--primary); --dark-front:var(--primary); }
+#link-editor .subcategory-icon svg { stroke:var(--on-primary); }
+#link-editor .link-title {
+  display: flex;
+  gap: var(--action-gap);
+  align-items: center;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+#link-editor .link-title button { color: var(--primary); padding-inline: var(--field-gap); font-size: .875rem; }
+#link-editor [data-icons] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+  gap: var(--field-gap);
+  margin-top: var(--field-gap);
+}
+#link-editor [data-icons] button { padding: 0; }
+#link-editor [data-icons] button[aria-pressed=true] { background: var(--nav); color: var(--nav-text); }
+#link-editor .link-title button, #link-editor [data-manage] { flex-shrink: 0; }
+#link-editor [data-manage] { flex-wrap: wrap; }
+#link-editor .modal-footer { gap: var(--action-gap); }
+#link-editor [data-manage] small { font-size: .8rem; }
+@media (max-width:760px) {
+  #link-editor .subcategories { order: 2; }
+  #link-editor #linked-payments { order: 4; }
+  #link-editor #envelope-editor .modal-footer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #link-editor #envelope-editor [data-manage] small { flex: 1 1 100%; }
+  #link-editor .modal-footer button { padding-inline: var(--field-gap); }
+  #link-editor #envelope-editor .envelope-description { order: 3; }
+}

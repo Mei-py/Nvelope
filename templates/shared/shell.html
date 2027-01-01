@@ -10,9 +10,13 @@
   <link rel="stylesheet" href="{% static 'shared/shell.css' %}?v=ui-030-1">
   <link rel="stylesheet" href="{% static 'shared/controls.css' %}?v=ui-020-2">
   <link rel="stylesheet" href="{% static 'shared/dialogs.css' %}?v=ui-030-3">
+  {% if request.session.allocation_prompts or allocation_page %}
+    <link rel="stylesheet" href="{% static 'envelopes/allocation_dialogs.css' %}?v=ui-050-1">
+    <script defer src="{% static 'envelopes/allocation_dialogs.js' %}?v=ui-050-1"{% if request.session.allocation_prompts %} data-prompt="{% url 'allocation_prompt' %}"{% endif %}></script>
+  {% endif %}
   {% block styles %}{% endblock %}
   <script defer src="{% static 'shared/dialogs.js' %}"></script>
-  <script defer src="{% static 'shared/shell.js' %}"></script>
+  <script defer src="{% static 'shared/shell.js' %}?v=ui-050-1"></script>
 </head>
 <body>
   {% include "shared/icons.html" %}

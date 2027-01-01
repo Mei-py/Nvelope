@@ -17,6 +17,29 @@
   object-position: center bottom;
 }
 .envelope-summary .summary-balance p { font-size: clamp(1rem, 3cqw, 1.25rem); max-width: 28ch; }
+.envelope-summary [data-envelope-warning]:not([hidden]) {
+  display: grid;
+  justify-items: start;
+  gap: var(--field-gap);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.envelope-summary [data-envelope-warning] a:not(.btn) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  color: var(--banner-text);
+}
+.envelope-summary [data-warning-nav]:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: var(--action-gap);
+  font-variant-numeric: tabular-nums;
+}
+.envelope-summary [data-warning-nav] button {
+  width: var(--control-height);
+  font-size: 1.5rem;
+}
 .envelope-summary .summary-balance:has([data-settle-deficit]) {
   grid-template-columns: minmax(0, 1fr);
   overflow-wrap: anywhere;
