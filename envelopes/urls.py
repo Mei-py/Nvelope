@@ -1,11 +1,14 @@
 from django.urls import include, path
 
-from . import allocation_views, views
+from . import allocation_views, reallocation_views, views
 from .settlement import settle_deficit
 
 urlpatterns = [
     path("bills/", include("envelopes.bill_urls")),
     path("allocate/", allocation_views.page, name="allocation"),
+    path("reallocate/start/", reallocation_views.start, name="reallocation_start"),
+    path("reallocate/preview/", reallocation_views.preview, name="reallocation_preview"),
+    path("reallocate/confirm/", reallocation_views.confirm, name="reallocation_confirm"),
     path("allocate/draft/", allocation_views.draft, name="allocation_draft"),
     path("allocate/confirm/", allocation_views.confirm, name="allocation_confirm"),
     path("allocate/prompt/", allocation_views.prompt, name="allocation_prompt"),

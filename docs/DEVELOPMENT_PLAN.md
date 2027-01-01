@@ -231,12 +231,32 @@ Branch `feat/0.3.0-allocation` starts from `4a75d18`. Stage 5.1 product decision
 
 ### 6. Reallocation and archive with funds
 
-Branch `feat/0.3.0-reallocation`. Review [single and multiple destinations](UI_UX.md#manual-envelope-reallocation), warnings and the archive confirmation.
+Branch `feat/0.3.0-reallocation` starts from `9a1f259`. Review [single and multiple destinations](UI_UX.md#manual-envelope-reallocation), warnings and the archive confirmation.
+
+**Stage 6.1 — product review complete.** Reuse D94–D95 for archiving, D99–D100 for grouped transfers and warnings, and D430 for payment coverage. Daily allowance remains outside 0.3.0. D440 covers negative destinations and D441 covers budget gaps. D442 resolves active bills individually.
+
+**Stage 6.2 — product decisions complete.** [Reallocation storage](DATABASE.md#stage-62-reallocation-storage-d443) is approved (D443). Journal-based balance projections are approved (D444). Payment coverage is approved (D445). D446 shares the D425 period across both forms. D449 uses new reallocations for corrections. D450 defers assignment history beyond MVP. No schema changes are planned. During implementation verify atomic archive confirmation, budget revision conflicts (D267) and retry protection (D285) across the entire submission.
+
+**Stage 6.3a — approved (D451).** [Interactive reallocation previews](design/envelopes-030/reallocation.html) cover one destination, a split and release to free funds.
+
+**Stage 6.3b — approved (D452).** [Interactive examples](design/envelopes-030/reallocation.html) cover a negative destination, simultaneous shortfalls, release during a gap and payment warnings.
+
+**Stage 6.3c — approved (D453).** [Archive and history previews](design/envelopes-030/reallocation.html) cover full balance transfer, independent bill choices, an unlinked bill and both views of the same split.
+
+**Stage 6.4 — implemented locally.** [Reallocation](../envelopes/reallocation.py), archive and expandable history use existing tables. The Linux suite passed 1,077 server and 301 browser tests during implementation. After refinements to bill totals, form validation and discard handling, 54 focused checks passed on the updated code, including 31 block 6 checks. No working database changes.
+
+**Stage 6.5 — local verification passed, owner accepted.** The full Linux run passed 1,081 server tests and 304 Chromium tests. A separate [focused run](TESTING.md#manual-envelope-reallocation) passed all 35 block checks, including three integration cases added after the full run started. Both used disposable PostgreSQL.
 
 1. Start from the overview or details. Choose one positive source and several distinct active destinations or unallocated funds. Preview all balances, the remaining amount, applicable warnings and an optional shared comment. Save the group together.
 2. Allow partial ordinary reallocation. For archiving, require the full positive balance to be reassigned in the same confirmation. Keep allocations and reallocations in envelope history only.
 
 **Check.** Archive an envelope holding 2,500 RUB by sending 1,500 RUB and 1,000 RUB to two destinations. Reject incomplete coverage. Cancel without changing links. Confirm once and verify unchanged cash, income and spending. See [reallocation tests](TESTING.md#manual-envelope-reallocation).
+
+### 6A. Favorite envelopes on Home (D439)
+
+After block 6 review and merge, start a separate branch and PR before block 7. Replace the Home placeholder with the [approved favorites row](UI_UX.md#desktop-home). Reuse saved stars, current balances, the searchable picker, creation and details actions. Keep manual ordering in 1.0.
+
+**Check.** Verify zero, five and six favorites, the seventh-star warning, removal, archiving, and balance updates after funding, reallocation and spending. Check both themes on desktop and phone.
 
 ### 7. Split purchases, history and corrections
 
@@ -279,7 +299,7 @@ Branch `feat/0.3.0-split-purchases`. Review [split entry](UI_UX.md#split-purchas
 
 ## 0.7.0 · Home and reports
 
-1. Connect the full dashboard, quick actions, favorites, recent transactions, upcoming bills and prioritized warnings. Verify each shortcut, incomplete budgets and manual warning navigation.
+1. Connect the full dashboard, quick actions, the existing favorites row, recent transactions, upcoming bills and prioritized warnings. Verify each shortcut, incomplete budgets and manual warning navigation.
 2. Add the account balance chart (D322), monthly analytics and navigation back to filtered transactions or envelope history. Reconcile category totals, savings, plan variances and earlier corrections across views. Verify the approved light and dark layouts.
 
 ## 0.8.0 · Personal MVP verification and private release

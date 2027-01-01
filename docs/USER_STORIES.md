@@ -26,7 +26,7 @@ On Home, I can see the five latest transactions in the selected month. If that m
 
 ## Home · Customize favorites and savings
 
-I can use the gear beside each section to choose three to six favorite envelopes and up to three savings goals. I can replace or remove a favorite and reorder items by dragging only while editing that group.
+In 0.3.0 I can see up to six starred envelopes and their current balances on Home (D439). I can manage favorites with the gear, fill an empty slot or open a card to top up, redistribute or record an expense. The full dashboard lets me select up to three savings goals. In 1.0 I can reorder items by dragging while editing the group.
 
 With five favorites, I see one neutral envelope with a plus and no visible label. Selecting the plus lets me search by name among envelopes outside my favorites or choose “Создать конверт”. Opening a filled envelope shows its balance, linked transactions and shortcuts to add funds, redistribute money or record an expense in a centered dialog over Home.
 
@@ -104,7 +104,7 @@ I can select rent, electricity and water together, adjust each amount and match 
 
 I can preserve my manually entered amounts when filling required payments, clear entries or reset the draft, and see the totals while scrolling. In version 1.0 I can set the threshold, autofill other groups and return to a saved draft with refreshed balances. I can correct an amount exceeding available funds and review the total for each group before confirming.
 
-I can open a reallocation dialog from the Envelopes page or an individual envelope, search for destination envelopes by name within their groups and send money to several destinations or back to unallocated funds. I can use the entire available amount, compare current and projected balances and today's allowance, review an upcoming payment gap or reduced savings progress and add a comment before confirming the combined movement.
+I can open a reallocation dialog from the Envelopes page or an individual envelope, search for destination envelopes by name within their groups and send money to several destinations or back to unallocated funds. I can use the entire available amount, compare current and projected balances and today's allowance, review an upcoming payment gap or reduced savings progress and add a comment before confirming the combined movement. I can cover part or all of a deficit and leave extra for future purchases in one step. I see both amounts before confirming (D440). During a budget shortfall I can still move assigned funds and see how much of a release will become free (D441). I see how much I can move without reducing payment coverage and acknowledge only new or increased bill shortfalls (D445). I can change the shared bill review period from either distribution or reallocation (D446). I can inspect the original split and comment and correct balances with a new reallocation (D449).
 
 When a move would create a payment shortfall, I must acknowledge the warning myself before confirming. With many destinations, I can scroll and still see the total and confirmation buttons.
 
@@ -370,7 +370,7 @@ I can see how long I was away, reconcile my accounts and confirm or correct each
 
 ## US-22 · Retire an envelope
 
-I can move remaining funds or cover a deficit, resolve scheduled references and archive an empty envelope. I can still review its history and restore it.
+I can move remaining funds or cover a deficit, resolve scheduled references and archive an empty envelope. I can still review its history and restore it. For each active bill I can choose a replacement envelope or keep the bill without a link, independently of where I move the money (D442). When I move a partially paid bill, earlier payments stay in their original envelope and the new envelope covers the remainder (D450).
 
 Before changing type, I can compare today's available amount before and after the change. I can split the remaining balance across several envelopes and confirm archiving once. I can find the archive even when empty, filter an archived envelope's history and open individual transactions. I receive an irreversible deletion warning before deleting an unused envelope.
 

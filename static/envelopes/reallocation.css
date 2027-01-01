@@ -1,0 +1,110 @@
+#reallocation {
+  width: min(720px, 96vw);
+  font-variant-numeric: tabular-nums;
+}
+#reallocation:has(#move-links:not([hidden])) { width: min(670px, 96vw); }
+#reallocation [hidden], #move-picker [hidden] { display: none; }
+#reallocation p { margin: 0; }
+#reallocation .modal-footer { flex-wrap: wrap; }
+#reallocation .modal-body, #move-picker .modal-body { grid-template-columns: minmax(0, 1fr); }
+.move-stack {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--field-gap);
+  overflow-wrap: anywhere;
+}
+#move-main, #move-links, #move-report { gap: var(--form-gap); }
+#move-rows, #move-schedules { gap: var(--action-gap); }
+.move-pair, .move-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--action-gap);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.move-item { justify-content: flex-start; }
+.move-item .envelope-icon { width: 34px; flex: none; }
+.move-item .envelope-glyph { margin: 0; }
+.move-pair b, .move-item b { font-weight: 800; font-variant-numeric: tabular-nums; }
+.move-item b { margin-left: auto; flex: none; white-space: nowrap; }
+.move-item > svg:last-child { width: 18px; height: 18px; margin-left: 0; }
+.move-item:disabled { border-color: var(--border); }
+#move-options .move-item { border-color: transparent; }
+#move-options .move-item:hover { border-color: var(--primary); }
+#move-options strong, #move-links small, #move-links p, #move-through, #move-effect, #move-archive-note {
+  font-size: .875rem;
+  color: var(--muted);
+}
+[data-move-row] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 145px auto auto;
+  align-items: center;
+  gap: var(--action-gap);
+}
+[data-move-row]:only-child { grid-template-columns: minmax(0, 1fr) 145px auto; }
+[data-move-row]:only-child .move-remove { display: none; }
+[data-move-row] .control, #move-schedules .control, #move-picker .control { margin: 0; }
+[data-move-row] input { font-weight: 700; }
+.move-link {
+  color: var(--primary);
+  padding-inline: var(--field-gap);
+  justify-self: start;
+  font-size: .9rem;
+}
+.move-remove { width: var(--control-height); padding: 0; font-size: 1.35rem; }
+#move-bills { font-size: .9rem; }
+#move-accept { font-size: inherit; }
+#move-shortfalls {
+  padding-left: var(--form-gap);
+  border-left: 3px solid currentColor;
+  color: var(--warning);
+}
+#move-report {
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  border-top: 1px solid var(--border);
+  padding-top: var(--form-gap);
+  font-size: .9375rem;
+  align-items: center;
+  row-gap: var(--card-gap);
+}
+#move-report > :not(:nth-child(4n+1)) { text-align: right; }
+#move-report .move-head { color: var(--muted); font-weight: 700; font-size: .875rem; }
+#move-report .move-change, #move-total { color: var(--primary); }
+#move-report .move-negative { color: var(--expense); }
+#move-summary {
+  flex: none;
+  padding: var(--form-gap) var(--space);
+  border-top: 1px solid var(--border);
+}
+#move-total { font-size: 1.2rem; }
+#move-error { padding: var(--field-gap) var(--space); color: var(--expense); }
+.move-sheet { padding: var(--form-gap); background: var(--page); border-radius: var(--control-radius); }
+.move-assignment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44%;
+  gap: var(--action-gap);
+  align-items: center;
+  border-top: 1px solid var(--border);
+  padding-top: var(--form-gap);
+}
+.move-assignment label { font-weight: 800; }
+.move-assignment small { display: block; }
+
+@media (max-width: 640px) {
+  [data-move-row], [data-move-row]:only-child {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: var(--field-gap);
+  }
+  [data-move-row] .move-item { grid-column: 1/-1; }
+  [data-move-row] + [data-move-row] { border-top: 1px solid var(--border); padding-top: var(--action-gap); }
+  #move-report { font-size: .83rem; column-gap: var(--field-gap); }
+  #move-report .move-item .envelope-icon { display: none; }
+  .move-item, #move-summary { font-size: .9rem; }
+  .move-assignment { grid-template-columns: minmax(0, 1fr); }
+  #move-total { font-size: 1rem; }
+}
+@media (max-height: 500px) {
+  #move-summary { padding-block: var(--field-gap); }
+}

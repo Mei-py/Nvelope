@@ -5,14 +5,15 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
-from django.db.models import Q
+from django.db.models import OuterRef, Q, Subquery
 from django.http import Http404
 from django.utils.formats import date_format
 
 from shared.months import month_navigation
 
-from .models import Envelope
+from .models import Envelope, EnvelopeEntry, EnvelopeVersion, FundingEvent
 from .subcategories import child_details
 
 HISTORY_TYPES = (
@@ -30,6 +31,7 @@ class Movement:
     amount: Decimal
     category_id: int | None = None
     subcategory_id: int | None = None
+    split_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -59,6 +61,58 @@ def _category_ids(envelope: Envelope, value: str) -> set[int]:
     return ids
 
 
+def _splits(envelope: Envelope, rows: list[Movement]) -> dict[int, dict]:
+    """Fetch all legs for the visible reallocations, including archived participants."""
+    ids = {row.split_id for row in rows if row.split_id}
+    if not ids:
+        return {}
+    version = EnvelopeVersion.objects.filter(
+        envelope_id=OuterRef("envelope_id"),
+        budget_revision__lte=OuterRef("event__budget_revision"),
+    ).order_by("-budget_revision")
+    entries = (
+        EnvelopeEntry.objects.filter(
+            event_id__in=ids,
+            event__kind=FundingEvent.Kind.REALLOCATION,
+            event__budget_id=envelope.budget_id,
+            envelope__budget_id=envelope.budget_id,
+        )
+        .select_related("event", "envelope")
+        .annotate(label=Subquery(version.values("name")[:1]))
+        .order_by("event_id", "pk")
+    )
+    grouped = defaultdict(list)
+    for entry in entries:
+        grouped[entry.event_id].append(entry)
+    results = {}
+    zone = ZoneInfo(envelope.budget.timezone)
+    for event_id, legs in grouped.items():
+        sources = [leg for leg in legs if leg.amount < 0]
+        if len(sources) != 1:
+            continue
+        source = sources[0]
+        event = source.event
+        archived = source.envelope.archived_at
+        local = archived.astimezone(zone) if archived else None
+        results[event_id] = {
+            "source": source.label or source.envelope.name,
+            "total": -source.amount,
+            "destinations": [
+                {"name": leg.label or leg.envelope.name, "amount": leg.amount}
+                for leg in legs
+                if leg.amount > 0
+            ],
+            "release": -sum(leg.amount for leg in legs),
+            "comment": event.comment,
+            "time": event.effective_time.strftime("%H:%M"),
+            "archive": bool(
+                local
+                and (local.date(), local.time()) == (event.effective_date, event.effective_time)
+            ),
+        }
+    return results
+
+
 def movement_history(
     envelope: Envelope, first: date, *, kind: str, category: str = "", subcategory: str = ""
 ) -> dict:
@@ -73,6 +127,14 @@ def movement_history(
     for row in month.movements:
         if row.type == "expense" and row.subcategory_id is not None:
             spending[row.subcategory_id] -= row.amount
+    visible = [
+        row
+        for row in month.movements
+        if (not kind or row.type == kind)
+        and (ids is None or row.category_id in ids)
+        and (not subcategory or row.subcategory_id == int(subcategory))
+    ]
+    splits = _splits(envelope, visible)
     return {
         **month_navigation(first),
         "month_name": date_format(first, "F").lower(),
@@ -86,10 +148,13 @@ def movement_history(
             if not child.archived_at or child.pk in spending
         ],
         "movements": [
-            {"date": row.date, "type": row.type, "title": row.title, "amount": row.amount}
-            for row in month.movements
-            if (not kind or row.type == kind)
-            and (ids is None or row.category_id in ids)
-            and (not subcategory or row.subcategory_id == int(subcategory))
+            {
+                "date": row.date,
+                "type": row.type,
+                "title": row.title,
+                "amount": row.amount,
+                **({"split": splits[row.split_id]} if row.split_id in splits else {}),
+            }
+            for row in visible
         ],
     }

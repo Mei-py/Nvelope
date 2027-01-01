@@ -15,7 +15,9 @@
   <script defer src="{% static 'envelopes/overview.js' %}?v=ui-050-1"></script>
   <link rel="stylesheet" href="{% static 'envelopes/bills.css' %}?v=ui-bills-1">
   <script defer src="{% static 'envelopes/bills.js' %}?v=ui-bills-2"></script>
-  <script defer src="{% static 'envelopes/editor.js' %}?v=ui-bills-1"></script>
+  <link rel="stylesheet" href="{% static 'envelopes/reallocation.css' %}?v=ui-060-1">
+  <script defer src="{% static 'envelopes/reallocation.js' %}?v=ui-060-1"></script>
+  <script defer src="{% static 'envelopes/editor.js' %}?v=ui-060-1"></script>
 {% endblock %}
 {% block content %}
   <svg hidden aria-hidden="true">
@@ -98,7 +100,7 @@
         <button type="button" class="btn btn-quick btn-secondary" data-allocate="{% url 'allocation' %}"{% if overview.overdraft or overview.gap or not overview.free %} disabled{% endif %}>
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5-10-5M2 12l10 5 10-5M2 16l10 5 10-5"/></svg>Распределить
         </button>
-        <button type="button" class="btn btn-quick btn-secondary" disabled>
+        <button type="button" class="btn btn-quick btn-secondary" data-reallocate aria-haspopup="dialog" disabled>
           <svg aria-hidden="true"><use href="#transactions"/></svg>Перераспределить
         </button>
       </div>
@@ -210,6 +212,7 @@
     </div>
   </div>
   {% include "envelopes/details.html" %}
+  {% include "envelopes/reallocation.html" %}
   {% include "transactions/coverage.html" with settlement=True %}
   {% include "envelopes/editor.html" %}
   <div id="subcategory-picker-source" hidden>{{ subcategory_icon }}</div>

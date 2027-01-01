@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nvelope · Перераспределение · 6.3</title>
+<link rel="stylesheet" href="../../../static/shared/theme.css">
+<link rel="stylesheet" href="../../../static/shared/shell.css">
+<link rel="stylesheet" href="../../../static/shared/controls.css">
+<link rel="stylesheet" href="../../../static/shared/dialogs.css">
+<link rel="stylesheet" href="archive-review.css">
+<style>
+[hidden]{display:none!important}
+#gallery{margin:8vh auto;width:min(94%,600px);display:grid;gap:var(--form-gap)}
+#gallery h1,#gallery p{margin:0}
+#scene{position:fixed;inset:0;background:var(--page) center top/100% auto no-repeat}
+#move{width:min(720px,96vw)}
+#move form{font-variant-numeric:tabular-nums}
+.stack{display:grid;gap:var(--field-gap);min-width:0}
+.pick,.row,.summary,.line{display:flex;align-items:center;gap:var(--action-gap);min-width:0}
+.pick{width:100%;border:1px solid var(--muted);border-radius:var(--control-radius);justify-content:flex-start}
+.pick span,.line span{overflow-wrap:anywhere;text-align:left}
+.pick b{margin-left:auto;white-space:nowrap}
+.pick svg,.line svg{width:34px;height:auto;flex:none;stroke:none}
+.pick svg path,.line svg path{stroke:white}
+.pick i{width:9px;height:9px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin:0 4px 5px 8px}
+.row .field{flex:0 0 145px}
+.row .control{margin:0}
+.row input{font-weight:800}
+.link{color:var(--primary);padding-inline:6px;white-space:nowrap;font-size:.9rem}
+.remove{padding:0;min-width:var(--control-height);font-size:1.35rem}
+#add{justify-self:start}
+#dest{gap:var(--action-gap)}
+#report{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:var(--card-gap) var(--form-gap);align-items:center;font-size:.94rem;border-top:1px solid var(--border);padding-top:var(--form-gap)}
+#report .amount{text-align:right;white-space:nowrap}
+#report .head{color:var(--muted);font-size:.875rem;font-weight:700}
+.change,.summary b{color:var(--primary)}
+.summary{justify-content:space-between;padding:var(--form-gap) var(--space);border-top:1px solid var(--border);font-weight:800}
+.summary b{font-size:1.2rem;white-space:nowrap}
+#warning{color:var(--expense);font-size:.9rem}
+#effect,#bills{font-size:.9rem}
+#effect{color:var(--muted)}
+#bills .control{margin:0}
+#bills select{width:100%}
+#billAlert{color:var(--warning);border-left:3px solid currentColor;padding-left:var(--form-gap)}
+#billAlert div{display:flex;justify-content:space-between;gap:var(--action-gap);flex-wrap:wrap}
+#billAlert b{white-space:nowrap}
+#accept{font-size:.9rem}
+.problem{color:var(--expense)}
+#options button{border:0}
+#options strong{color:var(--muted);font-size:.85rem}
+@media(max-width:600px){
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:var(--field-gap)}
+.row .pick{grid-column:1/-1}
+.row+.row{border-top:1px solid var(--border);padding-top:var(--action-gap)}
+#report{font-size:.83rem;column-gap:var(--field-gap)}
+.line svg{display:none}
+.summary{font-size:.9rem}
+.summary b{font-size:1rem}
+.pick{font-size:.9rem;padding-inline:8px}
+.modal-footer{flex-wrap:wrap}
+.modal-header h2{font-size:1.15rem}
+}
+@media(max-height:500px){
+.summary{padding-block:var(--field-gap)}
+}
+</style>
+<body>
+<section id="gallery" class="card">
+  <h1>Перераспределение</h1>
+  <p>Выбери пример. Суммы можно менять. Данные не сохраняются.</p>
+  <button class="btn btn-secondary" id="theme">Тёмная тема</button>
+  <strong>6.3в · Архивация и история</strong>
+  <button class="btn" data-case="archive">Архивация ЖКХ · разделить остаток</button>
+  <button class="btn" data-case="links">Перенос платежей · проверка и подтверждение</button>
+  <button class="btn" data-case="unlink">Интернет без привязки</button>
+  <button class="btn" data-case="outgoing">История · архивный конверт ЖКХ</button>
+  <button class="btn" data-case="incoming">История · поступление в «Дом»</button>
+  <strong>6.3б · Дефициты и платежи</strong>
+  <button class="btn" data-case="deficit">Покрыть дефицит и оставить на покупки</button>
+  <button class="btn" data-case="gap">Уменьшить нехватку в бюджете</button>
+  <button class="btn" data-case="both">Закрыть нехватку и вернуть часть в свободные</button>
+  <button class="btn" data-case="bills">Проверить платежи ЖКХ</button>
+  <strong>6.3а · Основные сценарии</strong>
+  <button class="btn" data-case="single">В один конверт</button>
+  <button class="btn" data-case="split">В несколько конвертов</button>
+  <button class="btn" data-case="release">В свободные средства</button>
+  <p role="status" id="status"></p>
+</section>
+<div id="scene" hidden></div>
+<dialog class="modal" id="move" aria-labelledby="title">
+<form>
+  <div class="modal-header"><h2 id="title">Перераспределить средства</h2><button class="modal-close" type="button" aria-label="Закрыть">×</button></div>
+  <div class="modal-body">
+    <div class="stack"><strong id="fromLabel">Откуда</strong><div id="source"></div></div>
+    <div class="stack"><strong>Куда и сколько</strong><div class="stack" id="dest"></div>
+      <button type="button" id="add" class="link">＋ Добавить конверт</button>
+      <div id="warning" role="alert"></div>
+      <div id="effect" aria-live="polite" hidden></div>
+    </div>
+    <div class="stack" id="bills" hidden>
+      <div class="field"><label for="period">Проверить обязательные платежи</label>
+        <div class="control"><select id="period">
+          <option value="2027-02-26">Ближайшие 30 дней · до 26 февраля</option>
+          <option value="2027-01-31">До конца января</option>
+          <option value="2027-02-28">До конца февраля</option>
+          <option value="">До выбранной даты</option>
+        </select></div>
+        <div class="control" id="customWrap" hidden><input type="date" id="end" aria-label="Последний день" min="2027-01-28" max="2027-02-28"></div>
+      </div>
+      <div id="safe"></div>
+      <div class="stack" id="billAlert"></div>
+      <label id="accept" class="choice"><input type="checkbox" id="agree">Перераспределить, несмотря на нехватку</label>
+    </div>
+    <div id="report"></div>
+    <div class="field"><label for="comment">Комментарий</label><div class="control"><input id="comment" placeholder="Необязательно"></div></div>
+  </div>
+  <div class="summary" aria-live="polite"><span id="sumLabel">Всего к перераспределению</span><b id="total"></b></div>
+  <div class="modal-footer"><button class="btn btn-secondary" type="button" id="cancel">Отмена</button><button class="btn" id="save">Перераспределить</button></div>
+</form>
+</dialog>
+<dialog id="picker" class="modal" aria-labelledby="pickTitle">
+<form method="dialog">
+  <div class="modal-header"><h2 id="pickTitle">Выбрать конверт</h2><button aria-label="Закрыть" class="modal-close">×</button></div>
+  <div class="modal-body"><div class="field"><div class="control"><input type="search" autofocus id="query" placeholder="Поиск по названию" aria-label="Поиск по названию"></div></div>
+  <div class="stack" id="options"></div></div>
+</form>
+</dialog>
+<dialog id="review" class="modal" aria-labelledby="reviewTitle">
+  <form method="dialog">
+    <div class="modal-header"><h2 id="reviewTitle"></h2><button class="modal-close" aria-label="Закрыть" type="button">×</button></div>
+    <div class="modal-body" id="reviewBody"></div>
+    <div class="modal-footer" id="reviewFooter"></div>
+  </form>
+</dialog>
+<script src="archive-review.js"></script>
+<script src="reallocation-checks.js"></script>
+<script src="reallocation.js"></script>
+</body></html>

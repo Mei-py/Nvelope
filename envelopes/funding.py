@@ -217,6 +217,7 @@ def read_month(envelope: Envelope, first: date) -> "MonthHistory":
                 title,
                 row.amount,
                 subcategory_id=child.pk if child else None,
+                split_id=event.pk if event.kind == FundingEvent.Kind.REALLOCATION else None,
             )
         )
     return MonthHistory(opening, tuple(movements), total)

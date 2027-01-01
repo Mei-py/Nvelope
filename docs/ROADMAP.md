@@ -53,7 +53,7 @@ The [MVP scope](PRD.md) defines included features. Start locally and move to a s
 | --- | --- |
 | 0.1.0 | **Complete.** Sign in, manage accounts, expense categories and income sources, and verify isolation between users. |
 | 0.2.0 | **Complete.** Record income and expenses, then use the initial Home screen to create the first account, see today’s account total, inspect recent transactions in a dialog and add transactions. Verify transfers, reconciliation, account archiving, filtered transaction history and corrections to income, expenses, transfers and balance adjustments. |
-| 0.3.0 | Support one-time and monthly required payments (D423), allocate and reallocate funds, split purchases across envelopes and review movements. |
+| 0.3.0 | Support one-time and monthly required payments (D423), allocate and reallocate funds, display favorite envelopes on Home (D439), split purchases across envelopes and review movements. |
 | 0.4.0 | Plan a calendar month, compare actuals and copy the plan forward. |
 | 0.5.0 | Fund and withdraw from goals and check progress against the monthly plan. |
 | 0.6.0 | Choose calendar or payday mode, check the allowance across month boundaries and confirm upcoming payments. |

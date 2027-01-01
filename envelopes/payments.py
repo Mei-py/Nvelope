@@ -171,6 +171,24 @@ def occurrences(
     )
 
 
+def active_links(
+    budget: Budget, today: date, items: list[PaymentOccurrence]
+) -> dict[int, PaymentSchedule]:
+    """Keep unpaid bills and ongoing series, even between two monthly occurrences."""
+    unpaid = {row.schedule_id for row in items if row.outstanding}
+    return {
+        schedule.pk: schedule
+        for schedule in budget.payment_schedules.filter(
+            envelope__budget=budget, envelope__archived_at=None
+        ).order_by("pk")
+        if schedule.pk in unpaid
+        or (
+            schedule.frequency == PaymentFrequency.MONTHLY
+            and (schedule.end_date is None or schedule.end_date > today)
+        )
+    }
+
+
 def _open(budget: Budget, occurrence_id: int) -> PaymentOccurrence:
     _lock(budget)
     item = _loaded(budget).filter(pk=occurrence_id).first()
@@ -358,16 +376,25 @@ def _shares(available: Decimal, needs: list[tuple[int, Decimal]]) -> dict[int, D
 def coverage(
     budget: Budget, through: date, balances: dict[int, Decimal], *, materialize: bool = True
 ) -> list[BillCoverage]:
+    return projected_coverage(occurrences(budget, through, materialize=materialize), balances, {})
+
+
+def projected_coverage(
+    items: list[PaymentOccurrence],
+    balances: dict[int, Decimal],
+    links: dict[int, int | None],
+) -> list[BillCoverage]:
+    """Compare the same date-ordered obligations before and after a proposed relink."""
     pools = dict(balances)
-    rows = (row for row in occurrences(budget, through, materialize=materialize) if row.outstanding)
+    rows = (row for row in items if row.outstanding)
     results = []
     for _, day in groupby(rows, lambda row: row.due_date):
         groups = defaultdict(list)
         for row in day:
-            groups[row.envelope_id].append(row)
-        for pk, items in groups.items():
-            shares = _shares(pools.get(pk, ZERO), [(row.pk, row.outstanding) for row in items])
-            for row in items:
+            groups[links.get(row.schedule_id, row.envelope_id)].append(row)
+        for pk, group in groups.items():
+            shares = _shares(pools.get(pk, ZERO), [(row.pk, row.outstanding) for row in group])
+            for row in group:
                 value = shares[row.pk]
                 pools[pk] = pools.get(pk, ZERO) - value
                 results.append(BillCoverage(row, value, row.outstanding - value))

@@ -1,0 +1,27 @@
+.envelope-movements details { width: 100%; min-width: 0; }
+.envelope-movements summary,
+.envelope-movements details > div > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--action-gap);
+}
+.envelope-movements summary {
+  min-height: var(--control-height);
+  list-style: none;
+  cursor: pointer;
+}
+.envelope-movements summary::-webkit-details-marker { display: none; }
+.envelope-movements summary:focus-visible { outline: 2px solid var(--focus); }
+.envelope-movements summary::after { content: "＋"; color: var(--primary); }
+.envelope-movements details[open] summary::after { content: "−"; }
+.envelope-movements summary b { margin-left: auto; }
+.envelope-movements details > div {
+  display: grid;
+  gap: var(--card-gap);
+  margin-top: var(--action-gap);
+  padding: var(--form-gap);
+  background: var(--page);
+  border-radius: var(--control-radius);
+}
+.envelope-movements details small { white-space: pre-wrap; }
